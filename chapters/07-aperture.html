@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>7 · Aperture, bokeh & diffraction · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="7">
+<header class="ch">
+  <div class="eyebrow">Chapter 7 · The lens</div>
+  <h1>Aperture, bokeh &amp; diffraction</h1>
+  <p class="lede">The adjustable hole inside the lens controls three things at once: how much light gets in, how blurred the background is, and, when it gets very small, how sharp anything can be. This chapter measures all three with the Sigma 18–50 and the Sony kit zooms.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>What the f-number means and why the stops go 2.8, 4, 5.6, 8</li>
+      <li>Why the Sigma stays at f/2.8 and the kit zooms do not</li>
+      <li>What really sets background blur when the framing is the same</li>
+      <li>Why out-of-focus lights become disks, and why they change shape</li>
+      <li>Why stopping down too far makes every photo softer</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="05-focal-length.html">Chapter 5</a>: focal length and magnification</li>
+      <li><a href="06-focus.html">Chapter 6</a>: blur circles and depth of field</li>
+      <li>Takes ~40 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ===================== 1. f-number ===================== -->
+  <section class="block">
+    <h2>The f-number is a ratio</h2>
+    <div class="story">
+      <p>Inside the lens is an <dfn>iris</dfn> (also called the diaphragm): a ring of thin metal blades that can close to make the opening smaller. The Sigma 18–50 has 7 blades. The size of the opening, seen from the front of the lens, is the <dfn>entrance pupil</dfn>, with diameter <em>D</em>.</p>
+      <p>Brightness on the sensor depends on two things. A wider opening collects more light, in proportion to its area, so with <em>D</em>². A longer focal length spreads the image over a bigger area, so the light per square millimetre falls with <em>f</em>². Both effects combine into one number, the <dfn>f-number</dfn> <span class="m">N = f / D</span>. Any lens at the same f-number gives the same brightness on the sensor.</p>
+      <p>A <dfn>stop</dfn> is a factor of two in light. Halving the area means dividing <em>D</em> by √2 ≈ 1.41, which multiplies <em>N</em> by 1.41. That gives the standard full-stop sequence: f/2.8, 4, 5.6, 8, 11, 16, 22. Cameras also offer third-stop steps in between, such as f/3.2 and f/3.5. A higher f-number means a <em>smaller</em> hole. The aperture also controls depth of field: a smaller hole makes narrower cones of light and so smaller blur circles (<a href="06-focus.html">Chapter 6</a>).</p>
+    </div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Iris to scale and the ladder of full stops with relative light"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1f">Focal length <output id="s1fo"></output></label><input type="range" id="s1f" min="18" max="50" value="50"></div>
+        <div class="ctl"><label for="s1n">Aperture <output id="s1no"></output></label><input type="range" id="s1n" min="0" max="18" step="1" value="0"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Pupil diameter D</div><div class="v" id="r1d"></div></div>
+        <div class="metric"><div class="k">Pupil area</div><div class="v" id="r1a"></div></div>
+        <div class="metric"><div class="k">Light vs f/2.8</div><div class="v" id="r1l"></div></div>
+        <div class="metric"><div class="k">Stops below f/2.8</div><div class="v" id="r1s"></div></div>
+      </div>
+      <p class="caption">Left: the iris drawn to scale (7.5 canvas units per mm). Drag up or down on it to open or close it. Right: the full-stop ladder at this focal length. Each opening is drawn to scale, and each bar shows the light it lets through relative to f/2.8.</p>
+    </div>
+    <div class="math">$$N = \frac{f}{D} \qquad \text{light} \propto \frac{D^2}{f^2} = \frac{1}{N^2} \qquad \text{stops from } N_1 \text{ to } N_2 = 2\log_2\!\frac{N_2}{N_1}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> At 50 mm and f/2.8, <span class="m">D = 50 / 2.8 = 17.9 mm</span> and the area is <span class="m">π × 8.93² = 250 mm²</span>. At f/5.6, <span class="m">D = 8.9 mm</span> and the area is 63 mm², a quarter. Stops: <span class="m">2 × log₂(5.6 / 2.8) = 2</span>. At 18 mm, f/2.8 needs only a 6.4 mm hole for the same brightness, because the shorter focal length concentrates the image.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> at f/2.8, move the focal length from 18 to 50 mm. The hole grows from 6.4 mm to 17.9 mm while the f-number stays the same. Then drag on the iris to close it and watch the light bar halve at each full stop.</div>
+    <div class="camera"><strong>Try on your camera:</strong> in A mode, point at an evenly lit wall. Note the shutter speed at f/2.8, then at f/4 and f/5.6. Each full stop should roughly double the shutter time.</div>
+  </section>
+
+  <!-- ===================== 2. Kit comparison ===================== -->
+  <section class="block">
+    <h2>Constant f/2.8 versus a variable-aperture kit zoom</h2>
+    <div class="story">
+      <p>To stay at f/2.8 while zooming, a lens must grow its pupil in step with the focal length. The Sigma does this: 6.4 mm at 18 mm, 17.9 mm at 50 mm. Doing so needs larger glass, which costs size and weight.</p>
+      <p>The kit zooms take the other route. Their pupils grow too, just not enough, so the widest f-number rises as you zoom in. Sony lists the 16–50 at f/3.5 at 16 mm, stepping up to f/5.6 from 35 mm. The 55–210 goes from f/4.5 at 55 mm to f/6.3 at 210 mm. Sony publishes only those two ends for the 55–210, so the values in between are an interpolation (approx).</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="340" style="aspect-ratio:880/340" aria-label="Widest f-number and pupil diameter versus focal length for three lenses"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2f">Focal length <output id="s2fo"></output></label><input type="range" id="s2f" min="0" max="1000" value="443"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Sigma 18–50</div><div class="v" id="r2a"></div></div>
+        <div class="metric"><div class="k">Sony 16–50</div><div class="v" id="r2b"></div></div>
+        <div class="metric"><div class="k">Sony 55–210</div><div class="v" id="r2c"></div></div>
+        <div class="metric"><div class="k">Sigma's light advantage</div><div class="v" id="r2g"></div></div>
+      </div>
+      <p class="caption">Top: the widest available f-number at each focal length (lower is brighter). Bottom: the entrance pupil diameter D = f / N. Drag across either chart. Right: the three pupils to scale at the chosen focal length. Dashed parts of the 55–210 curve are interpolated (approx).</p>
+    </div>
+    <div class="math">$$\text{advantage in stops} = 2\log_2\!\frac{N_{\text{kit}}}{2.8}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> At 50 mm the 16–50 is at f/5.6: <span class="m">2 × log₂(5.6 / 2.8) = 2</span> stops, so the Sigma lets in 4× the light. At 18 mm the kit lens is at f/4, an advantage of 1.03 stops (2×). At the same f-number both lenses let in the same light. The kit's pupil also grows, from 4.6 mm at 16 mm to 8.9 mm at 50 mm. The 55–210 at 210 mm and f/6.3 has a 33.3 mm pupil, nearly twice the Sigma's widest. That matters for the next section.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> drag from 16 mm to 210 mm and watch the bottom chart. The Sigma's pupil climbs fastest within its range, but the 55–210's pupil keeps growing past it. A "slow" lens can still have a big hole.</div>
+  </section>
+
+  <!-- ===================== 3. Same framing ===================== -->
+  <section class="block">
+    <h2>Background blur at the same framing</h2>
+    <div class="story">
+      <p>Portrait photographers usually think about a fixed <em>framing</em>: say, the subject's head filling a fifth of the frame height. With a longer lens you stand further back to keep that framing, so the subject's magnification <em>m</em> stays the same.</p>
+      <p>Under that rule, the blur of a far background has a strikingly simple form. From Chapter 6, a background at infinity gives a blur circle of <span class="m">f² / (N(s − f))</span>. That splits into <span class="m">(f / N) × (f / (s − f))</span>, which is <span class="m">D × m</span>. With the framing fixed, <strong>background blur is set by the entrance pupil diameter D</strong>, not by the f-number alone.</p>
+      <p>So the 55–210 at 210 mm f/6.3, with its 33 mm pupil, blurs a distant background more than the Sigma at 50 mm f/2.8 with its 17.9 mm pupil, as long as both frame the subject the same way. The f/2.8 lens still wins on light and on keeping the camera close, which matters indoors.</p>
+    </div>
+    <div class="sim">
+      <div class="row" role="group" aria-label="Lens for preview">
+        <button data-lens="sigma" aria-pressed="true">Sigma 18–50 F2.8</button>
+        <button data-lens="kit1650" aria-pressed="false">Sony 16–50</button>
+        <button data-lens="kit55210" aria-pressed="false">Sony 55–210</button>
+      </div>
+      <canvas id="c3" data-w="880" data-h="340" style="aspect-ratio:880/340" aria-label="Background blur versus focal length at fixed framing, and a preview frame"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s3f">Focal length <output id="s3fo"></output></label><input type="range" id="s3f" min="0" max="1000" value="1000"></div>
+        <div class="ctl"><label for="s3h">Head fills <output id="s3ho"></output></label><input type="range" id="s3h" min="5" max="40" value="20"></div>
+        <div class="ctl"><label for="s3b">Background behind subject <output id="s3bo"></output></label><input type="range" id="s3b" min="0" max="1000" value="1000"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Camera distance</div><div class="v" id="r3s"></div></div>
+        <div class="metric"><div class="k">Widest aperture · pupil D</div><div class="v" id="r3n"></div></div>
+        <div class="metric"><div class="k">Background blur</div><div class="v" id="r3b"></div></div>
+        <div class="metric"><div class="k">vs Sigma 50 mm f/2.8</div><div class="v" id="r3r"></div></div>
+      </div>
+      <p class="caption">Each lens is wide open. The camera distance is chosen so a 23 cm head (a typical adult chin-to-crown height, approx) fills the set fraction of the frame height. Left: background blur disk as a percentage of the frame width, for each lens across its zoom range; drag on the chart to choose a lens and focal length. Right: a centre crop of the frame, enlarged 2.5×, with background lights drawn at their true blur size relative to the head.</p>
+    </div>
+    <div class="math">$$c_\infty = \frac{f^2}{N\,(s-f)} = \frac{f}{N}\cdot\frac{f}{s-f} = D\,m \qquad c_B = D\,m\,\frac{B}{s+B-f}\ \ \text{(background } B \text{ behind the subject, approx)}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> The head fills 20% of the 15.5 mm frame height: 3.1 mm on the sensor, so <span class="m">m = 3.1 / 230 = 0.0135</span>. Sigma at 50 mm f/2.8: the camera stands at 3.76 m, and a background at infinity blurs to <span class="m">17.9 × 0.0135 = 0.241 mm</span>, 1.03% of the frame width. 55–210 at 210 mm f/6.3: the camera stands at 15.8 m, and the blur is <span class="m">33.3 × 0.0135 = 0.449 mm</span>, 1.93% of the width: 1.87 times as much. 16–50 at 50 mm f/5.6: <span class="m">8.9 × 0.0135 = 0.120 mm</span>, half the Sigma's. With the background only 20 m behind the subject, the gap narrows: 0.203 mm for the Sigma and 0.251 mm for the 55–210, because from 15.8 m away a background 20 m further back is not much further away.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> with the background at infinity, compare the Sigma at 50 mm with the 55–210 at 210 mm. Then pull the background in to 5 m. The long lens's lead shrinks, because the camera is far away and the background is relatively close to the subject.</div>
+    <div class="camera"><strong>Try on your camera:</strong> frame a person head and shoulders at 50 mm f/2.8 with distant lights behind. If you have the 55–210, step back and frame the same way at 210 mm wide open. Compare the size of the light disks.</div>
+  </section>
+
+  <!-- ===================== 4. Bokeh ===================== -->
+  <section class="block">
+    <h2>Bokeh: the shape of out-of-focus light</h2>
+    <div class="story">
+      <p>Each out-of-focus point of light spreads into a disk on the sensor. That disk is a small image of the aperture itself, because every ray from the point passes through the opening. The look of these disks and of out-of-focus areas in general is called <dfn>bokeh</dfn>, from a Japanese word for blur.</p>
+      <p>Wide open, the iris blades are pulled back and the opening is round, so the disks are round. Stopped down, the 7 blades form a 7-sided opening, so the disks become heptagons. Sigma uses <dfn>rounded blades</dfn>, curved to keep the opening close to round for a while as it closes; the exact shape at each f-number is not published, so the blend shown here is illustrative.</p>
+      <p>Brightness changes too. If the camera keeps the overall exposure the same, each light delivers the same total amount to the sensor. Spread over a disk twice as wide, it covers four times the area and looks a quarter as bright.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c4" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Iris shape and a simulated night background with out-of-focus lights"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s4f">Focal length <output id="s4fo"></output></label><input type="range" id="s4f" min="18" max="50" value="50"></div>
+        <div class="ctl"><label for="s4n">Aperture <output id="s4no"></output></label><input type="range" id="s4n" min="0" max="18" step="1" value="0"></div>
+        <div class="ctl"><label for="s4s">Subject distance <output id="s4so"></output></label><input type="range" id="s4s" min="0" max="1000" value="435"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Bokeh disk (lights at ∞)</div><div class="v" id="r4d"></div></div>
+        <div class="metric"><div class="k">Share of frame width</div><div class="v" id="r4w"></div></div>
+        <div class="metric"><div class="k">Disk shape</div><div class="v" id="r4s"></div></div>
+        <div class="metric"><div class="k">Brightness per area vs f/2.8</div><div class="v" id="r4b"></div></div>
+      </div>
+      <p class="caption">Left: the iris drawn to scale. Right: a simulated frame with the subject in focus and street lights far behind. Disk size follows <span class="m">f² / (N(s − f))</span> exactly; the rounded-blade shape blend is illustrative.</p>
+    </div>
+    <div class="math">$$\text{bokeh disk} = \frac{f^2}{N\,(s-f)} \qquad \text{brightness per area} \propto \frac{1}{(\text{disk diameter})^2}\ \ \text{(same overall exposure)}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> 50 mm f/2.8 with the subject at 1.5 m: the disks are <span class="m">2500 / (2.8 × 1450) = 0.616 mm</span> across, 2.6% of the frame width, about 164 pixels. At f/8 they shrink to 0.216 mm and become heptagons; per unit area they are <span class="m">(0.616 / 0.216)² = 8.2</span> times brighter.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> set 50 mm, f/2.8 and move the subject close: the lights melt into large, soft, overlapping circles. Step through f/4, f/5.6, f/8. Watch them shrink, brighten and turn seven-sided.</div>
+    <div class="camera"><strong>Try on your camera:</strong> at night, focus manually on something close at 50 mm f/2.8 with street lights behind it. Take a frame at f/2.8 and one at f/8, then zoom in on a light disk in each.</div>
+  </section>
+
+  <!-- ===================== 5. Diffraction ===================== -->
+  <section class="block">
+    <h2>Diffraction: why f/22 is soft</h2>
+    <div class="story">
+      <p>Light is a wave (Chapter 1). When a wave passes through an opening, it spreads out slightly at the edges. This is <dfn>diffraction</dfn>. A smaller opening spreads light more. So even a perfect lens cannot focus a point to a point: it makes a small bright spot with faint rings, called the <dfn>Airy pattern</dfn>. The central spot is the <dfn>Airy disk</dfn>.</p>
+      <p>The Airy disk's diameter grows in proportion to the f-number. Once it spans more than about two pixels, diffraction blur starts to become visible; by about three pixels it limits detail. A common rule of thumb calls the f-number where this starts the <dfn>diffraction-limited aperture</dfn>. With the α6700's 3.76 µm pixels, that is around f/5.6 to f/8.</p>
+      <p>Real lenses also suffer <dfn>aberrations</dfn>: optical flaws (Chapter 8) that blur most when the lens is wide open and shrink as it stops down. Diffraction does the opposite. Sharpness usually peaks in between, often one or two stops down from wide open. Where exactly depends on the lens, so the curve here shows the shape of the trade-off, not measured data.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c5" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Airy pattern on the pixel grid and an illustrative sharpness versus aperture curve"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s5n">Aperture <output id="s5no"></output></label><input type="range" id="s5n" min="0" max="18" step="1" value="9"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Airy disk diameter</div><div class="v" id="r5d"></div></div>
+        <div class="metric"><div class="k">In pixels (3.76 µm)</div><div class="v" id="r5p"></div></div>
+        <div class="metric"><div class="k">Verdict</div><div class="v" id="r5v"></div></div>
+        <div class="metric"><div class="k">2-px / 3-px aperture</div><div class="v" id="r5l"></div></div>
+      </div>
+      <p class="caption">Left: the Airy pattern for green light (550 nm) on a 12 × 12 patch of α6700 pixels, to scale. The brightness is boosted so the faint rings show; the dashed circle marks the first dark ring. Middle: the brightness profile across the centre. Right: an illustrative sharpness curve; drag on it to pick an aperture.</p>
+    </div>
+    <div class="math">$$d_{\text{Airy}} = 2.44\,\lambda\,N \qquad N_{\text{2 px}} = \frac{2 \times 3.76\ \mu\text{m}}{2.44 \times 0.55\ \mu\text{m}} \approx 5.6 \qquad N_{\text{3 px}} \approx 8.4$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> At f/2.8: <span class="m">2.44 × 0.55 µm × 2.8 = 3.8 µm</span>, one pixel. At f/8: 10.7 µm, 2.9 pixels. At f/22: 29.5 µm, 7.9 pixels: each point now smears over a blob eight pixels wide. That blur is still smaller than the 20 µm circle of confusion until about f/15, so small prints can look fine, but at 100% on screen f/22 is visibly soft. Diffraction depends only on the f-number, not on focal length.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> step from f/2.8 to f/22 and watch the bright core spread across the grid. Note where the verdict changes. Then drag on the right-hand curve to find where the illustrative trade-off peaks.</div>
+    <div class="camera"><strong>Try on your camera:</strong> on a tripod, photograph a page of fine print at f/4, f/8, f/16 and f/22 at 35 mm. View each at 100%. The f/16 and f/22 frames should look softer even though focus is the same.</div>
+  </section>
+
+  <!-- ===================== Quiz ===================== -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Going from f/2.8 to f/5.6 changes the light reaching the sensor by how much?</p>
+      <button data-why="Light depends on area, so on D². Doubling N halves D, which quarters the area.">Half as much (1 stop)</button>
+      <button data-ok data-why="Correct. (5.6 / 2.8)² = 4, so a quarter of the light: 2 stops.">A quarter as much (2 stops)</button>
+      <button data-why="An eighth would be 3 stops, which is f/2.8 to f/8.">An eighth as much (3 stops)</button>
+      <button data-why="The f-number does change brightness: light is proportional to 1/N².">No change; only depth of field changes</button>
+    </div>
+    <div class="quiz"><p class="q">At 50 mm, what is the entrance pupil diameter of the Sigma at f/2.8 and of the Sony 16–50 wide open?</p>
+      <button data-why="These would be for f/2.8 and f/5.6 at 25 mm, not 50 mm.">8.9 mm and 4.5 mm</button>
+      <button data-ok data-why="Correct. D = f / N: 50 / 2.8 = 17.9 mm and 50 / 5.6 = 8.9 mm.">17.9 mm and 8.9 mm</button>
+      <button data-why="The kit lens is f/5.6 at 50 mm, not f/2.8, so its pupil is smaller.">17.9 mm for both</button>
+      <button data-why="These numbers are the focal lengths divided by 1.5, not by the f-number.">33 mm and 33 mm</button>
+    </div>
+    <div class="quiz"><p class="q">With the subject framed identically, which gives more blur for a very distant background: Sigma 50 mm f/2.8, or Sony 55–210 at 210 mm f/6.3?</p>
+      <button data-why="A lower f-number does not win by itself here. At fixed framing the blur is D × m, and the 210 mm lens has the bigger pupil.">The Sigma, because f/2.8 is brighter</button>
+      <button data-ok data-why="Correct. At the same framing, blur ≈ D × m. D is 33.3 mm at 210 mm f/6.3 versus 17.9 mm for the Sigma, so about 1.9× more blur.">The 55–210, because its entrance pupil is larger (33 mm vs 18 mm)</button>
+      <button data-why="They would match only if their pupils were the same size. 33.3 mm and 17.9 mm are not.">They are the same, because the framing is the same</button>
+    </div>
+    <div class="quiz"><p class="q">Why do out-of-focus lights turn seven-sided when the Sigma is stopped down?</p>
+      <button data-why="The sensor pixels are square, and they do not shape the blur disk.">The sensor's pixels form the shape</button>
+      <button data-ok data-why="Correct. Each blur disk is an image of the aperture opening. Stopped down, the 7 blades form a heptagon.">Each disk is an image of the aperture, formed by 7 blades</button>
+      <button data-why="Diffraction makes round Airy patterns, not polygons, and its size at f/8 is only microns.">Diffraction makes the edges straight</button>
+    </div>
+    <div class="quiz"><p class="q">On the α6700 (3.76 µm pixels), roughly where does diffraction start to visibly limit detail?</p>
+      <button data-why="At f/2.8 the Airy disk is about one pixel. Diffraction is not the limit there; aberrations usually are.">From f/2.8</button>
+      <button data-ok data-why="Correct. The Airy disk reaches about 2 pixels at f/5.6 and about 3 pixels near f/8, a common rule of thumb for the diffraction-limited aperture.">Around f/5.6 to f/8</button>
+      <button data-why="By f/22 the Airy disk is nearly 8 pixels wide; the softening starts well before that.">Only at f/22</button>
+      <button data-why="Diffraction depends on the f-number, not on focal length. 18 mm and 50 mm behave the same at the same f-number.">Only at 50 mm, not at 18 mm</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li><span class="m">N = f / D</span>. Light ∝ 1/N², and each full stop (×1.41 in N) halves the light.</li>
+      <li>The Sigma grows its pupil to hold f/2.8 everywhere: 1 stop brighter than the 16–50 at 18 mm and 2 stops brighter from 35 mm.</li>
+      <li>At the same framing, distant background blur is <span class="m">D × m</span>: the 55–210 at 210 mm f/6.3 (33 mm pupil) blurs more than the Sigma at 50 mm f/2.8 (17.9 mm).</li>
+      <li>Bokeh disks are images of the aperture: round wide open, seven-sided stopped down, dimmer per area when larger.</li>
+      <li>The Airy disk is <span class="m">2.44 λ N</span>. On 3.76 µm pixels diffraction becomes visible around f/5.6–f/8; stop down further only when you need the depth of field.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+// ---------- helpers ----------
+const LENSES = { sigma: GEAR.sigma, kit1650: GEAR.kit1650, kit55210: GEAR.kit55210 };
+const LCOL = { sigma: '--accent', kit1650: '--ray', kit55210: '--rose' };
+const SHORT = { sigma: 'Sigma 18–50', kit1650: 'Sony 16–50', kit55210: 'Sony 55–210' };
+const HEAD = 230;  // mm, typical adult chin-to-crown height (approx)
+const pressIn = (attr, el) => $$(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', b === el));
+// Opening shape: blend between a circle (t=0) and a 7-sided polygon (t=1) of the same inscribed radius r.
+function irisPath(ctx, x, y, r, t, rot = -Math.PI / 2) {
+  const n = 7, seg = 2 * Math.PI / n; ctx.beginPath();
+  for (let i = 0; i <= 140; i++) {
+    const a = i / 140 * 2 * Math.PI, rel = ((a - rot) % seg + seg) % seg - seg / 2;
+    const rr = r * (1 - t + t / Math.cos(rel));
+    const px = x + rr * Math.cos(a), py = y + rr * Math.sin(a); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+}
+// illustrative: rounded blades keep the opening round near wide open, fully 7-sided by ~2 stops down
+const shapeT = N => clamp(stopsBetween(2.8, N) / 2, 0, 1);
+// self-checks on quoted numbers
+(() => {
+  const chk = (a, b, t, m) => { if (Math.abs(a - b) > t) throw new Error('self-check: ' + m + ' ' + a + ' vs ' + b); };
+  chk(pupil(50, 2.8), 17.86, 0.01, 'D50'); chk(Math.PI * Math.pow(pupil(50, 2.8) / 2, 2), 250, 1, 'area');
+  chk(stopsBetween(2.8, 5.6), 2, 1e-9, 'stops'); chk(stopsBetween(2.8, GEAR.kit1650.Nmax(18)), 1.03, 0.01, '18mm adv');
+  chk(pupil(16, 3.5), 4.57, 0.01, 'kit16'); chk(pupil(210, GEAR.kit55210.Nmax(210)), 33.3, 0.1, 'pupil 210');
+  const m = 0.2 * SENSOR.h / HEAD;
+  chk(m, 0.0135, 0.0001, 'm'); chk(50 * (1 + 1 / m), 3760, 2, 's50'); chk(210 * (1 + 1 / m), 15791, 2, 's210');
+  const sF = f => f * (1 + 1 / m);
+  chk(bgBlurInf(50, 2.8, sF(50)), 0.241, 0.001, 'sigma inf'); chk(bgBlurInf(210, 6.3, sF(210)), 0.449, 0.001, '210 inf');
+  chk(bgBlurInf(50, 2.8, sF(50)) / SENSOR.w * 100, 1.03, 0.01, 'pct'); chk(bgBlurInf(50, 5.6, sF(50)), 0.120, 0.001, 'kit 50');
+  chk(blurDia(50, 2.8, sF(50), sF(50) + 20000), 0.203, 0.001, 'sigma B20'); chk(blurDia(210, 6.3, sF(210), sF(210) + 20000), 0.251, 0.001, '210 B20');
+  chk(bgBlurInf(50, 2.8, 1500), 0.616, 0.001, 'bokeh 1.5m'); chk(bgBlurInf(50, 8, 1500), 0.216, 0.001, 'bokeh f8');
+  chk(airy(2.8) * 1000, 3.76, 0.01, 'airy 2.8'); chk(airy(22) / SENSOR.px, 7.85, 0.02, 'airy22 px');
+  chk(2 * SENSOR.px / (2.44 * LAMBDA), 5.6, 0.05, 'DLA2'); chk(3 * SENSOR.px / (2.44 * LAMBDA), 8.4, 0.05, 'DLA3');
+  chk(COC / (2.44 * LAMBDA), 14.9, 0.1, 'airy = CoC');
+})();
+
+// ---------- 1. f-number ----------
+draggable('c1', (x, y) => {
+  if (x > 300) return;
+  const f = +$('s1f').value, rmm = clamp(Math.hypot(x - 150, y - 150) / 7.5, 0.3, 20), N = f / (2 * rmm);
+  let best = 0; FSTOPS_THIRD.forEach((n, i) => { if (Math.abs(Math.log(n / N)) < Math.abs(Math.log(FSTOPS_THIRD[best] / N))) best = i; });
+  $('s1n').value = best; draw1();
+});
+function draw1() {
+  const f = +$('s1f').value, N = FSTOPS_THIRD[+$('s1n').value], D = pupil(f, N), k = 7.5;
+  out('s1fo', `${f} mm`); out('s1no', `f/${N}`);
+  const { ctx } = prep('c1'), mut = tok('--muted'), ink = tok('--ink');
+  // iris: housing, blades as dark ring, opening
+  const cx = 150, cy = 150;
+  ctx.fillStyle = tok('--line'); ctx.beginPath(); ctx.arc(cx, cy, 140, 0, 7); ctx.fill();
+  ctx.fillStyle = '#20262e'; ctx.beginPath(); ctx.arc(cx, cy, 132, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#3a434f'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 7; ctx.beginPath(); ctx.moveTo(cx + D / 2 * k * Math.cos(a), cy + D / 2 * k * Math.sin(a)); ctx.quadraticCurveTo(cx + 90 * Math.cos(a + 0.5), cy + 90 * Math.sin(a + 0.5), cx + 132 * Math.cos(a + 0.9), cy + 132 * Math.sin(a + 0.9)); ctx.stroke(); }
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, D / 2 * k + 1); g.addColorStop(0, '#a9d8ef'); g.addColorStop(1, '#3c6f8f');
+  ctx.fillStyle = g; irisPath(ctx, cx, cy, D / 2 * k, shapeT(N)); ctx.fill();
+  ctx.strokeStyle = tok('--ray'); ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, `D = ${D.toFixed(1)} mm`, cx, 296, tok('--ray'), 'center');
+  text(ctx, 'drag to open / close', cx, 14, mut, 'center');
+  // ladder
+  const X = 330; text(ctx, `full stops at ${f} mm (to scale)`, X, 22, mut);
+  FSTOPS.forEach((n, i) => {
+    const y = 48 + i * 36, d = pupil(f, n), sel = Math.abs(n - N) < 0.01, light = Math.pow(2.8 / n, 2);
+    text(ctx, `f/${n}`, X, y + 5, sel ? tok('--accent') : ink, 'left', sel ? '700 13px ui-monospace, Menlo, monospace' : '12px ui-monospace, Menlo, monospace');
+    ctx.fillStyle = sel ? tok('--accent') : tok('--ray') + '88'; ctx.beginPath(); ctx.arc(X + 80, y, Math.max(0.8, d / 2 * 1.6), 0, 7); ctx.fill();
+    text(ctx, `${d.toFixed(1)} mm`, X + 112, y + 5, mut);
+    ctx.fillStyle = tok('--line'); ctx.fillRect(X + 190, y - 7, 300, 14);
+    ctx.fillStyle = sel ? tok('--accent') : tok('--ok'); ctx.fillRect(X + 190, y - 7, 300 * light, 14);
+    text(ctx, light >= 1 ? '1' : `1/${Math.round(1 / light)}`, X + 500, y + 5, mut);
+  });
+  // marker for third stops between
+  const light = Math.pow(2.8 / N, 2), area = Math.PI * D * D / 4;
+  setV('r1d', `${D.toFixed(1)} mm`); setV('r1a', `${area.toFixed(0)} mm²`);
+  setV('r1l', light >= 0.995 ? '1×' : `1/${(1 / light).toFixed(1)}`); setV('r1s', stopsBetween(2.8, N).toFixed(2));
+}
+bind(['s1f', 's1n'], draw1); onRedraw(draw1);
+
+// ---------- 2. Kit comparison ----------
+const fx2 = logMap(16, 210), A2 = { x0: 60, x1: 590 };
+const X2 = f => A2.x0 + (A2.x1 - A2.x0) * fx2.pos(f) / 1000;
+const top2 = { y0: 24, y1: 150, nMin: 2, nMax: 7 }, bot2 = { y0: 190, y1: 310, dMax: 36 };
+const yN = n => top2.y1 - (top2.y1 - top2.y0) * (n - top2.nMin) / (top2.nMax - top2.nMin);
+const yD = d => bot2.y1 - (bot2.y1 - bot2.y0) * d / bot2.dMax;
+draggable('c2', (x) => { if (x > A2.x1 + 10) return; $('s2f').value = 1000 * clamp((x - A2.x0) / (A2.x1 - A2.x0), 0, 1); draw2(); });
+function draw2() {
+  let f = fx2.val(+$('s2f').value); [16, 18, 50, 55, 210].forEach(e => { if (Math.abs(f - e) < 0.3) f = e; }); out('s2fo', `${f.toFixed(f < 100 ? 1 : 0)} mm`);
+  const { ctx } = prep('c2'), mut = tok('--muted'), ink = tok('--ink');
+  // frames
+  [[top2.y0, top2.y1], [bot2.y0, bot2.y1]].forEach(([a, b]) => { line(ctx, [[A2.x0, a], [A2.x0, b], [A2.x1, b]], tok('--line'), 1); });
+  [2.8, 4, 5.6].forEach(n => { line(ctx, [[A2.x0, yN(n)], [A2.x1, yN(n)]], tok('--line') + '88', 1, [2, 4]); text(ctx, `f/${n}`, A2.x0 - 6, yN(n) + 4, mut, 'right'); });
+  [0, 10, 20, 30].forEach(d => { line(ctx, [[A2.x0, yD(d)], [A2.x1, yD(d)]], tok('--line') + '88', 1, [2, 4]); text(ctx, `${d}`, A2.x0 - 6, yD(d) + 4, mut, 'right'); });
+  text(ctx, 'widest f-number', A2.x0 + 4, top2.y0 - 8, mut); text(ctx, 'pupil D (mm)', A2.x0 + 4, bot2.y0 - 8, mut);
+  [16, 18, 24, 35, 50, 55, 85, 135, 210].forEach(t => text(ctx, `${t}`, X2(t), bot2.y1 + 16, mut, 'center'));
+  text(ctx, 'focal length (mm, log)', A2.x1, bot2.y1 + 30, mut, 'right');
+  for (const key in LENSES) {
+    const L = LENSES[key], col = tok(LCOL[key]), ptsN = [], ptsD = [];
+    for (let i = 0; i <= 200; i++) { const ff = L.fMin * Math.pow(L.fMax / L.fMin, i / 200), n = L.Nmax(ff); ptsN.push([X2(ff), yN(n)]); ptsD.push([X2(ff), yD(ff / n)]); }
+    const dash = key === 'kit55210' ? [6, 4] : null;
+    line(ctx, ptsN, col, 2.2, dash); line(ctx, ptsD, col, 2.2, dash);
+    if (key === 'kit55210') { [55, 210].forEach(e => { dot(ctx, X2(e), yN(L.Nmax(e)), 4, col); dot(ctx, X2(e), yD(e / L.Nmax(e)), 4, col); }); }
+  }
+  text(ctx, 'Sigma', X2(30), yN(2.8) - 8, tok('--accent'), 'center');
+  text(ctx, '16–50', X2(22), yN(4.5) - 10, tok('--ray'), 'center');
+  text(ctx, '55–210 (dashed = approx)', X2(100), yN(5.6) - 16, tok('--rose'), 'center');
+  const xf = X2(f); line(ctx, [[xf, top2.y0], [xf, bot2.y1]], ink, 1.5);
+  // pupils to scale at f
+  const ox = 620; text(ctx, `pupils at ${f.toFixed(0)} mm, to scale`, ox, 24, mut);
+  let i = 0; const read = {};
+  for (const key in LENSES) {
+    const L = LENSES[key], cy = 80 + i * 92, cxp = ox + 60; i++;
+    text(ctx, SHORT[key], ox + 120, cy - 6, tok(LCOL[key]));
+    if (f < L.fMin - 0.01 || f > L.fMax + 0.01) { text(ctx, 'out of range', ox + 120, cy + 12, mut); read[key] = 'out of range'; continue; }
+    const N = L.Nmax(f), D = f / N, approx = key === 'kit55210' && f > 55.5 && f < 209.5;
+    ctx.fillStyle = tok(LCOL[key]) + '55'; ctx.beginPath(); ctx.arc(cxp, cy, D / 2 * 2.4, 0, 7); ctx.fill();
+    ctx.strokeStyle = tok(LCOL[key]); ctx.lineWidth = 2; ctx.stroke();
+    text(ctx, `f/${N.toFixed(1)}${approx ? '~' : ''} · ${D.toFixed(1)} mm`, ox + 120, cy + 12, ink);
+    read[key] = `f/${N.toFixed(1)} · D ${D.toFixed(1)} mm${approx ? ' (approx)' : ''}`;
+  }
+  setV('r2a', read.sigma); setV('r2b', read.kit1650); setV('r2c', read.kit55210);
+  const kit = f >= 16 && f <= 50 ? GEAR.kit1650.Nmax(f) : null;
+  setV('r2g', f >= 18 && f <= 50 ? `+${stopsBetween(2.8, kit).toFixed(2)} stops vs 16–50 (${Math.pow(kit / 2.8, 2).toFixed(1)}×)` : 'Sigma out of range', f >= 18 && f <= 50 ? 'ok' : '');
+}
+bind('s2f', draw2); onRedraw(draw2);
+
+// ---------- 3. Same framing ----------
+let lens3 = 'sigma';
+const fx3 = logMap(16, 210), A3 = { x0: 60, x1: 500, y0: 24, y1: 290, pMax: 3 };
+const X3 = f => A3.x0 + (A3.x1 - A3.x0) * fx3.pos(f) / 1000, Y3 = p => A3.y1 - (A3.y1 - A3.y0) * p / A3.pMax;
+const bMap3 = logMap(2, 500);
+function cfg3() {
+  const frac = +$('s3h').value / 100, m = frac * SENSOR.h / HEAD, bv = +$('s3b').value, B = bv >= 1000 ? Infinity : bMap3.val(bv) * 1000;
+  return { frac, m, B };
+}
+function blur3(f, N, m, B) { const s = f * (1 + 1 / m); return isFinite(B) ? blurDia(f, N, s, s + B) : bgBlurInf(f, N, s); }
+function f3() { const L = LENSES[lens3]; return L.fMin * Math.pow(L.fMax / L.fMin, +$('s3f').value / 1000); }
+function setF3(f) { const L = LENSES[lens3]; $('s3f').value = 1000 * Math.log(clamp(f, L.fMin, L.fMax) / L.fMin) / Math.log(L.fMax / L.fMin); }
+$$('[data-lens]').forEach(b => b.addEventListener('click', () => { const fo = f3(); lens3 = b.dataset.lens; pressIn('data-lens', b); setF3(fo); draw3(); }));
+lens3 = 'sigma'; setF3(50);
+draggable('c3', (x, y) => {
+  if (x > A3.x1 + 10) return;
+  const f = fx3.val(1000 * clamp((x - A3.x0) / (A3.x1 - A3.x0), 0, 1)), { m, B } = cfg3();
+  let best = null, bd = 1e9;
+  for (const k in LENSES) { const L = LENSES[k]; if (f < L.fMin || f > L.fMax) continue;
+    const d = Math.abs(Y3(blur3(f, L.Nmax(f), m, B) / SENSOR.w * 100) - y); if (d < bd) { bd = d; best = k; } }
+  if (!best) return;
+  lens3 = best; pressIn('data-lens', $$(`[data-lens="${best}"]`)[0]); setF3(f); draw3();
+});
+const LAMPS3 = (() => { const r = rng(42); return Array.from({ length: 34 }, () => ({ x: r(), y: 0.05 + r() * 0.55, c: ['#ffcf7a', '#fff2d6', '#ff9a5a', '#9fd3ff'][Math.floor(r() * 4)] })); })();
+function bokehFrame(ctx, X, Y, Wp, Hp, dmm, t, headFrac, zoom = 1) {
+  ctx.save(); ctx.beginPath(); ctx.rect(X, Y, Wp, Hp); ctx.clip();
+  const g = ctx.createLinearGradient(0, Y, 0, Y + Hp); g.addColorStop(0, '#141a2c'); g.addColorStop(1, '#2a2230');
+  ctx.fillStyle = g; ctx.fillRect(X, Y, Wp, Hp);
+  const dPx = Math.max(1.5, dmm / SENSOR.w * Wp * zoom);
+  ctx.globalCompositeOperation = 'lighter';
+  LAMPS3.forEach(L => {
+    ctx.globalAlpha = clamp(150 / (dPx * dPx), 0.06, 1); ctx.fillStyle = L.c;
+    irisPath(ctx, X + L.x * Wp, Y + L.y * Hp, dPx / 2, t, 0.3); ctx.fill();
+  });
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  if (headFrac) {   // head + shoulders, head height = headFrac of frame height
+    const h = headFrac * Hp * zoom, hx = X + Wp / 2, hy = Y + Math.max(Hp - h * 2.1, h * 0.6);
+    ctx.fillStyle = '#4f5d75'; ctx.beginPath(); ctx.ellipse(hx, hy + h * 2.1, h * 1.25, h * 1.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c9a487'; ctx.beginPath(); ctx.ellipse(hx, hy, h * 0.38, h / 2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2b2b30'; ctx.beginPath(); ctx.ellipse(hx, hy - h * 0.12, h * 0.4, h * 0.42, 0, Math.PI, 0); ctx.fill();
+  }
+  ctx.restore();
+  return dPx;
+}
+function draw3() {
+  const { frac, m, B } = cfg3(), L = LENSES[lens3], f = f3(), N = L.Nmax(f), s = f * (1 + 1 / m), b = blur3(f, N, m, B);
+  out('s3fo', `${f.toFixed(f < 100 ? 1 : 0)} mm`); out('s3ho', `${(frac * 100).toFixed(0)}% of height`);
+  out('s3bo', isFinite(B) ? fmtM(B / 1000) : '∞ (far away)');
+  const { ctx } = prep('c3'), mut = tok('--muted'), ink = tok('--ink');
+  line(ctx, [[A3.x0, A3.y0], [A3.x0, A3.y1], [A3.x1, A3.y1]], tok('--line'), 1);
+  for (let p = 0; p <= A3.pMax; p += 0.5) { line(ctx, [[A3.x0, Y3(p)], [A3.x1, Y3(p)]], tok('--line') + '88', 1, [2, 4]); text(ctx, `${p}%`, A3.x0 - 6, Y3(p) + 4, mut, 'right'); }
+  [16, 24, 35, 50, 85, 135, 210].forEach(t => text(ctx, `${t}`, X3(t), A3.y1 + 16, mut, 'center'));
+  text(ctx, 'focal length (mm, log)', A3.x1, A3.y1 + 32, mut, 'right');
+  text(ctx, 'background blur, % of frame width (wide open)', A3.x0 + 4, A3.y0 - 8, mut);
+  ctx.save(); ctx.beginPath(); ctx.rect(A3.x0, A3.y0 - 4, A3.x1 - A3.x0 + 4, A3.y1 - A3.y0 + 4); ctx.clip();
+  for (const k in LENSES) {
+    const Lk = LENSES[k], pts = [];
+    for (let i = 0; i <= 160; i++) { const ff = Lk.fMin * Math.pow(Lk.fMax / Lk.fMin, i / 160); pts.push([X3(ff), Y3(blur3(ff, Lk.Nmax(ff), m, B) / SENSOR.w * 100)]); }
+    line(ctx, pts, tok(LCOL[k]), k === lens3 ? 3 : 1.6, k === 'kit55210' ? [6, 4] : null);
+    const e = pts[pts.length - 1]; text(ctx, SHORT[k], e[0] - 4, e[1] - 8, tok(LCOL[k]), 'right');
+  }
+  ctx.restore();
+  const px = X3(f), py = Y3(b / SENSOR.w * 100);
+  dot(ctx, px, py, 7, tok(LCOL[lens3])); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 7, 0, 7); ctx.stroke();
+  // preview
+  const X = 530, Y = 24, Wp = 340, Hp = Wp * SENSOR.h / SENSOR.w;
+  const dPx = bokehFrame(ctx, X, Y, Wp, Hp, b, shapeT(N), frac, 2.5);
+  text(ctx, 'centre crop, enlarged 2.5×', X + 8, Y + 16, '#e6e6e6');
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(X + 0.5, Y + 0.5, Wp - 1, Hp - 1);
+  text(ctx, `${SHORT[lens3]} @ ${f.toFixed(0)} mm f/${N.toFixed(1)}`, X, Y + Hp + 18, ink);
+  text(ctx, `camera ${fmtM(s / 1000)} away · disk ${dPx.toFixed(0)} px here`, X, Y + Hp + 36, mut);
+  const ref = blur3(50, 2.8, m, B);
+  setV('r3s', fmtM(s / 1000));
+  setV('r3n', `f/${N.toFixed(1)}${lens3 === 'kit55210' && f > 55.5 && f < 209.5 ? '~' : ''} · ${(f / N).toFixed(1)} mm`);
+  setV('r3b', `${(b * 1000).toFixed(0)} µm · ${(b / SENSOR.w * 100).toFixed(2)}%`);
+  setV('r3r', `${(b / ref).toFixed(2)}×`, b > ref * 1.02 ? 'ok' : b < ref * 0.98 ? 'warn' : '');
+}
+bind(['s3f', 's3h', 's3b'], draw3); onRedraw(draw3);
+
+// ---------- 4. Bokeh ----------
+function draw4() {
+  const f = +$('s4f').value, N = FSTOPS_THIRD[+$('s4n').value], s = Math.max(distMap.val(+$('s4s').value) * 1000, sigmaMfd(f));
+  out('s4fo', `${f} mm`); out('s4no', `f/${N}`); out('s4so', fmtM(s / 1000));
+  const D = f / N, bk = bgBlurInf(f, N, s), t = shapeT(N), ref = bgBlurInf(f, 2.8, s);
+  const { ctx } = prep('c4'), mut = tok('--muted');
+  const k = 7.5, cx = 170, cy = 140;
+  ctx.fillStyle = tok('--line'); ctx.beginPath(); ctx.arc(cx, cy, 130, 0, 7); ctx.fill();
+  ctx.fillStyle = '#20262e'; ctx.beginPath(); ctx.arc(cx, cy, 122, 0, 7); ctx.fill();
+  ctx.fillStyle = '#3c5872'; irisPath(ctx, cx, cy, D / 2 * k, t); ctx.fill();
+  ctx.strokeStyle = tok('--ray'); ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, `opening ⌀ ${D.toFixed(1)} mm`, cx, 292, tok('--ray'), 'center');
+  text(ctx, t < 0.05 ? 'round' : t < 0.99 ? 'rounded heptagon (illustrative)' : '7-sided', cx, 18, mut, 'center');
+  const X = 360, Wp = 510, Hp = 300;
+  const dPx = bokehFrame(ctx, X, 0, Wp, Hp, bk, t, 0);
+  // subject head size from magnification (23 cm head)
+  const head = Math.min(240, magnification(f, s) * HEAD / SENSOR.h * Hp);
+  ctx.save(); ctx.beginPath(); ctx.rect(X, 0, Wp, Hp); ctx.clip();
+  const hx = X + Wp / 2, hy = Hp * 0.45;
+  ctx.fillStyle = '#4f5d75'; ctx.beginPath(); ctx.ellipse(hx, hy + head * 2.1, head * 1.2, head * 1.6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c9a487'; ctx.beginPath(); ctx.ellipse(hx, hy, head * 0.38, head / 2, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2b2b30'; ctx.beginPath(); ctx.ellipse(hx, hy - head * 0.12, head * 0.4, head * 0.42, 0, Math.PI, 0); ctx.fill();
+  ctx.restore();
+  text(ctx, `disk ⌀ ${dPx.toFixed(0)} px in this frame`, X + 8, Hp - 10, '#e6e6e6');
+  setV('r4d', `${fmtUm(bk)} · ${(bk / SENSOR.px).toFixed(0)} px`);
+  setV('r4w', `${(bk / SENSOR.w * 100).toFixed(2)}%`);
+  setV('r4s', t < 0.05 ? 'Round' : t < 0.99 ? 'Rounded heptagon' : 'Heptagon');
+  setV('r4b', `${Math.pow(ref / bk, 2).toFixed(1)}×`);
+}
+bind(['s4f', 's4n', 's4s'], draw4); onRedraw(draw4);
+
+// ---------- 5. Diffraction ----------
+// Bessel J1 by numerical integration, tabulated once: I(v) = (2 J1(v) / v)^2
+const AIRY_T = (() => { const n = 4000, vmax = 40, t = new Float32Array(n + 1);
+  for (let i = 0; i <= n; i++) { const v = i / n * vmax; if (!v) { t[i] = 1; continue; }
+    let j = 0; const K = 80; for (let k = 0; k < K; k++) { const tau = (k + 0.5) / K * Math.PI; j += Math.cos(tau - v * Math.sin(tau)); }
+    j *= 1 / K; t[i] = Math.pow(2 * j / v, 2); }
+  return { t, n, vmax }; })();
+const airyI = v => { const i = Math.round(v / AIRY_T.vmax * AIRY_T.n); return i > AIRY_T.n ? 0 : AIRY_T.t[i]; };
+if (Math.abs(airyI(3.8317)) > 1e-3) throw new Error('self-check: Airy first zero');
+const curve5 = N => { const ab = 2.6 * Math.pow(2.8 / N, 2) * 3.76, di = airy(N) * 1000 * 0.45; return 1 / Math.hypot(ab, di, 1.5); }; // illustrative only
+const nMax5 = (() => { let b = 0; FSTOPS_THIRD.forEach((n, i) => { if (curve5(n) > curve5(FSTOPS_THIRD[b])) b = i; }); return b; })();
+draggable('c5', (x) => {
+  if (x < 610) return;
+  const i = Math.round(clamp((x - 625) / 240, 0, 1) * (FSTOPS_THIRD.length - 1)); $('s5n').value = i; draw5();
+});
+function draw5() {
+  const N = FSTOPS_THIRD[+$('s5n').value], dA = airy(N), dPx = dA / SENSOR.px;
+  out('s5no', `f/${N}`);
+  const { ctx } = prep('c5'), mut = tok('--muted'), ink = tok('--ink');
+  // 2D pattern on 12×12 pixel patch
+  const ix = 20, iy = 30, n = 12, cell = 20, S = n * cell;
+  const img = ctx.createImageData(S, S), umPerPx = SENSOR.px * 1000 / cell, kv = Math.PI / (LAMBDA * 1000 * N);   // v = π r / (λ N), r in µm
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const r = Math.hypot(x - S / 2 + 0.5, y - S / 2 + 0.5) * umPerPx, I = airyI(kv * r), b = Math.pow(I, 0.4) * 255, o = (y * S + x) * 4;
+    img.data[o] = b * 0.75; img.data[o + 1] = b; img.data[o + 2] = b * 0.7; img.data[o + 3] = 255;
+  }
+  const off = document.createElement('canvas'); off.width = S; off.height = S; off.getContext('2d').putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, ix, iy, S, S);
+  for (let i = 0; i <= n; i++) { line(ctx, [[ix + i * cell, iy], [ix + i * cell, iy + S]], 'rgba(120,140,160,0.45)', 1); line(ctx, [[ix, iy + i * cell], [ix + S, iy + i * cell]], 'rgba(120,140,160,0.45)', 1); }
+  ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, S, S); ctx.clip();
+  ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(ix + S / 2, iy + S / 2, dPx / 2 * cell, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+  text(ctx, '12 × 12 pixels, 3.76 µm each', ix, iy - 10, mut);
+  text(ctx, `Airy disk ⌀ ${(dA * 1000).toFixed(1)} µm`, ix, iy + S + 18, tok('--accent'));
+  // profile
+  const px0 = 300, px1 = 580, py0 = 40, py1 = 250, half = 6 * SENSOR.px * 1000;  // ±6 pixels in µm
+  line(ctx, [[px0, py1], [px1, py1]], tok('--line'), 1);
+  for (let i = -6; i <= 6; i++) { const x = px0 + (px1 - px0) * (i + 6) / 12; line(ctx, [[x, py1], [x, py1 + 5]], mut, 1); }
+  text(ctx, '−6 px', px0, py1 + 18, mut, 'center'); text(ctx, '0', (px0 + px1) / 2, py1 + 18, mut, 'center'); text(ctx, '+6 px', px1, py1 + 18, mut, 'center');
+  const pts = []; for (let i = 0; i <= 280; i++) { const u = -half + 2 * half * i / 280; pts.push([px0 + (px1 - px0) * i / 280, py1 - (py1 - py0) * airyI(kv * Math.abs(u))]); }
+  ctx.fillStyle = tok('--ray') + '30'; ctx.beginPath(); ctx.moveTo(px0, py1); pts.forEach(p => ctx.lineTo(p[0], p[1])); ctx.lineTo(px1, py1); ctx.fill();
+  line(ctx, pts, tok('--ray'), 2);
+  const xl = (px0 + px1) / 2 - (px1 - px0) * (dPx / 2) / 12, xr = (px0 + px1) / 2 + (px1 - px0) * (dPx / 2) / 12;
+  [xl, xr].forEach(x => { if (x > px0 && x < px1) line(ctx, [[x, py0], [x, py1]], tok('--accent'), 1, [3, 3]); });
+  text(ctx, 'brightness across the centre', px0, py0 - 14, mut);
+  // illustrative sharpness curve
+  const cx0 = 625, cx1 = 865, cy0 = 40, cy1 = 250, cmax = curve5(FSTOPS_THIRD[nMax5]);
+  const cX = i => cx0 + (cx1 - cx0) * i / (FSTOPS_THIRD.length - 1), cY = v => cy1 - (cy1 - cy0) * v / cmax * 0.92;
+  line(ctx, [[cx0, cy0], [cx0, cy1], [cx1, cy1]], tok('--line'), 1);
+  line(ctx, FSTOPS_THIRD.map((n2, i) => [cX(i), cY(curve5(n2))]), tok('--ok'), 2.2);
+  [0, 3, 6, 9, 12, 15, 18].forEach(i => text(ctx, `${FSTOPS_THIRD[i]}`, cX(i), cy1 + 16, mut, 'center'));
+  text(ctx, 'sharpness (illustrative)', cx0, cy0 - 14, mut);
+  text(ctx, 'aberrations', cx0 + 4, cy1 - 8, tok('--rose')); text(ctx, 'diffraction', cx1 - 2, cy1 - 8, tok('--rose'), 'right');
+  const si = +$('s5n').value; dot(ctx, cX(si), cY(curve5(N)), 6, tok('--accent'));
+  setV('r5d', `${(dA * 1000).toFixed(1)} µm`); setV('r5p', `${dPx.toFixed(1)} px`);
+  setV('r5v', dPx < 2 ? 'Not limiting' : dPx < 3 ? 'Starting to show' : dA < COC ? 'Limits pixel detail' : 'Soft even in print', dPx < 2 ? 'ok' : dPx < 3 ? 'warn' : 'bad');
+  setV('r5l', `f/${(2 * SENSOR.px / (2.44 * LAMBDA)).toFixed(1)} / f/${(3 * SENSOR.px / (2.44 * LAMBDA)).toFixed(1)}`);
+}
+bind('s5n', draw5); onRedraw(draw5);
+initChapter();
+</script>
+</body>
+</html>

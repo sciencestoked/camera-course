@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>10 · Colour &amp; white balance · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="10">
+<header class="ch">
+  <div class="eyebrow">Chapter 10 · The sensor</div>
+  <h1>Colour &amp; white balance</h1>
+  <p class="lede">A pixel counts electrons, and an electron has no colour. So how does a camera record a red apple as red? And why does the same white wall look orange under a street lamp and blue in the shade? This chapter answers both.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>How eyes sense colour with three kinds of cone</li>
+      <li>The Bayer colour filter array, demosaicing, and false colour</li>
+      <li>Colour temperature and white balance</li>
+      <li>Why sodium street lamps defeat white balance, and how to handle mixed light</li>
+      <li>Custom white balance with a grey card, and how auto white balance guesses</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="01-light.html">Chapter 1</a>: wavelength and the spectrum</li>
+      <li><a href="09-sensor.html">Chapter 9</a>: pixels count electrons</li>
+      <li>Takes ~45 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ============ 1. CONES ============ -->
+  <section class="block">
+    <h2>1 · Three numbers make a colour</h2>
+    <div class="story">
+      <p>Colour is not stored in light the way brightness is. Light has a <dfn>spectrum</dfn>: a mix of wavelengths, each with its own strength. The eye does not measure that whole spectrum. It has three kinds of colour-sensing cells, called <dfn>cones</dfn>. <dfn>S cones</dfn> respond most to short wavelengths (violet-blue, peak near 420 nm), <dfn>M cones</dfn> to medium (green, near 534 nm), and <dfn>L cones</dfn> to long (yellow-green, near 564 nm). Each cone type reports one number: how strongly it is stimulated. The brain turns those three numbers into the sensation of colour.</p>
+      <p>This has a surprising consequence. Two lights with completely different spectra look identical if they give the same three cone numbers. Such pairs are called <dfn>metamers</dfn>. A pure yellow wavelength and a mixture of green and red light can be indistinguishable. Every screen relies on this: it makes "yellow" from red and green pixels only. A camera that wants to record colour as people see it needs only three numbers per point too.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="320" style="aspect-ratio:880/320"></canvas>
+      <div class="row">
+        <button id="b1one" aria-pressed="false">One wavelength</button>
+        <button id="b1two" aria-pressed="true">Mix two wavelengths</button>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label for="s1a">Light A <output id="s1ao"></output></label><input type="range" id="s1a" min="400" max="700" step="1" value="545"></div>
+        <div class="ctl"><label for="s1b">Light B <output id="s1bo"></output></label><input type="range" id="s1b" min="400" max="700" step="1" value="630"></div>
+        <div class="ctl"><label for="s1k">B brightness ÷ A brightness <output id="s1ko"></output></label><input type="range" id="s1k" min="0" max="1000" value="827"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Cone signals S · M · L</div><div class="v" id="r1c"></div></div>
+        <div class="metric"><div class="k">Looks the same as</div><div class="v" id="r1m"></div></div>
+        <div class="metric"><div class="k">Match quality</div><div class="v" id="r1q"></div></div>
+      </div>
+      <p class="caption">Curves: the sensitivity of S, M and L cones across the visible spectrum. Drag the vertical lines to change the wavelengths. Bars: how strongly each cone type responds. Swatches: the light you set, and the single pure wavelength that produces the same cone ratios. Curve shapes are simplified bell curves with the published peak wavelengths; real cone curves are lopsided.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> in two-wavelength mode, keep green (545 nm) and red (630 nm) and slide the balance. The match moves smoothly through yellow-green, yellow and orange, even though no yellow light is present. Then try two wavelengths far apart, like 450 nm and 650 nm: the match quality drops, because purple has no single-wavelength twin.</div>
+    <div class="math">$$S = \int P(\lambda)\,\bar{s}(\lambda)\,d\lambda \qquad M = \int P(\lambda)\,\bar{m}(\lambda)\,d\lambda \qquad L = \int P(\lambda)\,\bar{l}(\lambda)\,d\lambda$$</div>
+    <div class="story">
+      <p>$P(\lambda)$ is the light's spectrum, and $\bar{s}, \bar{m}, \bar{l}$ are the three cone sensitivity curves. The integral sign $\int$ means "add up over all wavelengths". Each cone number is the light, weighted by that cone's sensitivity, summed over the spectrum. Many different spectra $P$ give the same three numbers.</p>
+      <h3>Worked example</h3>
+      <p>With the simplified curves above, pure 589 nm light gives S ≈ 0.00, M ≈ 0.42, L ≈ 0.87: M is about 48% of L. A 545 nm green light gives M ≈ 0.97, L ≈ 0.92; a 630 nm red gives M ≈ 0.07, L ≈ 0.39. Mix them with the red 4.5 times brighter: M = 0.97 + 4.5 × 0.07 ≈ 1.29 and L = 0.92 + 4.5 × 0.39 ≈ 2.68. M is again about 48% of L. Same ratio, same perceived colour, just brighter.</p>
+    </div>
+  </section>
+
+  <!-- ============ 2. BAYER ============ -->
+  <section class="block">
+    <h2>2 · A colour-blind sensor and the Bayer mosaic</h2>
+    <div class="story">
+      <p>A pixel counts electrons (chapter 9). A red photon and a blue photon each free exactly one electron, so the count says nothing about colour. The sensor alone is colour-blind.</p>
+      <p>The fix is a <dfn>colour filter array</dfn> (CFA): a tiny coloured filter over each pixel, so each pixel only counts light of one colour range. Almost all cameras, the α6700 included, use the <dfn>Bayer pattern</dfn>, patented by Bryce Bayer at Kodak in 1976. It repeats a 2 × 2 tile: red, green / green, blue ("RGGB"). Half the pixels are green. Bayer chose this because human sharpness perception relies mostly on the M and L cones, which overlap around green, so green carries most of the detail people notice.</p>
+      <p>Each pixel now knows only one of the three colour numbers. The camera fills in the other two by looking at neighbours. This guesswork is called <dfn>demosaicing</dfn>. The simplest method, <dfn>bilinear interpolation</dfn>, averages the nearest neighbours that have the missing colour. It works well on smooth areas. On very fine detail it guesses wrong and invents colours that are not there (<dfn>false colour</dfn>) and wavy patterns (<dfn>moiré</dfn>).</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="360" style="aspect-ratio:880/360"></canvas>
+      <div class="row">
+        <button id="b2v0" data-mode="0" aria-pressed="false">Scene</button>
+        <button id="b2v1" data-mode="1" aria-pressed="false">Through the filters</button>
+        <button id="b2v2" data-mode="2" aria-pressed="false">What the sensor stores</button>
+        <button id="b2v3" data-mode="3" aria-pressed="true">Demosaiced (bilinear)</button>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label for="s2p">Stripe spacing <output id="s2po"></output></label><input type="range" id="s2p" min="1.6" max="8" step="0.1" value="2.6"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Centre pixel: true</div><div class="v" id="r2t"></div></div>
+        <div class="metric"><div class="k">Centre pixel: shown</div><div class="v" id="r2s"></div></div>
+        <div class="metric"><div class="k">False colour in loupe</div><div class="v" id="r2f"></div></div>
+        <div class="metric"><div class="k">α6700 filters G · R · B</div><div class="v" id="r2c"></div></div>
+      </div>
+      <p class="caption">Left: a small 96 × 64 pixel test scene. Drag the loupe (white box) anywhere. Right: the loupe region magnified, one square per pixel. The modes show the real scene, the colour each pixel's filter lets through, the single number each pixel actually stores, and the full-colour image rebuilt by bilinear demosaicing. The stripes are black and white.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> put the loupe on the stripes in <em>Demosaiced</em> mode and slide the stripe spacing from 8 down to 2. Wide stripes come out clean. Below about 4 pixels per stripe pair, coloured bands appear in a pattern that is pure black and white. Red and blue pixels sit only every second column, so they cannot follow detail that fine. Now move the loupe to the red square's edge: the edge gets a thin false-coloured fringe.</div>
+    <div class="math">$$\text{CFA}(x,y) = \begin{cases} R & x,y \text{ even} \\ B & x,y \text{ odd} \\ G & \text{otherwise} \end{cases} \qquad \hat{G}(x,y) = \tfrac{1}{4}\big[G_{x-1,y} + G_{x+1,y} + G_{x,y-1} + G_{x,y+1}\big]$$</div>
+    <div class="story">
+      <p>The second formula is bilinear demosaicing for a missing green value at a red or blue pixel: the average of the four green neighbours above, below, left and right. Missing red and blue values are averaged in the same way from the two or four nearest pixels that have them.</p>
+      <h3>Worked example</h3>
+      <p>The α6700 records 6192 × 4128 = 25,560,576 pixels. Half, 12,780,288, sit under green filters. A quarter each, 6,390,144, under red and under blue. A finished image stores three numbers per pixel, about 76.7 million numbers, but only 25.6 million were measured. Two out of every three colour values in a JPEG are educated guesses. Real cameras use much smarter demosaicing than bilinear, which is why false colour is rare in practice.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> photograph a finely woven fabric, a distant fence, or a computer screen from a few metres away, and look at 100% on playback. Coloured ripples on a pattern that has no such colours are moiré and false colour from the mosaic. Moving closer or further usually makes them vanish.</div>
+  </section>
+
+  <!-- ============ 3. COLOUR TEMPERATURE & WB ============ -->
+  <section class="block">
+    <h2>3 · Colour temperature and white balance</h2>
+    <div class="story">
+      <p>"White" light is not one thing. A candle flame is deep orange-yellow. A household filament bulb is orange. Midday sun is close to neutral. The open shade on a clear day is lit mainly by blue sky, so it is bluish. Our eyes and brain adapt within moments, so a sheet of paper looks white under all of them. A camera sensor does not adapt. It records the light's actual colour.</p>
+      <p>Photographers describe these whites with <dfn>colour temperature</dfn>, measured in <dfn>kelvin</dfn> (K). A hot glowing object changes colour as it heats: dull red, then orange, yellow, white, and bluish-white. The colour temperature of a light is the temperature of a glowing object with a matching colour. Lower kelvin means warmer (more orange); higher kelvin means cooler (more blue). Typical approximate values: candle around 1900 K, filament bulb around 2700 to 3200 K, midday daylight around 5500 K, shade 7000 K or more.</p>
+      <p><dfn>White balance</dfn> (WB) undoes the light's colour. The camera multiplies the red, green and blue channels by different amounts (the <dfn>WB gains</dfn>) so that something neutral comes out neutral. Setting WB to the light's colour temperature gives a neutral image. Setting it wrong leaves a <dfn>colour cast</dfn>.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c3" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="row">
+        <button data-light="1900">Candle (approx 1900 K)</button>
+        <button data-light="3000">Filament bulb (approx 3000 K)</button>
+        <button data-light="5500">Daylight (approx 5500 K)</button>
+        <button data-light="7500">Shade (approx 7500 K)</button>
+        <button id="b3match" class="go">Set WB to match the light</button>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label for="s3l">Light colour temperature <output id="s3lo"></output></label><input type="range" id="s3l" min="1800" max="10000" step="50" value="3000"></div>
+        <div class="ctl"><label for="s3w">Camera WB setting <output id="s3wo"></output></label><input type="range" id="s3w" min="1800" max="10000" step="50" value="5500"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Mismatch</div><div class="v" id="r3m"></div></div>
+        <div class="metric"><div class="k">Cast</div><div class="v" id="r3c"></div></div>
+        <div class="metric"><div class="k">WB gains R · G · B</div><div class="v" id="r3g"></div></div>
+        <div class="metric"><div class="k">Grey card comes out</div><div class="v" id="r3k"></div></div>
+      </div>
+      <p class="caption">Left: a still life with a grey card, lit by the chosen light and processed with the chosen WB. Right: the colour-temperature scale (spaced by mireds, explained below). Drag the top pointer to change the light and the bottom pointer to change the WB setting. Light colours come from a standard curve fit for glowing objects; values are approximate.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> with a 3000 K bulb and WB at 5500 K (a typical "Daylight" setting), the whole scene goes orange. Press <em>Set WB to match the light</em> and the card turns neutral. Now pick Shade and leave WB at 5500 K: everything turns blue. Notice the blue gain readout under the bulb: neutralising warm light means boosting the weak blue channel a lot.</div>
+    <div class="math">$$\text{mired} = \frac{10^6}{T\ [\text{K}]} \qquad \text{mismatch} = \frac{10^6}{T_{\text{light}}} - \frac{10^6}{T_{\text{WB}}} \qquad (R', G', B') = (g_R R,\; G,\; g_B B)$$</div>
+    <div class="story">
+      <p>A <dfn>mired</dfn> ("micro reciprocal degree") is a million divided by the colour temperature. Equal steps in mireds look like roughly equal colour changes, while equal steps in kelvin do not: 2000 K to 3000 K is a huge change, 9000 K to 10,000 K a tiny one. The gains $g_R$ and $g_B$ scale red and blue relative to green.</p>
+      <h3>Worked example</h3>
+      <p>A 3000 K bulb is 10⁶/3000 ≈ 333 mired. A 5500 K WB setting is 10⁶/5500 ≈ 182 mired. The mismatch is about 152 mired: a strong orange cast. Using the approximate colour of 3000 K light (relative RGB 255, 177, 110), correct WB multiplies red by 177/255 ≈ 0.69 and blue by 177/110 ≈ 1.6, relative to green. Boosting blue by 1.6 also boosts the blue channel's noise by 1.6, which is one reason indoor shots under warm light look noisier.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> the α6700's White Balance menu offers Auto, Daylight, Shade, Cloudy, Incandescent, several fluorescent settings, Flash, Underwater Auto, C.Temp./Filter and Custom 1–3. Under a filament bulb, shoot the same scene with Daylight, Incandescent and C.Temp. set to the coldest and warmest values. Compare the casts.</div>
+  </section>
+
+  <!-- ============ 4. SPECTRA & SODIUM ============ -->
+  <section class="block">
+    <h2>4 · Spectra, sodium lamps, and colours that cannot come back</h2>
+    <div class="story">
+      <p>White balance can only rescale three channels. That works when the light contains all wavelengths, just in the wrong proportions. It fails when wavelengths are missing altogether.</p>
+      <p>An object's colour is the share of each wavelength it reflects: its <dfn>reflectance spectrum</dfn>. The light reaching the camera is the lamp's spectrum times the object's reflectance, wavelength by wavelength. If the lamp emits no blue, a blue sign has nothing to reflect, and no setting can recover that missing information.</p>
+      <p>The extreme case is the <dfn>low-pressure sodium lamp</dfn>, the classic orange street light. Its light is almost <dfn>monochromatic</dfn> (a single colour): nearly all of it sits in two lines at 589.0 and 589.6 nm. Under it, every object reflects only that one yellow-orange colour, more or less strongly. The camera receives only brightness differences, and the scene becomes monochrome. High-pressure sodium lamps have a broader spectrum, so they give some colour, but still a poor rendering. White LEDs fill in most of the spectrum and are much easier.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c4" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s4l">Lamp</label>
+          <select id="s4l">
+            <option value="day">Daylight (glowing body at 5500 K)</option>
+            <option value="tung">Filament bulb (glowing body at 2850 K)</option>
+            <option value="led">White LED (blue chip + phosphor, illustrative)</option>
+            <option value="hps">High-pressure sodium (illustrative)</option>
+            <option value="lps" selected>Low-pressure sodium (589 nm lines)</option>
+          </select></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">WB gains R · G · B</div><div class="v" id="r4g"></div></div>
+        <div class="metric"><div class="k">Colour left after WB</div><div class="v" id="r4s"></div></div>
+        <div class="metric"><div class="k">Visible spectrum covered</div><div class="v" id="r4b"></div></div>
+      </div>
+      <p class="caption">Top: the lamp's spectrum (filled) over the camera's red, green and blue sensitivity curves (lines, illustrative shapes). Bottom: seven paint patches photographed under the lamp, with white balance set perfectly from the white patch, above the same patches under daylight. "Colour left" compares how saturated the patches are with their daylight versions.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> step through the lamps from daylight to low-pressure sodium. Perfect white balance keeps daylight and the bulb looking right. The LED is close. High-pressure sodium loses most blues and greens. Low-pressure sodium turns every patch into a shade of grey: white balance has nothing left to work with.</div>
+    <div class="math">$$C_{\text{raw}} = \int E(\lambda)\,\rho(\lambda)\,s_C(\lambda)\,d\lambda \qquad C \in \{R, G, B\}$$</div>
+    <div class="story">
+      <p>$E(\lambda)$ is the lamp spectrum, $\rho(\lambda)$ the object's reflectance (0 to 1), and $s_C(\lambda)$ the camera's sensitivity for channel $C$. If $E$ is a single spike at $\lambda_0$, every object gives $C_{\text{raw}} = E\,\rho(\lambda_0)\,s_C(\lambda_0)$. The channel ratios $R:G:B$ are then the same for every object, set by $s_C(\lambda_0)$ alone. Only brightness, $\rho(\lambda_0)$, differs. After white balance, that ratio becomes 1 : 1 : 1 and everything is grey.</p>
+      <h3>Worked example</h3>
+      <p>Under low-pressure sodium, a red car reflecting 60% at 589 nm and a green car reflecting 15% give the same colour ratio. The only difference is that the red car is 4 times brighter (2 stops). In the photo both are the same hue. City night scenes often mix sodium, LED, neon and shop lighting in one frame, so each area needs a different correction (next section).</p>
+    </div>
+  </section>
+
+  <!-- ============ 5. GREY CARD, MIXED LIGHT, AWB ============ -->
+  <section class="block">
+    <h2>5 · Grey cards, mixed light and auto white balance</h2>
+    <div class="story">
+      <p>The most reliable way to set white balance is to show the camera something known to be neutral, under the same light as the subject. A <dfn>grey card</dfn> is a card printed in a carefully neutral grey. The α6700's <em>Custom</em> white balance does exactly this: it memorises the colour of a white or grey reference under the current light and computes the gains that make it neutral.</p>
+      <p><dfn>Auto white balance</dfn> (AWB) has no reference. It has to guess the light from the picture. A classic simple method is the <dfn>grey-world assumption</dfn>: assume the scene averages out to grey, and correct whatever cast the average shows. It fails when the scene really is mostly one colour, like a sunset or a green lawn. Modern AWB uses far more sophisticated methods, but it still guesses.</p>
+      <p>Mixed lighting is hard for everyone. When a warm lamp lights one side of a scene and blue daylight the other, a single set of gains can only make one side neutral. The other side keeps a cast.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c5" data-w="880" data-h="350" style="aspect-ratio:880/350"></canvas>
+      <div class="row">
+        <button id="b5card" class="go">Custom WB from the grey card</button>
+        <button id="b5awb">Auto WB (grey-world)</button>
+        <button id="b5day">Daylight preset</button>
+        <button id="b5tung">Incandescent preset</button>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label for="s5m">Window light vs lamp light <output id="s5mo"></output></label><input type="range" id="s5m" min="0" max="100" value="50"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">WB gains R · G · B</div><div class="v" id="r5g"></div></div>
+        <div class="metric"><div class="k">Grey card shows</div><div class="v" id="r5c"></div></div>
+        <div class="metric"><div class="k">Left wall cast</div><div class="v" id="r5l"></div></div>
+        <div class="metric"><div class="k">Right wall cast</div><div class="v" id="r5r"></div></div>
+      </div>
+      <p class="caption">A room lit by a warm 3000 K lamp on the left and 6500 K window light on the right. Drag the grey card to any spot, then press <em>Custom WB</em> to balance for the light at that spot. The slider changes how bright the window is relative to the lamp. Light colours are approximate.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> drag the card to the lamp side and press <em>Custom WB</em>. The lamp side becomes neutral, the window side turns blue. Drag it to the window side and press again: now the lamp side glows orange. Try <em>Auto WB</em>: grey-world lands somewhere in between, leaving both sides slightly off. In mixed light there is no single right answer, only a choice of which part to make neutral.</div>
+    <div class="math">$$g_R = \frac{\bar{G}_{\text{card}}}{\bar{R}_{\text{card}}} \qquad g_B = \frac{\bar{G}_{\text{card}}}{\bar{B}_{\text{card}}} \qquad \text{grey-world: } g_C = \frac{\overline{G}_{\text{image}}}{\overline{C}_{\text{image}}}$$</div>
+    <div class="story">
+      <p>$\bar{R}_{\text{card}}$ is the average raw red value over the card, and so on. Custom WB scales red and blue so the card's three averages become equal. Grey-world does the same with the average of the whole image.</p>
+      <h3>Worked example</h3>
+      <p>Under 3000 K light, a grey card's raw values come out in roughly the ratio R : G : B = 1.00 : 0.69 : 0.43 (from the approximate light colour 255 : 177 : 110). Custom WB sets $g_R = 0.69/1.00 = 0.69$ and $g_B = 0.69/0.43 \approx 1.6$. Afterwards the card reads 0.69 : 0.69 : 0.69, neutral. Under 6500 K window light the same card reads almost 1 : 1 : 1, so those gains would turn it noticeably blue.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> White Balance → Custom 1 → set up, then fill the centre of the frame with a white sheet or grey card under the light that falls on your subject, and capture. For mixed light at night, set Custom WB on the light that falls on the main subject's face and let the background keep its colour. Shooting RAW keeps the choice open for later.</div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Why can a screen show yellow using only red and green pixels?</p>
+      <button data-why="Screens emit no 580 nm light from red and green pixels. The trick is in the eye.">The pixels secretly emit yellow light</button>
+      <button data-ok data-why="The eye reduces any spectrum to three cone signals. A red + green mix can produce the same M and L ratio as pure yellow, so it looks the same (a metamer).">The eye only measures three cone signals, and the mixture produces the same signals as yellow</button>
+      <button data-why="Yellow does exist as a wavelength (around 570–590 nm). The point is that a mixture matches it.">Yellow is not a real colour of light</button>
+      <button data-why="The S cones respond very little to either red or green, so they do not explain this.">The blue cones fill in the yellow</button>
+    </div>
+    <div class="quiz"><p class="q">Why does the Bayer pattern have twice as many green filters as red or blue?</p>
+      <button data-why="Silicon's response varies with wavelength, but that is not why Bayer chose the layout.">Silicon cannot detect green light well</button>
+      <button data-why="Green filters do not let more total light through by design; the choice is about perception.">Green filters are cheaper to make</button>
+      <button data-ok data-why="The eye's sense of sharpness comes mostly from the M and L cones, which peak near green, so green carries most of the detail people notice.">Human perception of detail relies mostly on green-sensitive cones</button>
+      <button data-why="Most scenes are not mostly green. The reason is how people see detail.">Most scenes are mostly green</button>
+    </div>
+    <div class="quiz"><p class="q">You shoot indoors under a 3000 K bulb with WB set to Daylight. What happens?</p>
+      <button data-why="A cast appears because WB assumes bluer light than is actually there.">The colours come out correct</button>
+      <button data-why="A blue cast happens when the light is bluer than the WB setting, as in shade with Daylight WB.">The image has a blue cast</button>
+      <button data-ok data-why="Daylight WB expects light around 5500 K. The bulb is much warmer, so the uncorrected orange remains.">The image has an orange cast</button>
+      <button data-why="WB changes colour balance, not overall exposure.">The image is two stops darker</button>
+    </div>
+    <div class="quiz"><p class="q">Under a low-pressure sodium street lamp, why can no white balance setting restore the colours of cars?</p>
+      <button data-why="The camera can correct a strong cast as long as the light contains a range of wavelengths.">The cast is too strong for the camera's range of settings</button>
+      <button data-ok data-why="The lamp emits almost only 589 nm light. Every object returns that one wavelength, so all objects have the same colour ratio and differ only in brightness.">The lamp emits nearly one wavelength, so objects differ only in brightness</button>
+      <button data-why="The Bayer filters work normally. There is just no colour information in the light to capture.">The Bayer filters stop working at night</button>
+      <button data-why="Auto WB faces exactly the same problem: the colour information is not in the light.">Only auto white balance can fix it</button>
+    </div>
+    <div class="quiz"><p class="q">A scene is a large green lawn under neutral daylight. Grey-world auto WB will most likely…</p>
+      <button data-why="Grey-world assumes the average is grey. Here the true average is green, so the assumption is wrong.">get it exactly right</button>
+      <button data-ok data-why="It sees a green average, assumes that is a cast, and reduces green, leaving the lawn too magenta.">push the image toward magenta to "correct" the green</button>
+      <button data-why="Grey-world reacts to the average colour, which here is green, not blue.">make the image bluer</button>
+      <button data-why="White balance algorithms change colour gains, not brightness.">make the image darker</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>The eye reduces any spectrum to three cone signals. Different spectra that give the same three signals look identical (metamers), which is why three colour channels are enough.</li>
+      <li>Sensor pixels are colour-blind. A Bayer filter (RGGB, half green) gives each pixel one colour, and demosaicing guesses the other two. Very fine detail can produce false colour and moiré.</li>
+      <li>Light sources have colour temperatures: low kelvin is warm, high kelvin is cool. White balance multiplies the channels to make neutral things neutral; a mismatch leaves a cast.</li>
+      <li>White balance can only rescale colours that the light contains. Nearly monochromatic sodium light leaves only brightness, so colour cannot be recovered.</li>
+      <li>A grey card under the subject's light gives the most reliable custom white balance. Auto WB guesses, and mixed lighting forces a choice of which part to make neutral.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+const check = (cond, msg) => { if (!cond) throw new Error('self-check: ' + msg); };
+const pressed = (id, on, label) => { $(id).setAttribute('aria-pressed', on); if (label) $(id).textContent = label; };
+const gs = (l, m, s) => Math.exp(-0.5 * ((l - m) / s) ** 2);
+function panelBox(ctx, x, y, w, h, title) {
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  if (title) text(ctx, title, x + 8, y + 16, tok('--muted'));
+}
+// approximate wavelength → linear RGB (for swatches only)
+function waveLin(w) {
+  let r = 0, g = 0, b = 0;
+  if (w < 440) { r = (440 - w) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = (510 - w) / 20; }
+  else if (w < 580) { r = (w - 510) / 70; g = 1; } else if (w < 645) { r = 1; g = (645 - w) / 65; } else if (w <= 780) r = 1;
+  const f = w < 420 ? 0.3 + 0.7 * (w - 380) / 40 : w > 700 ? Math.max(0, 0.3 + 0.7 * (780 - w) / 80) : 1;
+  return [r * f, g * f, b * f].map(v => Math.pow(v, 2.2));
+}
+const rgbStr = c => `rgb(${c.map(v => Math.round(toSRGB(v))).join(',')})`;
+// light colours: kelvinRGB treated as a linear-light approximation (stated as approximate in the text)
+const kLin = K => kelvinRGB(K).map(v => v / 255);
+const castName = (r, g, b) => { const m = (r + g + b) / 3, dr = (r - b) / m; return Math.abs(dr) < 0.06 && Math.abs(g - m) / m < 0.05 ? 'neutral' : dr > 0.35 ? 'strong orange' : dr > 0.06 ? 'warm' : dr < -0.35 ? 'strong blue' : dr < -0.06 ? 'cool' : g > m ? 'greenish' : 'magenta'; };
+
+// ================= §1 cones =================
+const CONES = [{ n: 'S', p: 420, s: 22 }, { n: 'M', p: 534, s: 42 }, { n: 'L', p: 564, s: 48 }];
+const coneAt = l => CONES.map(c => gs(l, c.p, c.s));
+const ratioMap = logMap(0.1, 10);
+const S1 = { two: 1 };
+function lightsNow() { const a = +$('s1a').value, b = +$('s1b').value, k = ratioMap.val(+$('s1k').value); return S1.two ? [[a, 1], [b, k]] : [[a, 1]]; }
+function conesOf(ls) { const v = [0, 0, 0]; ls.forEach(([l, w]) => coneAt(l).forEach((c, i) => v[i] += c * w)); return v; }
+function bestMatch(v) {
+  const n = Math.hypot(...v); let best = 400, bc = -1;
+  for (let l = 400; l <= 700; l += 0.5) { const c = coneAt(l), cs = (c[0] * v[0] + c[1] * v[1] + c[2] * v[2]) / (Math.hypot(...c) * n); if (cs > bc) { bc = cs; best = l; } }
+  return { l: best, q: bc };
+}
+check(Math.abs(bestMatch(conesOf([[545, 1], [630, 4.5]])).l - 589) < 3, 'green+red mixture matches ~589 nm');
+const G1 = { x: 50, y: 24, w: 500, h: 220 }, lx = l => G1.x + (l - 400) / 300 * G1.w;
+function draw1() {
+  const ls = lightsNow(); out('s1ao', ls[0][0] + ' nm'); out('s1bo', $('s1b').value + ' nm'); out('s1ko', '×' + ratioMap.val(+$('s1k').value).toFixed(2));
+  const { ctx, W, H } = prep('c1'), yv = v => G1.y + G1.h - v * (G1.h - 10);
+  for (let l = 400; l <= 700; l += 2) { ctx.fillStyle = rgbStr(waveLin(l)); ctx.fillRect(lx(l), G1.y + G1.h + 6, G1.w / 150 + 1, 14); }
+  for (const l of [400, 450, 500, 550, 600, 650, 700]) text(ctx, l + '', lx(l), G1.y + G1.h + 36, tok('--muted'), 'center');
+  text(ctx, 'wavelength (nm)', G1.x + G1.w, G1.y + G1.h + 52, tok('--muted'), 'right');
+  line(ctx, [[G1.x, G1.y + G1.h], [G1.x + G1.w, G1.y + G1.h]], tok('--line'), 1);
+  const cc = [tok('--ray'), tok('--ok'), tok('--rose')];
+  CONES.forEach((c, i) => { const pts = []; for (let l = 400; l <= 700; l += 2) pts.push([lx(l), yv(gs(l, c.p, c.s))]); line(ctx, pts, cc[i], 2.2); text(ctx, c.n, lx(c.p), yv(1) - 6, cc[i], 'center', '600 13px ui-monospace, Menlo, monospace'); });
+  const maxW = Math.max(...ls.map(x => x[1]));
+  ls.forEach(([l, w], i) => { line(ctx, [[lx(l), G1.y + 4], [lx(l), G1.y + G1.h]], tok('--ink'), 1 + 2.5 * w / maxW); text(ctx, i ? 'B' : 'A', lx(l) + 6, G1.y + 14, tok('--ink')); });
+  // bars
+  const v = conesOf(ls), mx = Math.max(...v), bx = 590;
+  text(ctx, 'cone signals', bx, 36, tok('--muted'));
+  v.forEach((x, i) => { const h = 150 * x / mx; ctx.fillStyle = cc[i]; ctx.fillRect(bx + i * 34, 200 - h, 24, h); text(ctx, CONES[i].n, bx + i * 34 + 12, 218, cc[i], 'center'); });
+  // swatches
+  const mix = [0, 0, 0]; ls.forEach(([l, w]) => waveLin(l).forEach((c, i) => mix[i] += c * w));
+  const m = bestMatch(v), sm = Math.max(...mix), mixN = mix.map(c => c / sm), one = waveLin(m.l), so = Math.max(...one);
+  ctx.fillStyle = rgbStr(mixN); ctx.fillRect(720, 46, 140, 72); text(ctx, S1.two ? 'your mixture' : 'your light', 790, 136, tok('--muted'), 'center');
+  ctx.fillStyle = rgbStr(one.map(c => c / so)); ctx.fillRect(720, 154, 140, 72); text(ctx, `pure ${m.l.toFixed(0)} nm`, 790, 244, tok('--muted'), 'center');
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(720.5, 46.5, 139, 71); ctx.strokeRect(720.5, 154.5, 139, 71);
+  setV('r1c', v.map(x => (x / mx).toFixed(2)).join(' · '));
+  setV('r1m', m.q > 0.995 ? `${m.l.toFixed(0)} nm` : `nearest ${m.l.toFixed(0)} nm`);
+  setV('r1q', (m.q * 100).toFixed(1) + '%', m.q > 0.995 ? 'ok' : m.q > 0.97 ? 'warn' : 'bad');
+}
+draggable('c1', x => {
+  if (x > G1.x + G1.w + 10) return;
+  const l = Math.round(clamp(400 + (x - G1.x) / G1.w * 300, 400, 700));
+  const id = !S1.two || Math.abs(l - +$('s1a').value) < Math.abs(l - +$('s1b').value) ? 's1a' : 's1b';
+  $(id).value = l; draw1();
+});
+bind(['s1a', 's1b', 's1k'], draw1);
+const mode1 = two => { S1.two = two; pressed('b1one', !two); pressed('b1two', two); $('s1b').disabled = !two; $('s1k').disabled = !two; draw1(); };
+$('b1one').addEventListener('click', () => mode1(0)); $('b1two').addEventListener('click', () => mode1(1));
+onRedraw(draw1);
+
+// ================= §2 Bayer & demosaic =================
+const IW = 96, IH = 64;
+const cfa = (x, y) => (y % 2 === 0) ? (x % 2 === 0 ? 0 : 1) : (x % 2 === 0 ? 1 : 2);   // RGGB: 0=R 1=G 2=B
+function trueImage(P) {
+  const a = new Float32Array(IW * IH * 3);
+  for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) {
+    let c = [0.25 + 0.2 * (1 - y / 20), 0.4 + 0.2 * (1 - y / 20), 0.7];                    // sky
+    if (y >= 20) c = [0.35, 0.33, 0.3];                                                     // wall
+    if (x >= 8 && x < 28 && y >= 22 && y < 42) c = [0.75, 0.06, 0.05];                       // red square
+    if ((x - 44) ** 2 + (y - 32) ** 2 < 100) c = [0.85, 0.7, 0.05];                           // yellow disc
+    if (x >= 60 && x < 84 && y >= 22 && y < 42) c = [0.05, 0.12, 0.65];                       // blue sign
+    if (y >= 46 && y < 62 && x >= 6 && x < 90) { const v = 0.5 + 0.5 * Math.cos(2 * Math.PI * x / P); c = [v, v, v].map(t => 0.03 + 0.85 * t); }   // stripes
+    a.set(c, (y * IW + x) * 3);
+  }
+  return a;
+}
+function mosaicOf(T) { const m = new Float32Array(IW * IH); for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) m[y * IW + x] = T[(y * IW + x) * 3 + cfa(x, y)]; return m; }
+function demosaic(m) {                      // bilinear: average every 3×3 neighbour that has the channel
+  const o = new Float32Array(IW * IH * 3);
+  for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) {
+    const own = cfa(x, y), s = [0, 0, 0], n = [0, 0, 0];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= IW || yy >= IH) continue;
+      const c = cfa(xx, yy); if (c === own && (dx || dy)) continue;
+      s[c] += m[yy * IW + xx]; n[c]++;
+    }
+    for (let c = 0; c < 3; c++) o[(y * IW + x) * 3 + c] = c === own ? m[y * IW + x] : s[c] / n[c];
+  }
+  return o;
+}
+{ const flat = new Float32Array(IW * IH).fill(0.4), d = demosaic(flat); check(d.every(v => Math.abs(v - 0.4) < 1e-6), 'demosaic of flat grey is flat grey'); }
+check(GEAR.body.pxW * GEAR.body.pxH / 2 === 12780288, 'α6700 green photosite count');
+const S2 = { mode: 3, prev: 3, k: 1, lx: 30, ly: 48 };
+const LW = 16, LH = 12, OV = { x: 16, y: 40, s: 4 }, ZM = { x: 456, y: 40, s: 25 };
+const offs = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = IW; c.height = IH; return c; });
+function renderMode(mode, T, M, D) {
+  const a = new Float32Array(IW * IH * 3);
+  for (let i = 0; i < IW * IH; i++) {
+    const x = i % IW, y = (i / IW) | 0, c = cfa(x, y);
+    for (let k = 0; k < 3; k++) a[i * 3 + k] = mode === 0 ? T[i * 3 + k] : mode === 1 ? (k === c ? M[i] : 0) : mode === 2 ? M[i] : D[i * 3 + k];
+  }
+  return a;
+}
+function toCanvas(a, cv) { const o = cv.getContext('2d'), img = o.createImageData(IW, IH); for (let i = 0; i < IW * IH; i++) { for (let k = 0; k < 3; k++) img.data[i * 4 + k] = toSRGB(a[i * 3 + k]); img.data[i * 4 + 3] = 255; } o.putImageData(img, 0, 0); }
+function draw2() {
+  const P = +$('s2p').value; out('s2po', P.toFixed(1) + ' px per black+white pair');
+  const T = trueImage(P), M = mosaicOf(T), D = demosaic(M);
+  const A = renderMode(S2.prev, T, M, D), B = renderMode(S2.mode, T, M, D);
+  toCanvas(A, offs[0]); toCanvas(B, offs[1]);
+  const { ctx, W, H } = prep('c2');
+  ctx.imageSmoothingEnabled = false;
+  text(ctx, 'whole scene (96 × 64 px)', OV.x, OV.y - 10, tok('--muted'));
+  text(ctx, `loupe: ${LW} × ${LH} px`, ZM.x, ZM.y - 10, tok('--muted'));
+  for (const [cv, al] of [[offs[0], 1], [offs[1], S2.k]]) {
+    ctx.globalAlpha = al;
+    ctx.drawImage(cv, OV.x, OV.y, IW * OV.s, IH * OV.s);
+    ctx.drawImage(cv, S2.lx, S2.ly, LW, LH, ZM.x, ZM.y, LW * ZM.s, LH * ZM.s);
+  }
+  ctx.globalAlpha = 1;
+  // grid + letters in zoom
+  ctx.strokeStyle = 'rgba(128,128,128,0.35)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= LW; i++) line(ctx, [[ZM.x + i * ZM.s, ZM.y], [ZM.x + i * ZM.s, ZM.y + LH * ZM.s]], 'rgba(128,128,128,0.35)', 1);
+  for (let j = 0; j <= LH; j++) line(ctx, [[ZM.x, ZM.y + j * ZM.s], [ZM.x + LW * ZM.s, ZM.y + j * ZM.s]], 'rgba(128,128,128,0.35)', 1);
+  if (S2.mode === 1 || S2.mode === 2) for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) {
+    const c = cfa(S2.lx + i, S2.ly + j); text(ctx, 'RGB'[c], ZM.x + i * ZM.s + ZM.s / 2, ZM.y + j * ZM.s + 17, S2.mode === 2 ? ['#ff6b6b', '#5bd67a', '#6b9dff'][c] : 'rgba(255,255,255,0.75)', 'center');
+  }
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(OV.x + S2.lx * OV.s, OV.y + S2.ly * OV.s, LW * OV.s, LH * OV.s);
+  ctx.strokeStyle = tok('--ink'); ctx.lineWidth = 1; ctx.strokeRect(ZM.x, ZM.y, LW * ZM.s, LH * ZM.s);
+  const cx = S2.lx + LW / 2, cy = S2.ly + LH / 2, ci = (cy * IW + cx) * 3;
+  ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 2; ctx.strokeRect(ZM.x + LW / 2 * ZM.s, ZM.y + LH / 2 * ZM.s, ZM.s, ZM.s);
+  // readouts
+  const f = a => '(' + [0, 1, 2].map(k => Math.round(toSRGB(a[ci + k]))).join(', ') + ')';
+  setV('r2t', f(T)); setV('r2s', f(B));
+  let err = 0, n = 0;
+  for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) { const p = ((S2.ly + j) * IW + S2.lx + i) * 3, ch = q => { const m = (q[p] + q[p + 1] + q[p + 2]) / 3; return [q[p] - m, q[p + 1] - m, q[p + 2] - m]; }; const a = ch(T), b = ch(D); err += Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); n++; }
+  const fc = err / n * 100;
+  setV('r2f', fc.toFixed(1) + '%', fc < 2 ? 'ok' : fc < 6 ? 'warn' : 'bad');
+  setV('r2c', '12.8 M · 6.4 M · 6.4 M');
+}
+draggable('c2', (x, y) => { if (x < OV.x + IW * OV.s + 10) { S2.lx = clamp(Math.round((x - OV.x) / OV.s - LW / 2), 0, IW - LW); S2.ly = clamp(Math.round((y - OV.y) / OV.s - LH / 2), 0, IH - LH); draw2(); } });
+bind('s2p', draw2);
+$$('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  $$('[data-mode]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  S2.prev = S2.mode; S2.mode = +b.dataset.mode; S2.k = 0; tween(S2, { k: 1 }, 450, draw2);
+}));
+onRedraw(draw2);
+
+// ================= §3 colour temperature & WB =================
+const SC = { w: 260, h: 160 };
+const sceneRefl = (() => {                   // reflectance image, drawn once in sRGB then linearised
+  const c = document.createElement('canvas'); c.width = SC.w; c.height = SC.h; const x = c.getContext('2d');
+  x.fillStyle = '#c9c4bd'; x.fillRect(0, 0, SC.w, SC.h);                     // wall
+  x.fillStyle = '#8a6646'; x.fillRect(0, 108, SC.w, 52);                      // table
+  x.fillStyle = '#767676'; x.fillRect(22, 46, 54, 66);                         // grey card (18%-ish)
+  x.fillStyle = '#ececec'; x.fillRect(96, 72, 34, 38); x.beginPath(); x.arc(134, 90, 10, -1.3, 1.3); x.lineWidth = 5; x.strokeStyle = '#ececec'; x.stroke();  // mug
+  x.fillStyle = '#b8191a'; x.beginPath(); x.arc(166, 96, 16, 0, 7); x.fill();                                     // apple
+  x.fillStyle = '#2f6b23'; x.beginPath(); x.ellipse(205, 70, 12, 30, 0.3, 0, 7); x.fill(); x.beginPath(); x.ellipse(222, 76, 10, 26, -0.4, 0, 7); x.fill(); // leaves
+  x.fillStyle = '#20398f'; x.fillRect(180, 108, 66, 14);                      // book
+  x.fillStyle = '#fff'; x.font = 'bold 11px sans-serif'; x.fillText('GREY', 33, 82);
+  const d = x.getImageData(0, 0, SC.w, SC.h).data, a = new Float32Array(SC.w * SC.h * 3);
+  for (let i = 0; i < SC.w * SC.h; i++) for (let k = 0; k < 3; k++) a[i * 3 + k] = LIN[d[i * 4 + k]];
+  return a;
+})();
+const off3 = document.createElement('canvas'); off3.width = SC.w; off3.height = SC.h;
+const mired = K => 1e6 / K, KS = { x: 560, w: 300, mMin: mired(10000), mMax: mired(1800) };
+const kx = K => KS.x + (mired(K) - KS.mMin) / (KS.mMax - KS.mMin) * KS.w * -1 + KS.w;   // warm (high mired) on the left
+const kFromX = x => 1e6 / (KS.mMin + (KS.w - (x - KS.x)) / KS.w * (KS.mMax - KS.mMin));
+const wbGains = K => { const c = kLin(K); return [c[1] / c[0], 1, c[1] / c[2]]; };
+check(Math.abs(mired(3000) - mired(5500) - 151.5) < 0.2, 'mired mismatch worked example');
+check(Math.abs(wbGains(3000)[2] - 177.2 / 109.9) < 0.01, 'blue gain at 3000 K ≈ 1.6');
+const S3 = { L: 3000, WB: 5500 };
+function render3(Lk, Wk, off, refl, w, h) {
+  const lc = kLin(Lk), ln = lc.map(v => v / lc[1]), g = wbGains(Wk), o = off.getContext('2d'), img = o.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) { for (let k = 0; k < 3; k++) img.data[i * 4 + k] = toSRGB(refl[i * 3 + k] * ln[k] * g[k] * 0.75); img.data[i * 4 + 3] = 255; }
+  o.putImageData(img, 0, 0);
+  return [0, 1, 2].map(k => 0.18 * ln[k] * g[k]);
+}
+function draw3() {
+  S3.L = +$('s3l').value; S3.WB = +$('s3w').value; out('s3lo', S3.L + ' K'); out('s3wo', S3.WB + ' K');
+  const card = render3(S3.L, S3.WB, off3, sceneRefl, SC.w, SC.h);
+  const { ctx, W, H } = prep('c3');
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off3, 14, 14, 520, 312);
+  // kelvin scale
+  const sy = 150;
+  for (let x = KS.x; x <= KS.x + KS.w; x += 2) { const c = kLin(kFromX(x)), m = Math.max(...c); ctx.fillStyle = rgbStr(c.map(v => v / m)); ctx.fillRect(x, sy, 3, 26); }
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(KS.x + 0.5, sy + 0.5, KS.w, 26);
+  [[1900, 'candle'], [3000, 'bulb'], [5500, 'day'], [7500, 'shade']].forEach(([K, n], i) => { line(ctx, [[kx(K), sy + 26], [kx(K), sy + 34]], tok('--muted'), 1); text(ctx, n, kx(K), sy + 48 + (i % 2) * 14, tok('--muted'), 'center'); });
+  for (const K of [2000, 3000, 4000, 10000]) text(ctx, K + ' K', kx(K), sy - 46, tok('--muted'), K === 10000 ? 'right' : 'center');
+  const tri = (x, y, up, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 9, y + (up ? 14 : -14)); ctx.lineTo(x + 9, y + (up ? 14 : -14)); ctx.fill(); };
+  tri(kx(S3.L), sy - 2, false, tok('--accent')); text(ctx, 'light ' + S3.L + ' K', kx(S3.L), sy - 22, tok('--accent'), 'center');
+  tri(kx(S3.WB), sy + 28 + 50, true, tok('--ray')); text(ctx, 'WB ' + S3.WB + ' K', kx(S3.WB), sy + 108, tok('--ray'), 'center');
+  text(ctx, '← warmer · mired spacing · cooler →', KS.x + KS.w / 2, 40, tok('--muted'), 'center');
+  // card swatch
+  ctx.fillStyle = rgbStr(card.map(v => v * 0.75)); ctx.fillRect(KS.x, 270, 60, 44); ctx.strokeStyle = tok('--line'); ctx.strokeRect(KS.x + 0.5, 270.5, 60, 44);
+  text(ctx, 'grey card', KS.x + 70, 290, tok('--muted')); text(ctx, 'after WB', KS.x + 70, 306, tok('--muted'));
+  const mm = mired(S3.L) - mired(S3.WB), g = wbGains(S3.WB);
+  setV('r3m', `${mm >= 0 ? '+' : '−'}${Math.abs(mm).toFixed(0)} mired`, Math.abs(mm) < 15 ? 'ok' : Math.abs(mm) < 60 ? 'warn' : 'bad');
+  setV('r3c', castName(...card)); setV('r3g', g.map(v => v.toFixed(2)).join(' · '));
+  setV('r3k', '(' + card.map(v => Math.round(toSRGB(v * 0.75))).join(', ') + ')');
+}
+draggable('c3', (x, y) => { if (x < KS.x - 10) return; const K = Math.round(clamp(kFromX(clamp(x, KS.x, KS.x + KS.w)), 1800, 10000) / 50) * 50; $(y < 163 ? 's3l' : 's3w').value = K; draw3(); });
+bind(['s3l', 's3w'], draw3);
+$$('[data-light]').forEach(b => b.addEventListener('click', () => animateValue('s3l', glide(+$('s3l').value, +b.dataset.light, 16), 30, draw3)));
+$('b3match').addEventListener('click', () => animateValue('s3w', glide(+$('s3w').value, +$('s3l').value, 16), 30, draw3));
+onRedraw(draw3);
+
+// ================= §4 spectra =================
+const WLS = []; for (let l = 380; l <= 730; l += 1) WLS.push(l);
+const planck = (l, T) => { const x = l * 1e-9; return 1 / (x ** 5 * (Math.exp(0.014388 / (x * T)) - 1)); };
+const LAMPS = {
+  day: l => planck(l, 5500), tung: l => planck(l, 2850),
+  led: l => gs(l, 450, 11) + 0.55 * gs(l, 565, 60),                                    // illustrative
+  hps: l => (0.25 * gs(l, 500, 25) + 0.8 * gs(l, 570, 18) + gs(l, 605, 28) + 0.2 * gs(l, 660, 30)) * (1 - 0.85 * gs(l, 589, 5)), // illustrative, self-reversed at 589
+  lps: l => gs(l, 589.0, 0.6) + gs(l, 589.6, 0.6),
+};
+const SENS = [l => gs(l, 600, 35), l => gs(l, 535, 40), l => gs(l, 455, 28)];          // illustrative camera curves
+const sig = (l, m, s) => 1 / (1 + Math.exp(-(l - m) / s));
+const PATCH = [
+  ['red', l => 0.05 + 0.7 * sig(l, 600, 12)], ['orange', l => 0.05 + 0.75 * sig(l, 575, 12)], ['yellow', l => 0.05 + 0.8 * sig(l, 520, 12)],
+  ['green', l => 0.05 + 0.5 * gs(l, 530, 35)], ['blue', l => 0.05 + 0.55 * gs(l, 460, 35)], ['purple', l => 0.05 + 0.4 * gs(l, 440, 30) + 0.45 * sig(l, 640, 15)], ['white', () => 0.9],
+];
+function rawOf(lamp) { const E = LAMPS[lamp]; return PATCH.map(([, r]) => SENS.map(s => WLS.reduce((a, l) => a + E(l) * r(l) * s(l), 0))); }
+function balanced(lamp) { const raw = rawOf(lamp), w = raw[raw.length - 1]; return { out: raw.map(c => c.map((v, k) => 0.9 * v / w[k])), gains: [w[1] / w[0], 1, w[1] / w[2]] }; }
+const chroma = c => { const m = Math.max(...c); return m ? (m - Math.min(...c)) / m : 0; };
+const DAY = balanced('day');
+{ const lp = balanced('lps').out; check(lp.slice(0, 6).every(c => chroma(c) < 0.02), 'low-pressure sodium leaves no colour after WB'); }
+const S4 = { k: 1, prev: 'lps' };
+function draw4() {
+  const lamp = $('s4l').value, { ctx, W, H } = prep('c4');
+  const gx = 50, gy = 20, gw = 800, gh = 120, X = l => gx + (l - 380) / 350 * gw;
+  const E = LAMPS[lamp], mx = Math.max(...WLS.map(E));
+  ctx.beginPath(); ctx.moveTo(X(380), gy + gh); WLS.forEach(l => ctx.lineTo(X(l), gy + gh - E(l) / mx * (gh - 8))); ctx.lineTo(X(730), gy + gh); ctx.closePath();
+  const grad = ctx.createLinearGradient(X(400), 0, X(700), 0); [400, 450, 500, 550, 600, 650, 700].forEach((l, i) => grad.addColorStop(i / 6, rgbStr(waveLin(l)))); ctx.fillStyle = grad; ctx.globalAlpha = 0.75; ctx.fill(); ctx.globalAlpha = 1;
+  const sc = ['#e05555', '#3fb55f', '#4f7dff']; SENS.forEach((s, k) => { const pts = WLS.filter(l => l % 4 === 0).map(l => [X(l), gy + gh - s(l) * (gh - 8)]); line(ctx, pts, sc[k], 1.5, [5, 3]); });
+  line(ctx, [[gx, gy + gh], [gx + gw, gy + gh]], tok('--line'), 1);
+  for (const l of [400, 450, 500, 550, 600, 650, 700]) text(ctx, l + ' nm', X(l), gy + gh + 16, tok('--muted'), 'center');
+  if (lamp === 'lps') text(ctx, '589 nm', X(589) + 8, gy + 14, tok('--ink'));
+  // patches
+  const b = balanced(lamp), pw = 100, px0 = (W - 7 * pw - 6 * 14) / 2;
+  text(ctx, 'under this lamp, WB set from the white patch', px0, 176, tok('--muted'));
+  text(ctx, 'same patches under daylight', px0, 268, tok('--muted'));
+  PATCH.forEach(([n], i) => {
+    const x = px0 + i * (pw + 14);
+    ctx.fillStyle = rgbStr(b.out[i]); ctx.fillRect(x, 184, pw, 62);
+    ctx.fillStyle = rgbStr(DAY.out[i]); ctx.fillRect(x, 276, pw, 40);
+    ctx.strokeStyle = tok('--line'); ctx.strokeRect(x + 0.5, 184.5, pw, 62); ctx.strokeRect(x + 0.5, 276.5, pw, 40);
+    text(ctx, n, x + pw / 2, 334, tok('--muted'), 'center');
+  });
+  const keep = b.out.slice(0, 6).reduce((a, c) => a + chroma(c), 0) / DAY.out.slice(0, 6).reduce((a, c) => a + chroma(c), 0);
+  const cover = WLS.filter(l => l >= 400 && l <= 700 && E(l) > 0.1 * mx).length / 301;
+  setV('r4g', b.gains.map(v => v > 50 ? '>50' : v.toFixed(2)).join(' · '), b.gains.some(v => v > 50) ? 'bad' : '');
+  setV('r4s', Math.round(keep * 100) + '% of daylight', keep > 0.8 ? 'ok' : keep > 0.4 ? 'warn' : 'bad');
+  setV('r4b', Math.round(cover * 100) + '% of 400–700 nm');
+}
+bind('s4l', draw4);
+onRedraw(draw4);
+
+// ================= §5 grey card, mixed light, AWB =================
+const RW = 240, RH = 140, IM5 = { x: 14, y: 14, w: 600, h: 350 * 0.92 };
+IM5.h = IM5.w * RH / RW;   // 350
+const room = (() => {
+  const c = document.createElement('canvas'); c.width = RW; c.height = RH; const x = c.getContext('2d');
+  x.fillStyle = '#c4c0ba'; x.fillRect(0, 0, RW, RH);                 // wall
+  x.fillStyle = '#6e5a48'; x.fillRect(0, 104, RW, 36);                // floor
+  x.fillStyle = '#e6edf2'; x.fillRect(176, 14, 50, 62); x.strokeStyle = '#9aa3aa'; x.lineWidth = 2; x.strokeRect(176, 14, 50, 62); x.beginPath(); x.moveTo(201, 14); x.lineTo(201, 76); x.stroke();  // window
+  x.fillStyle = '#3a3a3a'; x.fillRect(28, 30, 3, 74); x.fillStyle = '#e8e2d0'; x.beginPath(); x.moveTo(18, 30); x.lineTo(42, 30); x.lineTo(36, 18); x.lineTo(24, 18); x.fill();   // lamp
+  x.fillStyle = '#9b2c2c'; x.fillRect(60, 74, 40, 30); x.fillRect(60, 56, 8, 20);  // red chair
+  x.fillStyle = '#2b5f86'; x.fillRect(150, 82, 18, 22);                // blue vase
+  x.fillStyle = '#3d7a2c'; x.beginPath(); x.arc(159, 74, 12, 0, 7); x.fill();
+  const d = x.getImageData(0, 0, RW, RH).data, a = new Float32Array(RW * RH * 3);
+  for (let i = 0; i < RW * RH; i++) for (let k = 0; k < 3; k++) a[i * 3 + k] = LIN[d[i * 4 + k]];
+  return a;
+})();
+const S5 = { card: [110, 60], g: [...wbGains(5500)] };
+const CARD = { w: 22, h: 16 };
+function lightAt(x, y, mixW) {               // lamp at left (3000 K), window at right (6500 K)
+  const lamp = kLin(3000).map(v => v / kLin(3000)[1]), win = kLin(6500).map(v => v / kLin(6500)[1]);
+  const dl = Math.hypot(x - 30, (y - 24) * 1.2), dw = Math.hypot(x - 201, (y - 45) * 1.2);
+  const il = 1.6 / (1 + (dl / 70) ** 2), iw = mixW * 3.2 / (1 + (dw / 70) ** 2);
+  return [0, 1, 2].map(k => il * lamp[k] + iw * win[k]);
+}
+function rawRoom(mixW) {
+  const raw = new Float32Array(RW * RH * 3);
+  for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+    const L = lightAt(x, y, mixW), i = (y * RW + x) * 3;
+    const inCard = x >= S5.card[0] && x < S5.card[0] + CARD.w && y >= S5.card[1] && y < S5.card[1] + CARD.h;
+    for (let k = 0; k < 3; k++) raw[i + k] = (inCard ? 0.18 : room[i + k]) * L[k];
+  }
+  return raw;
+}
+const avgRegion = (raw, x0, y0, w, h) => { const s = [0, 0, 0]; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) for (let k = 0; k < 3; k++) s[k] += raw[(y * RW + x) * 3 + k]; return s.map(v => v / (w * h)); };
+check((() => { const c = kLin(3000); return Math.abs(c[1] / c[0] - 0.695) < 0.002 && Math.abs(c[1] / c[2] - 1.612) < 0.01; })(), 'custom WB gains for 3000 K card');
+const off5 = document.createElement('canvas'); off5.width = RW; off5.height = RH;
+let RAW5 = null;
+function draw5() {
+  const mixW = +$('s5m').value / 50; out('s5mo', mixW < 0.02 ? 'window dark' : '×' + mixW.toFixed(1));
+  RAW5 = rawRoom(mixW);
+  const o = off5.getContext('2d'), img = o.createImageData(RW, RH), g = S5.g;
+  for (let i = 0; i < RW * RH; i++) { for (let k = 0; k < 3; k++) img.data[i * 4 + k] = toSRGB(RAW5[i * 3 + k] * g[k] * 0.55); img.data[i * 4 + 3] = 255; }
+  o.putImageData(img, 0, 0);
+  const { ctx, W, H } = prep('c5');
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off5, IM5.x, IM5.y, IM5.w, IM5.h);
+  const sx = IM5.w / RW;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(IM5.x + S5.card[0] * sx, IM5.y + S5.card[1] * sx, CARD.w * sx, CARD.h * sx); ctx.setLineDash([]);
+  text(ctx, 'grey card (drag)', IM5.x + S5.card[0] * sx, IM5.y + S5.card[1] * sx - 6, '#fff');
+  // side panel: card + wall swatches after WB
+  const swatch = (y, label, c) => { const v = c.map((x, k) => x * g[k] * 0.9), m = Math.max(...v, 1e-6), n = v.map(x => x / m * 0.45); ctx.fillStyle = rgbStr(n); ctx.fillRect(640, y, 70, 46); ctx.strokeStyle = tok('--line'); ctx.strokeRect(640.5, y + 0.5, 70, 46); text(ctx, label, 720, y + 20, tok('--ink')); text(ctx, castName(...v), 720, y + 38, tok('--muted')); return v; };
+  text(ctx, 'after white balance', 640, 30, tok('--muted'));
+  const cardC = swatch(44, 'grey card', avgRegion(RAW5, S5.card[0], S5.card[1], CARD.w, CARD.h));
+  const lw = swatch(120, 'wall, lamp side', avgRegion(RAW5, 6, 40, 12, 20));
+  const rw = swatch(196, 'wall, window side', avgRegion(RAW5, 228, 84, 10, 16));
+  text(ctx, 'neutral = equal R, G, B', 640, 282, tok('--muted'));
+  setV('r5g', g.map(v => (v / g[1]).toFixed(2)).join(' · '));
+  setV('r5c', castName(...cardC), castName(...cardC) === 'neutral' ? 'ok' : 'warn');
+  setV('r5l', castName(...lw), castName(...lw) === 'neutral' ? 'ok' : 'warn'); setV('r5r', castName(...rw), castName(...rw) === 'neutral' ? 'ok' : 'warn');
+}
+draggable('c5', (x, y) => { if (x > IM5.x + IM5.w) return; const sx = IM5.w / RW; S5.card = [clamp(Math.round((x - IM5.x) / sx - CARD.w / 2), 0, RW - CARD.w), clamp(Math.round((y - IM5.y) / sx - CARD.h / 2), 0, RH - CARD.h)]; draw5(); });
+bind('s5m', draw5);
+const setGains = tgt => { const st = { r: S5.g[0], gg: S5.g[1], b: S5.g[2] }; tween(st, { r: tgt[0], gg: tgt[1], b: tgt[2] }, 600, () => { S5.g = [st.r, st.gg, st.b]; draw5(); }); };
+const norm = (c, ref) => [ref / c[0], ref / c[1], ref / c[2]];
+$('b5card').addEventListener('click', () => { const c = avgRegion(RAW5, S5.card[0], S5.card[1], CARD.w, CARD.h); const s = 0.18 / c[1]; setGains(norm(c, c[1]).map(v => v * s)); });
+$('b5awb').addEventListener('click', () => { const m = avgRegion(RAW5, 0, 0, RW, RH); const c = avgRegion(RAW5, S5.card[0], S5.card[1], CARD.w, CARD.h); setGains(norm(m, m[1]).map(v => v * 0.18 / c[1])); });
+const preset = K => { const c = avgRegion(RAW5, S5.card[0], S5.card[1], CARD.w, CARD.h); setGains(wbGains(K).map(v => v * 0.18 / c[1])); };
+$('b5day').addEventListener('click', () => preset(5500)); $('b5tung').addEventListener('click', () => preset(3200));
+S5.g = [1, 1, 1];
+onRedraw(draw5);
+
+initChapter();
+</script>
+</body>
+</html>

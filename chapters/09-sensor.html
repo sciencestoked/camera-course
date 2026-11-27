@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>9 · Photons to electrons · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="9">
+<header class="ch">
+  <div class="eyebrow">Chapter 9 · The sensor</div>
+  <h1>Photons to electrons</h1>
+  <p class="lede">The lens delivers an image made of light. The sensor turns that light into numbers. This chapter follows a single photon into a pixel of the α6700, and explains where image noise comes from and what the ISO setting really does.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>How silicon turns a photon into an electron</li>
+      <li>The pixel as a bucket: quantum efficiency and full-well capacity</li>
+      <li>Shot noise, read noise and dark current</li>
+      <li>What ISO is (and is not), and why less light means more noise</li>
+      <li>Microlenses and back-illuminated sensors</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="01-light.html">Chapter 1</a>: light as photons, wavelength</li>
+      <li><a href="07-aperture.html">Chapter 7</a>: f-numbers and stops</li>
+      <li>Takes ~45 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ============ 1. PHOTON → ELECTRON ============ -->
+  <section class="block">
+    <h2>1 · A photon frees an electron</h2>
+    <div class="story">
+      <p>An image sensor is a thin slab of <dfn>silicon</dfn>, the same material as computer chips. In silicon, every electron is held in place by the atoms around it. To pull one free, something must give it a minimum amount of energy. That minimum is called the <dfn>band gap</dfn>. For silicon at room temperature it is 1.12 <dfn>electronvolts</dfn> (eV), a tiny unit of energy suited to single particles.</p>
+      <p>Light arrives in packets called <dfn>photons</dfn> (chapter 1). Each photon carries an energy set by its wavelength: shorter wavelength, more energy. If a photon has more energy than the band gap, it can be absorbed and free exactly one electron. This is the <dfn>photoelectric effect</dfn>, in the form that happens inside a solid. One photon in, at most one electron out. Every visible photon has enough energy, so they all qualify.</p>
+      <p>Where the photon gets absorbed depends on its colour. Blue photons are swallowed in the top fraction of a micrometre. Red photons travel several micrometres. Near-infrared photons can go much deeper, and beyond about 1100 nm silicon is almost transparent. Cameras put an infrared-blocking filter in front of the sensor, because silicon would otherwise record invisible infrared light as if it were visible.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="320" style="aspect-ratio:880/320"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1w">Photon wavelength <output id="s1wo"></output></label><input type="range" id="s1w" min="380" max="1150" step="5" value="550"></div>
+      </div>
+      <div class="row"><button id="b1fire" class="go">Fire 150 photons</button></div>
+      <div class="readout">
+        <div class="metric"><div class="k">Photon energy</div><div class="v" id="r1e"></div></div>
+        <div class="metric"><div class="k">vs silicon band gap</div><div class="v" id="r1g"></div></div>
+        <div class="metric"><div class="k">Absorption depth (1/e)</div><div class="v" id="r1d"></div></div>
+        <div class="metric"><div class="k">Absorbed in top 3 µm</div><div class="v" id="r1f"></div></div>
+      </div>
+      <p class="caption">Left: photon energy (coloured bar) against the silicon band gap (dashed). Right: a slice of silicon 10 µm deep, seen from the side. Each dot is where one photon was absorbed and freed an electron. Absorption data: crystalline silicon at 300 K (Green, 2008). The 3 µm depth is an illustrative size for the light-sensitive region.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> slide from 400 nm to 700 nm and press <em>Fire</em> each time. Blue dots crowd the surface; red dots spread deep. Then go past 1100 nm: the photon energy drops below the band gap and the photons pass straight through.</div>
+    <div class="math">$$E_{\text{photon}} = \frac{hc}{\lambda} \approx \frac{1240\ \text{eV}\cdot\text{nm}}{\lambda} \qquad \text{absorbed if } E_{\text{photon}} &gt; E_g = 1.12\ \text{eV} \qquad P(\text{depth} &gt; z) = e^{-z/L}$$</div>
+    <div class="story">
+      <p>$h$ is Planck's constant and $c$ the speed of light; together they make the handy 1240 eV·nm. $L$ is the absorption depth: the depth by which a share $1/e \approx 37\%$ of the photons is still unabsorbed.</p>
+      <h3>Worked example</h3>
+      <p>Green light at 550 nm: $E = 1240/550 \approx 2.25$ eV, twice the band gap, so it can free an electron. Its absorption depth is about 1.6 µm, so $1 - e^{-3/1.56} \approx 85\%$ of these photons are absorbed in the top 3 µm. At 1150 nm, $E \approx 1.08$ eV is below 1.12 eV, and silicon cannot absorb it at all.</p>
+    </div>
+  </section>
+
+  <!-- ============ 2. PIXEL AS BUCKET ============ -->
+  <section class="block">
+    <h2>2 · A pixel is a bucket for electrons</h2>
+    <div class="story">
+      <p>A <dfn>pixel</dfn> (picture element) on the sensor is a tiny region of silicon that collects the electrons freed inside it. While the shutter is open, the pixel acts like a bucket left out in the rain: photons fall in at random moments, and some of them leave an electron behind. At the end of the exposure, the camera counts how many electrons each bucket holds. That count is the brightness of that pixel.</p>
+      <p>Not every photon is caught. The share of arriving photons that end up as counted electrons is the <dfn>quantum efficiency</dfn> (QE). Some photons reflect off the surface, some are absorbed by the colour filter, some land on wiring. The bucket also has a size limit, the <dfn>full-well capacity</dfn>. Once a pixel is full, extra electrons are lost and the pixel reads as pure white. That is <dfn>clipping</dfn>, or a blown highlight.</p>
+      <p>Sony does not publish the α6700's quantum efficiency or full-well capacity. The numbers below are illustrative, in a realistic range for a modern sensor.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="330" style="aspect-ratio:880/330"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2l">Light (photons per pixel per ms) <output id="s2lo"></output></label><input type="range" id="s2l" min="0" max="1000" value="750"></div>
+        <div class="ctl"><label for="s2t">Exposure time <output id="s2to"></output></label><input type="range" id="s2t" min="0" max="11" step="1" value="7"></div>
+        <div class="ctl"><label for="s2q">Quantum efficiency (illustrative) <output id="s2qo"></output></label><input type="range" id="s2q" min="0.2" max="0.95" step="0.05" value="0.6"></div>
+      </div>
+      <div class="row"><button id="b2go" class="go">Open the shutter</button></div>
+      <div class="readout">
+        <div class="metric"><div class="k">Expected photons</div><div class="v" id="r2p"></div></div>
+        <div class="metric"><div class="k">Average electrons</div><div class="v" id="r2e"></div></div>
+        <div class="metric"><div class="k">Full well used</div><div class="v" id="r2w"></div></div>
+        <div class="metric"><div class="k">Pixels clipped</div><div class="v" id="r2c"></div></div>
+      </div>
+      <p class="caption">Six neighbouring pixels looking at the same evenly lit grey wall. Each bucket fills with electrons; the number under it is its final count. Full-well capacity is set to an illustrative 25,000 electrons. Rose spill above a bucket means electrons lost to clipping.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> press <em>Open the shutter</em> a few times. The six buckets never hold quite the same count, even though the wall is perfectly even. Then lengthen the exposure until the buckets overflow: all six read the same maximum, and all detail is gone.</div>
+    <div class="math">$$\bar{n}_e = \text{QE} \times \Phi \times t \qquad \text{clipped if } n_e \ge \text{full well}$$</div>
+    <div class="story">
+      <p>$\bar{n}_e$ is the average number of electrons, $\Phi$ the photon arrival rate per pixel, and $t$ the exposure time. Double the light or double the time and you double the electrons: one stop more exposure.</p>
+      <h3>Worked example</h3>
+      <p>10,000 photons reach a pixel during an exposure. With an illustrative QE of 0.6, the bucket collects about 6,000 electrons. With an illustrative full well of 25,000, the pixel is 24% full: about two stops below clipping, since 6,000 × 4 = 24,000.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> turn on the <em>zebra</em> display (in the α6700's display settings). Zebra stripes mark the brightest parts of the frame. Point at a bright window and lengthen the shutter time: the stripes appear where pixels are close to full.</div>
+  </section>
+
+  <!-- ============ 3. SHOT NOISE ============ -->
+  <section class="block">
+    <h2>3 · Shot noise: light itself is grainy</h2>
+    <div class="story">
+      <p>Photons arrive at random, like raindrops. Even under perfectly steady light, one pixel catches a few more and its neighbour a few fewer. This randomness is built into light itself. No sensor, however perfect, can remove it. It is called <dfn>shot noise</dfn> (or photon noise).</p>
+      <p>The rule is simple. If a pixel collects $n$ electrons on average, the typical random difference from that average is $\sqrt{n}$. The quality that matters is the <dfn>signal-to-noise ratio</dfn> (SNR): signal divided by noise. For shot noise that is $n/\sqrt{n} = \sqrt{n}$. Collect 100 times more light and the noise grows 10 times, but the signal grows 100 times. The image gets cleaner.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c3" data-w="880" data-h="320" style="aspect-ratio:880/320"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s3n">Electrons per pixel (mid-grey) <output id="s3no"></output></label><input type="range" id="s3n" min="0" max="1000" value="600"></div>
+      </div>
+      <div class="row"><button id="b3dn">−4 stops of light</button><button id="b3up">+4 stops of light</button></div>
+      <div class="readout">
+        <div class="metric"><div class="k">Signal</div><div class="v" id="r3s"></div></div>
+        <div class="metric"><div class="k">Shot noise √n</div><div class="v" id="r3n"></div></div>
+        <div class="metric"><div class="k">SNR</div><div class="v" id="r3r"></div></div>
+        <div class="metric"><div class="k">Noise as % of signal</div><div class="v" id="r3p"></div></div>
+      </div>
+      <p class="caption">Left: SNR against electrons collected, both on logarithmic scales. Drag along the chart to choose a light level. Right: a scene recorded with that many electrons at mid-grey, with Poisson-random photon arrivals, then brightened so every light level displays at the same brightness. Only the graininess changes.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> press <em>−4 stops</em> twice. Each press divides the light by 16 and the SNR by 4. At a few electrons per pixel the scene dissolves into grain, even though this simulated sensor adds no noise of its own.</div>
+    <div class="math">$$\sigma_{\text{shot}} = \sqrt{\bar{n}} \qquad \text{SNR} = \frac{\bar{n}}{\sqrt{\bar{n}}} = \sqrt{\bar{n}} \qquad \text{1 stop more light} \Rightarrow \text{SNR} \times \sqrt{2}$$</div>
+    <div class="story">
+      <p>$\sigma$ (sigma) is the usual symbol for the typical size of random variation, the <dfn>standard deviation</dfn>. This square-root rule comes from the statistics of random independent arrivals (the Poisson distribution).</p>
+      <h3>Worked example</h3>
+      <p>A mid-grey pixel with 6,000 electrons has shot noise $\sqrt{6000} \approx 77$ electrons, so SNR ≈ 77: the noise is about 1.3% of the signal, invisible. Underexpose by 4 stops (1/16 the light): 375 electrons, noise ≈ 19, SNR ≈ 19, noise about 5% of the signal. In the shadows of that same photo, at 1/64 of mid-grey, there are only about 6 electrons and the SNR is about 2.4. Those shadows look grainy.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> in a dim room, set ISO 6400 and take two photos of the same scene: one correctly exposed, one with exposure compensation at −3 and then brightened by 3 stops in an editor. Compare the shadows. The underexposed shot collected 8 times fewer photons and shows clearly more grain.</div>
+  </section>
+
+  <!-- ============ 4. READ NOISE, DARK CURRENT, ISO ============ -->
+  <section class="block">
+    <h2>4 · Read noise, dark current, and what ISO really does</h2>
+    <div class="story">
+      <p>After the exposure, each pixel's electrons are turned into a voltage, amplified, and converted to a number. Two more noise sources join in.</p>
+      <p><dfn>Read noise</dfn> is a small random error added by the electronics every time a pixel is read. It is the same size whether the pixel is bright or dark, so it only matters in the deepest shadows, where the signal is a handful of electrons. <dfn>Dark current</dfn> is electrons freed by heat rather than light. It grows with exposure time and with temperature, so it matters for long exposures of many seconds.</p>
+      <p>Now <dfn>ISO</dfn>. On a digital camera, ISO sets the <dfn>gain</dfn>: how strongly the electronics amplify the signal before the <dfn>analogue-to-digital converter</dfn> (ADC) turns it into a number. The ADC has a fixed range of output numbers; a 14-bit converter, for example, gives 0 to 16,383. Raising ISO makes the same few electrons fill more of that range, so the picture comes out brighter. But it does not add any photons. The shot noise is set by the light that arrived. Less light means more noise; ISO just decides how bright that noisy signal is displayed. High ISO costs highlight room: with 4× the gain, a pixel reaches the top of the ADC with a quarter of the electrons.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c4" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s4e">Light (mid-grey) <output id="s4eo"></output></label><input type="range" id="s4e" min="0" max="1000" value="700"></div>
+        <div class="ctl"><label for="s4i">ISO <output id="s4io"></output></label><input type="range" id="s4i" min="0" max="24" step="1" value="0"></div>
+        <div class="ctl"><label for="s4r">Read noise (illustrative) <output id="s4ro"></output></label><input type="range" id="s4r" min="0.5" max="12" step="0.5" value="3"></div>
+        <div class="ctl"><label for="s4d">Heat electrons <output id="s4do"></output></label><input type="range" id="s4d" min="0" max="200" step="1" value="0"></div>
+      </div>
+      <div class="row">
+        <button id="b4iso">Brighten 2 stops with ISO</button>
+        <button id="b4light">Brighten 2 stops with more light</button>
+        <button id="b4reset">Reset</button>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Total noise (mid-grey)</div><div class="v" id="r4n"></div></div>
+        <div class="metric"><div class="k">SNR (mid-grey)</div><div class="v" id="r4s"></div></div>
+        <div class="metric"><div class="k">Image brightness</div><div class="v" id="r4b"></div></div>
+        <div class="metric"><div class="k">Clips at</div><div class="v" id="r4c"></div></div>
+      </div>
+      <p class="caption">Top: the signal chain for one pixel. Bottom: the image as the ADC numbers come out, without any later brightening, so ISO changes brightness and clipping. Illustrative sensor: full well 25,000 electrons fills a 14-bit ADC at ISO 100. "Heat electrons" stand for dark current, which grows with exposure time and temperature. Read noise and dark current are illustrative; Sony does not publish them for the α6700.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> start from a dim scene (around 100 electrons). Press <em>Brighten 2 stops with ISO</em>: the picture gets brighter, the SNR does not change, and the highlights clip sooner. Press <em>Reset</em>, then <em>Brighten 2 stops with more light</em>: the same brightness, but SNR doubles. Then raise the read noise and watch it matter only when the light is very low.</div>
+    <div class="math">$$\sigma_{\text{total}} = \sqrt{\,\bar{n} + n_{\text{dark}} + \sigma_{\text{read}}^2\,} \qquad \text{SNR} = \frac{\bar{n}}{\sigma_{\text{total}}} \qquad \text{ADC value} = g_{\text{ISO}} \times (\text{electrons})$$</div>
+    <div class="story">
+      <p>Independent noise sources add as squares (variances), then take the square root. The gain $g_{\text{ISO}}$ multiplies signal and noise alike, so it cancels out of the SNR.</p>
+      <h3>Worked example</h3>
+      <p>A dark scene gives 100 electrons at mid-grey. Read noise is 3 electrons (illustrative), dark current negligible. Total noise = $\sqrt{100 + 9} \approx 10.4$ electrons, SNR ≈ 9.6. Raise ISO from 100 to 400: every number is 4× larger, the image is 2 stops brighter, the SNR is still 9.6. Instead give 4× more light (a slower shutter or wider aperture): 400 electrons, noise $\sqrt{409} \approx 20.2$, SNR ≈ 19.8. Twice as clean.</p>
+      <p>One refinement: in many real sensors the read noise, measured in electrons, shrinks somewhat at higher gain, so a higher ISO can be slightly cleaner in the deep shadows than brightening a low-ISO file afterwards. That effect is small next to the effect of collecting more light.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> on a tripod in a dim room, shoot the same scene at 1/60 s ISO 6400, then at 1/4 s ISO 400 (same aperture). Both have the same brightness. The ISO 400 shot collected 16× more light and is visibly cleaner.</div>
+  </section>
+
+  <!-- ============ 5. INSIDE THE PIXEL ============ -->
+  <section class="block">
+    <h2>5 · Inside an α6700 pixel: microlenses and back-illumination</h2>
+    <div class="story">
+      <p>The α6700 records images of 6192 × 4128 pixels on a sensor 23.3 mm wide. Divide one by the other and each pixel is about 3.76 µm across, roughly one twentieth of the width of a human hair. Sony describes the sensor as a back-illuminated Exmor R CMOS sensor with gapless on-chip lenses. Two ideas there are worth unpacking.</p>
+      <p>A pixel needs metal wiring to move its charge out. In an older <dfn>front-illuminated</dfn> (FSI) sensor, that wiring sits on top, between the light and the silicon, and shades part of every pixel. A <dfn>back-illuminated</dfn> (BSI) sensor is built the same way and then flipped and thinned, so light enters from the back and reaches the silicon before it ever meets wiring.</p>
+      <p>A <dfn>microlens</dfn> is a tiny dome of clear material on top of each pixel. It gathers light that would hit the gaps and edges and funnels it into the light-sensitive area. "Gapless" means the microlenses touch each other, so almost no light falls between them. Both tricks raise the quantum efficiency, and they matter more as pixels get smaller.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c5" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s5a">Light arrival angle <output id="s5ao"></output></label><input type="range" id="s5a" min="-30" max="30" step="1" value="10"></div>
+      </div>
+      <div class="row">
+        <button id="b5bsi" aria-pressed="true">Back-illuminated (BSI)</button>
+        <button id="b5ml" aria-pressed="true">Microlenses: on</button>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Reaches its photodiode</div><div class="v" id="r5c"></div></div>
+        <div class="metric"><div class="k">Blocked by wiring</div><div class="v" id="r5w"></div></div>
+        <div class="metric"><div class="k">Strays into neighbour</div><div class="v" id="r5x"></div></div>
+        <div class="metric"><div class="k">Pixel pitch</div><div class="v" id="r5p"></div></div>
+      </div>
+      <p class="caption">A side view of three pixels, 3.76 µm wide each. Light enters from the top at the chosen angle; drag on the canvas to tilt it. Layers: microlens, colour filter (chapter 10), wiring (grey bars) and photodiode (the light-sensitive silicon, blue). Layer thicknesses and the photodiode width are illustrative, and the rays ignore bending inside the layers.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> switch to front-illuminated and turn microlenses off. Many rays hit wiring or land outside the photodiode. Turn microlenses on: they funnel most rays past the wiring. Then switch to BSI: the wiring is out of the way altogether. Finally tilt the light to ±30°, as for rays reaching the corner of the frame with a wide lens, and watch light start to stray into the neighbouring pixel.</div>
+    <div class="math">$$\text{pitch} = \frac{\text{sensor width}}{\text{pixels across}} = \frac{23.3\ \text{mm}}{6192} \approx 3.76\ \mu\text{m} \qquad \text{area} = \text{pitch}^2 \approx 14.2\ \mu\text{m}^2$$</div>
+    <div class="story">
+      <h3>Worked example</h3>
+      <p>6192 × 4128 ≈ 25.6 million pixels in each image (Sony quotes 26.0 million effective pixels for the sensor). Each pixel's area is 3.76² ≈ 14.2 µm². A full-frame sensor with the same pixel count would have pixels about 1.55 times wider (the crop factor), so about 2.4 times the area. Under the same light and the same f-number, each of those pixels catches 2.4 times as many photons, which is why larger sensors are cleaner at the same ISO.</p>
+      <p>After the bucket and the amplifier comes the ADC, which turns each pixel's voltage into a whole number. How many steps it has, and what happens to those numbers on the way to a JPEG or RAW file, is the subject of <a href="12-signal.html">chapter 12</a>.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Why does silicon not record light at 1200 nm?</p>
+      <button data-why="Infrared photons carry less energy than visible photons, not more.">Each photon has too much energy and passes through</button>
+      <button data-ok data-why="At 1200 nm a photon carries about 1.03 eV, below silicon's 1.12 eV band gap, so it cannot free an electron.">Each photon has less energy than the band gap, so it cannot free an electron</button>
+      <button data-why="The colour filters matter for visible colours. The band gap limit holds even with no filter at all.">The colour filter array blocks it</button>
+      <button data-why="Quantum efficiency describes how many photons are caught. At 1200 nm the limit is physical: none can be absorbed.">The quantum efficiency is set to zero in the menu</button>
+    </div>
+    <div class="quiz"><p class="q">A pixel collects 400 electrons. What is its shot-noise SNR?</p>
+      <button data-why="That would be the signal itself. Noise is the square root of the signal.">400</button>
+      <button data-why="That is noise divided by signal, the inverse of SNR. SNR puts the signal on top.">1/20 = 0.05</button>
+      <button data-ok data-why="Noise = √400 = 20 electrons; SNR = 400/20 = 20.">20</button>
+      <button data-why="SNR from shot noise is √n, which for 400 is 20, not 200.">200</button>
+    </div>
+    <div class="quiz"><p class="q">You raise ISO from 400 to 1600 without changing shutter speed or aperture. What happens?</p>
+      <button data-why="The same number of photons arrives, so the shot noise is unchanged in electrons.">Four times more photons reach the sensor</button>
+      <button data-ok data-why="ISO is gain. The image gets 2 stops brighter, signal and noise are both amplified, and the highlights clip at a quarter of the electrons.">The image gets brighter, the SNR stays about the same, and highlights clip sooner</button>
+      <button data-why="Gain cannot remove the randomness of photon arrivals.">Shot noise is reduced</button>
+      <button data-why="Full-well capacity is a physical property of the pixel and does not change with ISO. What changes is how many electrons reach the top of the ADC range.">The full-well capacity of each pixel grows</button>
+    </div>
+    <div class="quiz"><p class="q">Which noise source becomes important in a 30-second night exposure, even in the dark parts of the frame?</p>
+      <button data-why="Read noise is added once per readout, regardless of exposure time.">Read noise</button>
+      <button data-ok data-why="Dark current frees electrons by heat at a steady rate, so its total grows with exposure time.">Dark current</button>
+      <button data-why="Shot noise from the scene's light is low in the dark parts; the electrons appearing there come from heat.">Shot noise from the stars</button>
+      <button data-why="Clipping is a limit, not a noise source, and dark parts are far from the full well.">Full-well clipping</button>
+    </div>
+    <div class="quiz"><p class="q">What does a back-illuminated (BSI) design change?</p>
+      <button data-why="BSI does not change the pixel count or size.">It makes the pixels larger</button>
+      <button data-why="The band gap is a property of silicon and is unchanged.">It lowers silicon's band gap</button>
+      <button data-why="Colour filters are still needed. BSI is about where the wiring sits.">It removes the need for colour filters</button>
+      <button data-ok data-why="Light enters from the side without wiring, so less of it is blocked before reaching the silicon. That raises quantum efficiency.">It moves the wiring behind the light-sensitive silicon, so less light is blocked</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>A photon with more energy than silicon's 1.12 eV band gap can free one electron. Blue is absorbed near the surface, red deeper, and beyond about 1100 nm silicon is transparent.</li>
+      <li>Each pixel is a bucket of electrons. Quantum efficiency says how many photons become electrons; full-well capacity says when the bucket overflows and clips.</li>
+      <li>Shot noise is √n. SNR = √n, so four times the light doubles the cleanliness. This noise comes from light itself, not from the camera.</li>
+      <li>Read noise matters only in the deepest shadows; dark current matters in long exposures.</li>
+      <li>ISO is amplification. It brightens and costs highlight room, but it does not add light. Less light, not higher ISO, is what makes images noisy.</li>
+      <li>The α6700's 3.76 µm pixels use microlenses and back-illumination to catch as much of the arriving light as possible.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+const check = (cond, msg) => { if (!cond) throw new Error('self-check: ' + msg); };
+const pressed = (id, on, label) => { $(id).setAttribute('aria-pressed', on); if (label) $(id).textContent = label; };
+function panelBox(ctx, x, y, w, h, title) {
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  if (title) text(ctx, title, x + 8, y + 16, tok('--muted'));
+}
+const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' M' : n >= 1e4 ? Math.round(n / 1000) + 'k' : n >= 100 ? Math.round(n).toLocaleString('en') : n >= 10 ? n.toFixed(0) : n.toFixed(1);
+function gauss(r) { const u = r() || 1e-9, v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function poisson(m, r) {
+  if (m <= 0) return 0;
+  if (m < 30) { const L = Math.exp(-m); let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return k - 1; }
+  return Math.max(0, Math.round(m + Math.sqrt(m) * gauss(r)));
+}
+// approximate visible wavelength → display colour (for swatches only)
+function waveRGB(w) {
+  let r = 0, g = 0, b = 0;
+  if (w < 440) { r = (440 - w) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = (510 - w) / 20; }
+  else if (w < 580) { r = (w - 510) / 70; g = 1; } else if (w < 645) { r = 1; g = (645 - w) / 65; } else if (w <= 780) r = 1;
+  const f = w < 420 ? 0.3 + 0.7 * (w - 380) / 40 : w > 700 ? Math.max(0, 0.3 + 0.7 * (780 - w) / 80) : 1;
+  return [r, g, b].map(v => Math.round(255 * Math.pow(v * f, 0.8)));
+}
+
+// ================= §1 photon → electron =================
+const EG = 1.12, HC = 1239.84;
+const ALPHA = [[400, 9.52e4], [450, 2.55e4], [500, 1.11e4], [550, 6.39e3], [600, 4.14e3], [650, 2.81e3], [700, 1.90e3], [800, 8.5e2], [900, 3.06e2], [1000, 64], [1100, 3.5]]; // /cm, Si 300 K (Green 2008)
+function absDepthUm(w) {                     // 1/e absorption depth in µm; Infinity below band gap
+  if (HC / w < EG) return Infinity;
+  let i = 0; while (i < ALPHA.length - 2 && w > ALPHA[i + 1][0]) i++;
+  const [w0, a0] = ALPHA[i], [w1, a1] = ALPHA[i + 1], t = (w - w0) / (w1 - w0);
+  const a = Math.exp(Math.log(a0) + (Math.log(a1) - Math.log(a0)) * t);   // log-linear (extrapolates slightly below 400 nm)
+  return 1e4 / a;
+}
+check(Math.abs(absDepthUm(550) - 1.565) < 0.01, 'Si absorption depth at 550 nm');
+check(absDepthUm(1150) === Infinity && absDepthUm(1100) > 2000, 'silicon transparent past the band gap');
+const S1 = { fire: 1, seed: 11 };
+function draw1() {
+  const w = +$('s1w').value; out('s1wo', w + ' nm' + (w > 750 ? ' (infrared)' : ''));
+  const { ctx, W, H } = prep('c1'), E = HC / w, L = absDepthUm(w), col = w > 760 ? '#8a3a3a' : `rgb(${waveRGB(w).join(',')})`;
+  // energy panel
+  const ex = 20, ey = 20, eh = 270, ew = 230, eY = e => ey + eh - e / 3.5 * (eh - 30);
+  panelBox(ctx, ex, ey, ew, eh + 10, 'photon energy (eV)');
+  for (const e of [0, 1, 2, 3]) { line(ctx, [[ex + 40, eY(e)], [ex + ew - 10, eY(e)]], tok('--line'), 1); text(ctx, String(e), ex + 32, eY(e) + 4, tok('--muted'), 'right'); }
+  ctx.fillStyle = col; ctx.fillRect(ex + 50, eY(E), 50, eY(0) - eY(E));
+  line(ctx, [[ex + 50, eY(EG)], [ex + ew - 10, eY(EG)]], tok('--ink'), 2, [6, 4]);
+  text(ctx, 'band gap 1.12', ex + ew - 12, eY(EG) - 6, tok('--ink'), 'right');
+  text(ctx, E.toFixed(2) + ' eV', ex + 75, Math.max(eY(E) - 6, ey + 34), tok('--ink'), 'center');
+  // silicon slab
+  const sx = 290, sy = 40, sw = 570, sh = 250, depthMax = 10, zY = z => sy + z / depthMax * sh;
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(sx, sy, sw, sh);
+  ctx.fillStyle = tok('--ray') + '18'; ctx.fillRect(sx, sy, sw, zY(3) - sy);
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1);
+  for (let z = 0; z <= 10; z += 2) { line(ctx, [[sx - 6, zY(z)], [sx, zY(z)]], tok('--muted'), 1); text(ctx, z + ' µm', sx - 8, zY(z) + 4, tok('--muted'), 'right'); }
+  line(ctx, [[sx, zY(3)], [sx + sw, zY(3)]], tok('--ray'), 1, [4, 4]);
+  text(ctx, 'silicon surface (light enters here)', sx + 6, sy - 8, tok('--muted'));
+  text(ctx, 'top 3 µm (illustrative light-sensitive depth)', sx + sw - 8, zY(3) + 16, tok('--ray'), 'right');
+  const r = rng(S1.seed); let passed = 0;
+  for (let i = 0; i < 150; i++) {
+    const x = sx + 12 + r() * (sw - 24), z = -L * Math.log(r() || 1e-9), prog = clamp(S1.fire * 1.6 - i / 150 * 0.6, 0, 1);
+    if (prog <= 0) continue;
+    if (z > depthMax) { passed++; line(ctx, [[x, sy], [x, sy + sh * prog]], col, 1, [2, 4]); continue; }
+    const zz = Math.min(z, depthMax * prog);
+    line(ctx, [[x, sy], [x, zY(zz)]], col, 0.6);
+    if (zz >= z) { dot(ctx, x, zY(z), 3.2, col); dot(ctx, x, zY(z), 1.3, tok('--ink')); }
+  }
+  text(ctx, passed ? `${passed} of 150 photons pass deeper than 10 µm` : 'dot = photon absorbed, one electron freed', sx + 8, sy + sh + 20, tok('--muted'));
+  setV('r1e', E.toFixed(2) + ' eV');
+  setV('r1g', E > EG ? `${(E / EG).toFixed(1)}× band gap` : 'below: not absorbed', E > EG ? 'ok' : 'bad');
+  setV('r1d', isFinite(L) ? (L < 10 ? L.toFixed(2) + ' µm' : L.toFixed(0) + ' µm') : '∞ (transparent)');
+  const f3 = isFinite(L) ? 1 - Math.exp(-3 / L) : 0;
+  setV('r1f', (f3 * 100).toFixed(0) + '%', f3 > 0.7 ? 'ok' : f3 > 0.3 ? 'warn' : 'bad');
+}
+bind('s1w', draw1);
+$('b1fire').addEventListener('click', () => { S1.seed = 1 + Math.floor(Math.random() * 2e9); S1.fire = 0; tween(S1, { fire: 1 }, 1100, draw1); });
+onRedraw(draw1);
+
+// ================= §2 bucket =================
+const FW = 25000, fluxMap = logMap(0.1, 10000), T2 = SHUTTERS.filter(t => t <= 1 / 2 && t >= 1 / 4000).reverse(); // 1/4000 … 1/2
+const S2 = { seed: 5, prog: 1 };
+function draw2() {
+  const flux = fluxMap.val(+$('s2l').value), t = T2[+$('s2t').value], qe = +$('s2q').value;
+  out('s2lo', fmtN(flux)); out('s2to', fmtT(t)); out('s2qo', Math.round(qe * 100) + '%');
+  const photons = flux * t * 1000, mean = photons * qe, r = rng(S2.seed);
+  const counts = Array.from({ length: 6 }, () => poisson(mean, r));
+  const { ctx, W, H } = prep('c2'), bw = 96, gap = 40, x0 = (W - 6 * bw - 5 * gap) / 2, top = 80, bh = 190;
+  // rain (decorative, density ∝ light)
+  const rr = rng(S2.seed + 3), drops = clamp(Math.round(Math.log10(1 + photons) * 22), 0, 160);
+  if (S2.prog < 1) for (let i = 0; i < drops; i++) { const x = x0 + rr() * (6 * bw + 5 * gap), y = 14 + ((rr() * 60 + S2.prog * 400) % 60); dot(ctx, x, y, 1.8, tok('--accent')); }
+  text(ctx, S2.prog < 1 ? 'shutter open: photons arriving' : 'shutter closed: counting electrons', W / 2, 20, tok('--muted'), 'center');
+  let clipped = 0;
+  counts.forEach((c, i) => {
+    const x = x0 + i * (bw + gap), n = c * S2.prog, fill = Math.min(n, FW) / FW;
+    ctx.fillStyle = tok('--ray'); ctx.globalAlpha = 0.85; ctx.fillRect(x + 4, top + bh * (1 - fill), bw - 8, bh * fill); ctx.globalAlpha = 1;
+    if (n > FW) { clipped++; ctx.fillStyle = tok('--rose'); const sp = Math.min(30, 8 + 6 * Math.log2(n / FW)); ctx.beginPath(); ctx.ellipse(x + bw / 2, top - 4, bw / 2 + 6, sp / 2, 0, Math.PI, 0); ctx.fill(); }
+    ctx.strokeStyle = tok('--ink'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + bh); ctx.lineTo(x + bw, top + bh); ctx.lineTo(x + bw, top); ctx.stroke();
+    text(ctx, Math.round(Math.min(n, FW)).toLocaleString('en'), x + bw / 2, top + bh + 20, n >= FW ? tok('--bad') : tok('--ink'), 'center', '600 13px ui-monospace, Menlo, monospace');
+    text(ctx, 'pixel ' + (i + 1), x + bw / 2, top + bh + 38, tok('--muted'), 'center', '12px ui-monospace, Menlo, monospace');
+  });
+  line(ctx, [[x0 - 14, top], [x0 + 6 * bw + 5 * gap + 14, top]], tok('--bad'), 1, [4, 4]);
+  text(ctx, 'full well (25,000 e⁻)', x0 + 6 * bw + 5 * gap + 14, top - 26, tok('--bad'), 'right');
+  const avg = counts.reduce((a, b) => a + Math.min(b, FW), 0) / 6;
+  setV('r2p', fmtN(photons)); setV('r2e', fmtN(avg));
+  setV('r2w', (mean / FW * 100).toFixed(mean / FW < 0.01 ? 2 : 0) + '%', mean > FW ? 'bad' : mean > 0.7 * FW ? 'warn' : 'ok');
+  setV('r2c', `${clipped} of 6`, clipped ? 'bad' : 'ok');
+}
+bind(['s2l', 's2t', 's2q'], draw2);
+$('b2go').addEventListener('click', () => { S2.seed = 1 + Math.floor(Math.random() * 2e9); S2.prog = 0; tween(S2, { prog: 1 }, 1300, draw2); });
+onRedraw(draw2);
+
+// ================= §3 shot noise =================
+const nMap = logMap(1, 100000);
+check(Math.abs(shotSNR(6000) - 77.46) < 0.01 && Math.abs(shotSNR(375) - 19.36) < 0.01, 'shot-noise SNR worked example');
+const off3 = document.createElement('canvas'); off3.width = 200; off3.height = 150;
+const SC3 = (() => {                         // scene reflectances 0..1 (linear), procedural
+  const a = new Float32Array(200 * 150);
+  for (let y = 0; y < 150; y++) for (let x = 0; x < 200; x++) {
+    let v = 0.08 + 0.35 * (1 - y / 150);                                    // sky to ground gradient
+    if (y > 95) v = 0.12 + 0.06 * ((x >> 3) % 2);                           // pavement tiles
+    const dx = x - 140, dy = y - 60; if (dx * dx + dy * dy < 26 * 26) v = 0.9 - 0.4 * (Math.hypot(dx + 8, dy + 8) / 40);   // lamp globe
+    if (x > 30 && x < 80 && y > 40 && y < 100) v = ((x - 30) % 10 < 5) ? 0.55 : 0.04;                                      // striped sign
+    if (x > 90 && x < 110 && y > 30) v = 0.03;                                                                                 // dark post
+    a[y * 200 + x] = v;
+  }
+  return a;
+})();
+const S3 = { seed: 9 };
+function draw3() {
+  const n = nMap.val(+$('s3n').value); out('s3no', fmtN(n));
+  const { ctx, W, H } = prep('c3'), gx = 70, gy = 20, gw = 420, gh = 250;
+  const X = v => gx + Math.log10(v) / 5 * gw, Y = s => gy + gh - Math.log10(s) / Math.log10(400) * gh;
+  for (const v of [1, 10, 100, 1000, 10000, 100000]) { line(ctx, [[X(v), gy], [X(v), gy + gh]], tok('--line'), 1); text(ctx, fmtN(v), X(v), gy + gh + 18, tok('--muted'), 'center'); }
+  for (const s of [1, 3, 10, 30, 100, 300]) { line(ctx, [[gx, Y(s)], [gx + gw, Y(s)]], tok('--line'), 1); text(ctx, String(s), gx - 8, Y(s) + 4, tok('--muted'), 'right'); }
+  text(ctx, 'electrons collected →', gx + gw, gy + gh + 36, tok('--muted'), 'right');
+  text(ctx, 'SNR ↑', gx + 6, gy + 14, tok('--muted'));
+  const pts = []; for (let i = 0; i <= 100; i++) { const v = Math.pow(10, i / 20); pts.push([X(v), Y(shotSNR(v))]); }
+  line(ctx, pts, tok('--accent'), 3);
+  text(ctx, 'SNR = √n', X(3000), Y(shotSNR(3000)) - 12, tok('--accent'), 'center');
+  line(ctx, [[X(n), gy], [X(n), gy + gh]], tok('--ink'), 1.5, [4, 4]);
+  dot(ctx, X(n), Y(shotSNR(n)), 7, tok('--accent')); dot(ctx, X(n), Y(shotSNR(n)), 3, tok('--panel'));
+  // noisy patch
+  const o = off3.getContext('2d'), img = o.createImageData(200, 150), d = img.data, r = rng(S3.seed);
+  for (let i = 0; i < 200 * 150; i++) {
+    const m = n * SC3[i] / 0.18, k = poisson(m, r) / n * 0.18;                 // mid-grey (0.18) gets n electrons
+    const v = toSRGB(k * 1.1); d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+  }
+  o.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(off3, 520, 20, 340, 255);
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(520.5, 20.5, 339, 254);
+  text(ctx, 'same display brightness at every light level', 690, 296, tok('--muted'), 'center');
+  const snr = shotSNR(n);
+  setV('r3s', fmtN(n) + ' e⁻'); setV('r3n', fmtN(Math.sqrt(n)) + ' e⁻');
+  setV('r3r', snr.toFixed(snr < 10 ? 1 : 0), snr > 40 ? 'ok' : snr > 10 ? 'warn' : 'bad');
+  setV('r3p', (100 / snr).toFixed(100 / snr < 1 ? 2 : 1) + '%');
+}
+draggable('c3', x => { if (x < 500) { $('s3n').value = nMap.pos(clamp(Math.pow(10, (x - 70) / 420 * 5), 1, 100000)); draw3(); } });
+bind('s3n', draw3);
+const step3 = k => { const from = +$('s3n').value, to = nMap.pos(clamp(nMap.val(from) * k, 1, 100000)); animateValue('s3n', glide(from, to, 16), 30, draw3); };
+$('b3dn').addEventListener('click', () => step3(1 / 16)); $('b3up').addEventListener('click', () => step3(16));
+onRedraw(draw3);
+
+// ================= §4 read noise, dark current, ISO =================
+const ISO4 = [100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800, 16000, 20000, 25600];
+const eMap = logMap(2, 20000), ADC = 16383;
+function noise4(n, dark, rd) { const s = Math.sqrt(n + dark + rd * rd); return { s, snr: n / s }; }
+{ const a = noise4(100, 0, 3), b = noise4(400, 0, 3); check(Math.abs(a.snr - 9.58) < 0.02 && Math.abs(b.snr - 19.78) < 0.02, 'read-noise worked example'); }
+const off4 = document.createElement('canvas'); off4.width = 200; off4.height = 150;
+function draw4() {
+  const n = eMap.val(+$('s4e').value), iso = ISO4[+$('s4i').value], rd = +$('s4r').value, dk = +$('s4d').value;
+  out('s4eo', fmtN(n) + ' e⁻'); out('s4io', String(iso)); out('s4ro', rd + ' e⁻'); out('s4do', dk + ' e⁻');
+  const g = ADC / FW * iso / 100, clipE = FW * 100 / iso, nz = noise4(n, dk, rd);
+  const { ctx, W, H } = prep('c4');
+  // pipeline
+  const py = 24, box = (x, w, t1, t2, col) => { ctx.fillStyle = tok('--panel2'); ctx.fillRect(x, py, w, 56); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(x, py, w, 56); text(ctx, t1, x + w / 2, py + 23, tok('--ink'), 'center', '600 13px ui-monospace, Menlo, monospace'); text(ctx, t2, x + w / 2, py + 43, tok('--muted'), 'center', '12px ui-monospace, Menlo, monospace'); };
+  box(14, 150, 'light', fmtN(n) + ' e⁻ ± ' + Math.sqrt(n).toFixed(1), tok('--accent'));
+  box(196, 150, '+ heat', fmtN(dk) + ' e⁻ ± ' + Math.sqrt(dk).toFixed(1), tok('--warn'));
+  box(378, 150, '+ readout', '± ' + rd + ' e⁻', tok('--rose'));
+  box(560, 140, '× gain (ISO)', '×' + (g).toFixed(2) + ' ADU/e⁻', tok('--ray'));
+  box(732, 134, 'ADC 14-bit', '0 … 16,383', tok('--ink'));
+  for (const x of [164, 346, 528, 700]) arrow(ctx, x + 2, py + 28, x + 28, py + 28, tok('--muted'), 1.5);
+  // image patch (not normalised: brightness follows ADC values)
+  const o = off4.getContext('2d'), img = o.createImageData(200, 150), d = img.data, r = rng(13);
+  let clipN = 0;
+  for (let i = 0; i < 200 * 150; i++) {
+    const m = n * SC3[i] / 0.18, e = poisson(m, r) + poisson(dk, r) + rd * gauss(r);
+    let adu = clamp(Math.round(e * g), 0, ADC); if (adu >= ADC) clipN++;
+    const v = toSRGB(adu / ADC * 2.5);                                         // simple fixed display curve
+    d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+  }
+  o.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(off4, 14, 100, 300, 225);
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(14.5, 100.5, 299, 224);
+  // bars: SNR and headroom
+  const bx = 350, bw = 500;
+  const bar = (y, label, frac, col, val) => { text(ctx, label, bx, y - 6, tok('--muted')); ctx.fillStyle = tok('--line'); ctx.fillRect(bx, y, bw, 16); ctx.fillStyle = col; ctx.fillRect(bx, y, bw * clamp(frac, 0, 1), 16); text(ctx, val, bx + bw, y - 6, tok('--ink'), 'right'); };
+  bar(128, 'SNR at mid-grey (log scale, 1 … 150)', Math.log(Math.max(nz.snr, 1)) / Math.log(150), tok('--ok'), nz.snr.toFixed(1));
+  bar(182, 'mid-grey brightness in ADC range', n * g / ADC, tok('--ray'), (n * g / ADC * 100).toFixed(1) + '%');
+  bar(236, 'highlight room above mid-grey (stops, 0 … 8)', Math.log2(Math.max(clipE / n, 1)) / 8, tok('--accent'), clipE > n ? Math.log2(clipE / n).toFixed(1) + ' stops' : 'clipped');
+  text(ctx, `noise budget: shot ${(n / nz.s ** 2 * 100).toFixed(0)}% · heat ${(dk / nz.s ** 2 * 100).toFixed(0)}% · readout ${(rd * rd / nz.s ** 2 * 100).toFixed(0)}% (of variance)`, bx, 290, tok('--muted'));
+  text(ctx, 'ISO changes the blue and amber bars; only light changes the green one', bx, 314, tok('--muted'));
+  setV('r4n', nz.s.toFixed(1) + ' e⁻'); setV('r4s', nz.snr.toFixed(1), nz.snr > 40 ? 'ok' : nz.snr > 10 ? 'warn' : 'bad');
+  setV('r4b', (n * g / ADC * 100).toFixed(1) + '% of range'); setV('r4c', fmtN(clipE) + ' e⁻' + (clipN ? ` (${(clipN / 300).toFixed(0)}% px)` : ''), clipN ? 'bad' : '');
+}
+bind(['s4e', 's4i', 's4r', 's4d'], draw4);
+const START4 = { e: eMap.pos(100), i: 0 };
+$('b4reset').addEventListener('click', () => { animateValue('s4e', glide(+$('s4e').value, START4.e, 14), 30, draw4); animateValue('s4i', glide(+$('s4i').value, 0, 6).map(Math.round), 40, draw4); });
+$('b4iso').addEventListener('click', () => { const i = +$('s4i').value; animateValue('s4i', glide(i, Math.min(i + 6, ISO4.length - 1), 6).map(Math.round), 60, draw4); });
+$('b4light').addEventListener('click', () => { const v = +$('s4e').value; animateValue('s4e', glide(v, eMap.pos(Math.min(eMap.val(v) * 4, 20000)), 16), 30, draw4); });
+$('s4e').value = START4.e;
+check(ISO4[6] === 400, 'ISO table: 6 thirds = 2 stops');
+onRedraw(draw4);
+
+// ================= §5 inside the pixel =================
+const P = SENSOR.px * 1000;                 // µm
+check(Math.abs(P - 3.763) < 0.002 && Math.abs(P * P - 14.16) < 0.05, 'α6700 pixel pitch and area');
+check(GEAR.body.pxW * GEAR.body.pxH === 25560576, 'pixel count');
+const S5 = { bsi: 1, ml: 1 };
+function pixelModel(angDeg) {
+  // geometry in µm, depth downward from top of microlens. Interpolates FSI↔BSI with S5.bsi.
+  const b = S5.bsi, mlH = 0.8, cf = [0.8, 1.6];
+  const wire = b > 0.5 ? null : [1.7, 3.3];
+  const pdTop = 1.6 + (1 - b) * 1.8, pdW = P * (0.55 + 0.37 * b);
+  return { mlH, cf, wire, pdTop, pdBot: pdTop + 2.4, pdW, ang: angDeg * Math.PI / 180 };
+}
+function traceRays(m, n = 40) {
+  const res = { ok: 0, wire: 0, cross: 0, rays: [] };
+  for (let i = 0; i < n; i++) {
+    const x0 = -P / 2 + P * (i + 0.5) / n;                                 // entry across the middle pixel (gapless)
+    let dx = Math.tan(m.ang);
+    if (S5.ml > 0.5) { const fz = m.pdTop + 1.0, fx = Math.tan(m.ang) * fz * 0.85; dx = (fx - x0) / fz; }
+    const xAt = z => x0 + dx * z;
+    let fate = 'ok';
+    if (m.wire) {                                                          // FSI: metal at pixel edges and one mid strip
+      for (let z = m.wire[0]; z <= m.wire[1]; z += 0.1) { const x = xAt(z), u = ((x + P / 2) % P + P) % P; if (u < 0.7 || u > P - 0.7 || Math.abs(u - P * 0.5) < 0.0) { fate = 'wire'; break; } }
+    }
+    const xp = xAt(m.pdTop);
+    if (fate === 'ok') { if (Math.abs(xp) > P / 2) fate = 'cross'; else if (Math.abs(xp) > m.pdW / 2) fate = 'wire'; }
+    res[fate]++; res.rays.push({ x0, dx, fate });
+  }
+  return res;
+}
+function draw5() {
+  const a = +$('s5a').value; out('s5ao', a + '°');
+  const { ctx, W, H } = prep('c5'), m = pixelModel(a), K = 42, cx = 300, top = 60;
+  const X = x => cx + x * K, Z = z => top + z * K;
+  const filt = ['#d04848', '#3fa65a', '#d04848'];
+  for (let p = -1; p <= 1; p++) {
+    const xc = p * P;
+    ctx.fillStyle = tok('--ray') + '40'; ctx.fillRect(X(xc - m.pdW / 2), Z(m.pdTop), m.pdW * K, (m.pdBot - m.pdTop) * K);
+    ctx.strokeStyle = tok('--ray'); ctx.lineWidth = 1.5; ctx.strokeRect(X(xc - m.pdW / 2), Z(m.pdTop), m.pdW * K, (m.pdBot - m.pdTop) * K);
+    ctx.globalAlpha = 0.55; ctx.fillStyle = filt[p + 1]; ctx.fillRect(X(xc - P / 2) + 1, Z(m.cf[0]), P * K - 2, (m.cf[1] - m.cf[0]) * K); ctx.globalAlpha = 1;
+    if (S5.ml > 0.02) { ctx.globalAlpha = S5.ml; ctx.fillStyle = tok('--muted') + '55'; ctx.strokeStyle = tok('--muted'); ctx.beginPath(); ctx.ellipse(X(xc), Z(m.cf[0]), P / 2 * K, m.mlH * K, 0, Math.PI, 0); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1; }
+    const wz = m.wire || [m.pdBot + 0.2, m.pdBot + 1.0];
+    ctx.fillStyle = tok('--muted'); for (const e of [-1, 1]) ctx.fillRect(X(xc + e * P / 2 - (e > 0 ? 0.7 : -0)), Z(wz[0]), 0.7 * K, (wz[1] - wz[0]) * K * 0.3);
+    ctx.fillRect(X(xc - P / 2), Z(wz[0] + (wz[1] - wz[0]) * 0.6), 0.7 * K, (wz[1] - wz[0]) * K * 0.3); ctx.fillRect(X(xc + P / 2 - 0.7), Z(wz[0] + (wz[1] - wz[0]) * 0.6), 0.7 * K, (wz[1] - wz[0]) * K * 0.3);
+  }
+  // rays for the middle pixel
+  const res = traceRays(m, 40), colOf = f => f === 'ok' ? tok('--accent') : f === 'cross' ? tok('--rose') : tok('--muted');
+  res.rays.forEach((r, i) => {
+    if (i % 3) return;
+    const zIn = -0.6, xIn = r.x0 - Math.tan(m.ang) * (0 - zIn);
+    let zEnd = m.pdTop + 0.6;
+    if (r.fate === 'wire' && m.wire) { for (let z = m.wire[0]; z <= m.wire[1]; z += 0.1) { const x = r.x0 + r.dx * z, u = ((x + P / 2) % P + P) % P; if (u < 0.7 || u > P - 0.7) { zEnd = z; break; } } }
+    line(ctx, [[X(xIn), Z(zIn)], [X(r.x0), Z(0)], [X(r.x0 + r.dx * zEnd), Z(zEnd)]], colOf(r.fate), 1.4);
+  });
+  // labels
+  const lx = X(1.5 * P) + 14;
+  text(ctx, 'microlens', lx, Z(0.4), tok('--muted')); text(ctx, 'colour filter', lx, Z(1.3), tok('--muted'));
+  text(ctx, 'photodiode', lx, Z(m.pdTop + 1.5), tok('--ray'));
+  text(ctx, 'wiring', lx, Z((m.wire || [m.pdBot + 0.2])[0] + 0.2), tok('--muted'));
+  text(ctx, S5.bsi > 0.5 ? 'BACK-ILLUMINATED: light meets silicon first' : 'FRONT-ILLUMINATED: wiring above silicon', 20, 18, tok('--ink'), 'left', '600 13px ui-monospace, Menlo, monospace');
+  line(ctx, [[X(-P / 2), H - 18], [X(P / 2), H - 18]], tok('--ink'), 2); text(ctx, '3.76 µm', X(0), H - 24, tok('--ink'), 'center');
+  const n = res.rays.length;
+  setV('r5c', Math.round(res.ok / n * 100) + '%', res.ok / n > 0.8 ? 'ok' : res.ok / n > 0.5 ? 'warn' : 'bad');
+  setV('r5w', Math.round(res.wire / n * 100) + '%'); setV('r5x', Math.round(res.cross / n * 100) + '%', res.cross ? 'warn' : 'ok');
+  setV('r5p', P.toFixed(2) + ' µm');
+}
+draggable('c5', x => { $('s5a').value = Math.round(clamp((x - 440) / 10, -30, 30)); draw5(); });
+bind('s5a', draw5);
+$('b5bsi').addEventListener('click', () => { const on = S5.bsi < 0.5; pressed('b5bsi', on, on ? 'Back-illuminated (BSI)' : 'Front-illuminated (FSI)'); S5.bsi = on ? 1 : 0; draw5(); });
+$('b5ml').addEventListener('click', () => { const on = S5.ml < 0.5; pressed('b5ml', on, 'Microlenses: ' + (on ? 'on' : 'off')); tween(S5, { ml: on ? 1 : 0 }, 400, draw5); });
+onRedraw(draw5);
+
+initChapter();
+</script>
+</body>
+</html>

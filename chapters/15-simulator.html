@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>15 · Take the shot · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+.shotrow { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-start; }
+.shotrow figure { margin: 0; min-width: 0; }
+.shotrow figure.main { flex: 3 1 320px; }
+.shotrow figure.crop { flex: 1 1 160px; max-width: 260px; }
+.shotrow canvas { image-rendering: auto; }
+.shotrow figcaption { font: 0.75rem var(--f-mono); color: var(--muted); margin-top: 0.3rem; }
+.missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.5rem; }
+.missions button { text-align: left; line-height: 1.3; }
+.missions button small { display: block; font-weight: 500; color: var(--muted); font-size: 0.75rem; }
+.missions button[aria-pressed="true"] small { color: var(--panel); }
+.mission-card { margin-top: 0.8rem; padding: 0.7rem 0.9rem; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); font-size: 0.93rem; }
+.go.big { font-size: 1rem; padding: 0.6rem 1.4rem; background: var(--accent); color: var(--panel); }
+.ctl.chk label { justify-content: flex-start; gap: 0.5rem; align-items: center; }
+.ctl input:disabled + *, .ctl:has(input:disabled) label, .ctl:has(select:disabled) label { opacity: 0.5; }
+.diag { list-style: none; padding: 0; margin: 0.8rem 0 0; display: grid; gap: 0.45rem; }
+.diag li { border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; padding: 0.45rem 0.7rem; background: var(--panel); font-size: 0.9rem; }
+.diag li.ok { border-left-color: var(--ok); } .diag li.warn { border-left-color: var(--warn); } .diag li.bad { border-left-color: var(--bad); }
+.diag b { font-weight: 600; } .diag .tag { font: 600 0.68rem var(--f-mono); text-transform: uppercase; color: var(--accent); margin-left: 0.4rem; }
+.diag .d { color: var(--muted); display: block; margin-top: 0.15rem; }
+.fixbox { margin-top: 0.8rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--ok); background: var(--panel); border-radius: 0 8px 8px 0; font-size: 0.93rem; }
+.stale { color: var(--warn); font: 600 0.8rem var(--f-mono); min-height: 1.2em; margin: 0.4rem 0 0; }
+</style>
+</head>
+<body data-chapter="15">
+<header class="ch">
+  <div class="eyebrow">Chapter 15 · Putting it together</div>
+  <h1>Take the shot</h1>
+  <p class="lede">Every chapter so far explained one piece of a photograph. Here they all act at once. Pick a situation, set up the camera, press the shutter, and read why the picture came out the way it did.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>How aperture, shutter, ISO, focus, stabilisation, shutter type and white balance trade against each other</li>
+      <li>How to read a failed picture and trace each flaw to its cause</li>
+      <li>Six real situations and a good starting recipe for each</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="06-focus.html">Ch 6</a>, <a href="07-aperture.html">Ch 7</a>, <a href="10-colour.html">Ch 10</a>, <a href="11-shutter.html">Ch 11</a>, <a href="13-exposure.html">Ch 13</a>, <a href="14-autofocus.html">Ch 14</a> (the simulator links back to each)</li>
+      <li>Takes ~40 min (longer if you chase every mission to full marks)</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <section class="block">
+    <h2>The simulator</h2>
+    <div class="story">
+      <p>Choose a <dfn>mission</dfn>: a scene with a goal. The camera starts in <b>P</b> (Program) mode with Auto ISO, AF-S and Wide focus area, like a camera fresh out of the box. Change what you like, then press <b>Take the shot</b>.</p>
+      <p>The result is computed, not faked. The scene is built from flat layers at real distances. Each layer gets the defocus blur the thin-lens model predicts (<a href="06-focus.html">Ch 6</a>), the subject gets motion blur from its speed, the whole frame gets hand-shake blur, the sensor adds photon noise for the chosen ISO (<a href="09-sensor.html">Ch 9</a>), and the light colour and white balance tint the result (<a href="10-colour.html">Ch 10</a>). The diagnosis then names every problem and links to the chapter that explains it.</p>
+      <p>The large preview is the whole frame at phone-screen size. The small square is a <dfn>100 % crop</dfn>: one screen pixel per sensor pixel around the subject's eye (or the key detail). Pixel-level focus errors and noise show up there; the small preview hides them, just like a phone screen does.</p>
+    </div>
+    <div class="missions" id="missions" role="group" aria-label="Missions"></div>
+    <div class="mission-card" id="missionCard"></div>
+
+    <div class="sim">
+      <div class="shotrow">
+        <figure class="main"><canvas id="shot" width="480" height="320" style="aspect-ratio:480/320"></canvas><figcaption id="shotCap">Whole frame</figcaption></figure>
+        <figure class="crop"><canvas id="crop" width="160" height="160" style="aspect-ratio:1"></canvas><figcaption>100 % crop (1 px = 3.76 µm on the sensor)</figcaption></figure>
+      </div>
+      <p class="stale" id="stale" aria-live="polite"></p>
+      <h3>Lens</h3>
+      <div class="controls">
+        <div class="ctl"><label for="lens">Lens</label><select id="lens">
+          <option value="sigma">Sigma 18–50mm F2.8</option><option value="kit1650">Sony 16–50mm F3.5–5.6</option><option value="kit55210">Sony 55–210mm F4.5–6.3</option></select></div>
+        <div class="ctl"><label for="fl">Focal length <output id="flo"></output></label><input type="range" id="fl" min="18" max="50" value="35"></div>
+        <div class="ctl chk"><label for="ibis"><input type="checkbox" id="ibis" checked> <span>Stabilisation (IBIS) on</span></label></div>
+      </div>
+      <h3>Exposure</h3>
+      <div class="controls">
+        <div class="ctl"><label for="mode">Mode</label><select id="mode">
+          <option value="P">P · Program</option><option value="A">A · Aperture priority</option><option value="S">S · Shutter priority</option><option value="M">M · Manual</option></select></div>
+        <div class="ctl"><label for="ap">Aperture <output id="apo"></output></label><input type="range" id="ap" min="0" max="10" value="0"></div>
+        <div class="ctl"><label for="sh">Shutter <output id="sho"></output></label><input type="range" id="sh" min="0" max="54" value="36"></div>
+        <div class="ctl"><label for="iso">ISO</label><select id="iso"></select></div>
+        <div class="ctl"><label for="ec">Exposure comp. <output id="eco"></output></label><input type="range" id="ec" min="-9" max="9" value="0"></div>
+        <div class="ctl"><label for="stype">Shutter type</label><select id="stype"><option value="mech">Mechanical</option><option value="elec">Electronic</option></select></div>
+        <div class="ctl chk"><label for="afl"><input type="checkbox" id="afl"> <span>Anti-flicker Shoot. (mech. only)</span></label></div>
+      </div>
+      <h3>Focus &amp; colour</h3>
+      <div class="controls">
+        <div class="ctl"><label for="fm">Focus mode</label><select id="fm"><option>AF-S</option><option>AF-C</option><option>MF</option></select></div>
+        <div class="ctl"><label for="fa">Focus area</label><select id="fa">
+          <option value="wide">Wide, no recognition</option><option value="subject">Subject recognition / Spot on subject</option><option value="bg">Spot on the background</option></select></div>
+        <div class="ctl"><label for="mfd">MF distance <output id="mfdo"></output></label><input type="range" id="mfd" min="0" max="1000" value="500"></div>
+        <div class="ctl"><label for="wb">White balance</label><select id="wb">
+          <option value="auto">Auto</option><option value="5500">Daylight (≈5500 K)</option><option value="7500">Shade (≈7500 K)</option><option value="6500">Cloudy (≈6500 K)</option><option value="3200">Incandescent (≈3200 K)</option><option value="4000">Fluor.: Cool White (≈4000 K)</option><option value="ctemp">C.Temp. (set K)</option></select></div>
+        <div class="ctl"><label for="kel">C.Temp. <output id="kelo"></output></label><input type="range" id="kel" min="2500" max="9900" step="100" value="5500"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Aperture</div><div class="v" id="mN"></div></div>
+        <div class="metric"><div class="k">Shutter</div><div class="v" id="mT"></div></div>
+        <div class="metric"><div class="k">ISO</div><div class="v" id="mI"></div></div>
+        <div class="metric"><div class="k">Meter (vs standard)</div><div class="v" id="mE"></div></div>
+      </div>
+      <div class="row" style="margin-top:1rem"><button class="go big" id="shoot">Take the shot</button><button id="reset">Reset camera for this mission</button></div>
+      <div class="readout">
+        <div class="metric"><div class="k">Score</div><div class="v" id="score">–</div></div>
+        <div class="metric"><div class="k">Mission</div><div class="v" id="verdict">–</div></div>
+        <div class="metric"><div class="k">Render time</div><div class="v" id="rtime">–</div></div>
+      </div>
+      <ul class="diag" id="diag" aria-live="polite"></ul>
+      <div class="fixbox" id="fix"></div>
+      <p class="caption">Simplifications: each depth layer is a flat card; hand shake uses an average rate tuned to the "1/(1.5 × focal length)" rule; stabilisation is counted as 3 stops (Sony rates the α6700 body at 5 stops under the CIPA standard, real hand-held gains are usually smaller); full well 25 000 e⁻ (white at ISO 100) and read noise 3 e⁻ are the course's illustrative sensor model; flicker depth, shutter readout times and the AF-S lock delay are illustrative.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> start with "Running child". Take the shot in P without changing anything, read the diagnosis, then fix one thing at a time and shoot again after each change. Watch which problems disappear and which new ones appear.</div>
+    <div class="camera"><strong>Try on your camera:</strong> pick the mission closest to something you can shoot this week. Copy the settings that scored best here, take the real photo, and compare the 100 % view on the camera with the crop above.</div>
+  </section>
+
+  <section class="block">
+    <h2>What the simulator computes</h2>
+    <div class="story">
+      <p>Every flaw in a photo is a size on the sensor or a ratio of light. The chart below lays out the sizes for the last shot you took. Each bar is a blur on the sensor in micrometres (µm, thousandths of a millimetre). The dashed line is the <dfn>circle of confusion</dfn>, 20 µm: blur smaller than this looks sharp in a normal-size print (<a href="06-focus.html">Ch 6</a>). Bars to its right are visible problems, except the background bar, which you may want large.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cb" data-w="880" data-h="300" style="aspect-ratio:880/300"></canvas>
+      <div class="readout">
+        <div class="metric"><div class="k">Largest blur source</div><div class="v" id="bWorst">–</div></div>
+        <div class="metric"><div class="k">SNR at mid-grey (1:1)</div><div class="v" id="bSnr">–</div></div>
+        <div class="metric"><div class="k">Exposure vs standard</div><div class="v" id="bExp">–</div></div>
+      </div>
+      <p class="caption">Log scale: each grid line is 10× the one before. Values come from the last shot. Diffraction uses the Airy disk diameter 2.44 λ N with λ = 550 nm (<a href="07-aperture.html">Ch 7</a>).</p>
+    </div>
+    <div class="story">
+      <p>The models behind the bars, in the order a photon meets them:</p>
+    </div>
+    <div class="math">$$\Delta_\text{exp} = EV_\text{scene} - \Big(\log_2\tfrac{N^2}{t} - \log_2\tfrac{\text{ISO}}{100}\Big)$$</div>
+    <div class="story"><p><b>Exposure.</b> <i>EV</i><sub>scene</sub> is the scene's light level, <i>N</i> the f-number, <i>t</i> the shutter time. Δ<sub>exp</sub> = 0 is a standard exposure; +1 is twice as bright (<a href="13-exposure.html">Ch 13</a>).</p></div>
+    <div class="math">$$b_\text{defocus} = \frac{f}{N}\cdot\frac{\lvert v - v_0\rvert}{v},\qquad \ell_\text{motion} = \frac{f}{s-f}\,u\,t,\qquad \ell_\text{shake} = \frac{f\,\omega\,t}{2^{k}}$$</div>
+    <div class="story"><p><b>Blur.</b> <i>v</i><sub>0</sub> is where the focused distance images and <i>v</i> where a layer images (<a href="06-focus.html">Ch 6</a>). The subject moving at speed <i>u</i> across the frame at distance <i>s</i> smears by ℓ<sub>motion</sub> (<a href="11-shutter.html">Ch 11</a>). Hand shake turns the camera at an average rate ω = 0.03 rad/s (chosen so that <i>t</i> = 1/(1.5 <i>f</i>) gives exactly 20 µm); stabilisation divides it by 2<sup><i>k</i></sup> with <i>k</i> = 3 stops.</p></div>
+    <div class="math">$$n_e = 0.18 \times 25\,000 \times \frac{100}{\text{ISO}},\qquad \text{SNR} = \frac{n_e}{\sqrt{n_e + 3^2}}$$</div>
+    <div class="story"><p><b>Noise.</b> <i>n</i><sub>e</sub> is the number of electrons a mid-grey pixel collects at a standard exposure. Raising ISO means the camera expects fewer photons, so the signal-to-noise ratio falls (<a href="09-sensor.html">Ch 9</a>).</p></div>
+    <h3>Worked example: the running child</h3>
+    <div class="story">
+      <p>A child runs across the frame at 3 m/s, 4 m away, shot at 50 mm. The image moves at 50/(4000 − 50) × 3000 mm/s = <b>38 mm/s</b> across the sensor. At 1/500 s that is a 76 µm smear, nearly four times the 20 µm limit. At 1/2000 s it is <b>19 µm</b>: frozen. In bright sun (EV 14) at f/2.8, a standard exposure needs t = 2.8² / 2¹⁴ ≈ 1/2090 s at ISO 100, so wide open gives both a frozen child and the most background blur.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">In the night portrait, the background is not blurred enough at 35 mm f/2.8. Which change helps most without changing the subject's size much?</p>
+      <button data-why="ISO changes brightness and noise. It does nothing to depth of field.">Raise the ISO.</button>
+      <button data-ok data-why="Zoom to 50 mm and step back so the face stays the same size. Background blur grows with focal length: 1.8 % of the frame width at 50 mm versus 0.9 % at 35 mm from the same 2 m.">Zoom to 50 mm (and step back to keep the framing).</button>
+      <button data-why="A smaller aperture (larger f-number) makes the background sharper, not softer.">Close the aperture to f/8.</button>
+    </div>
+    <div class="quiz"><p class="q">Under LED lights the frame shows dark horizontal bands. You are at 1/1600 s with the electronic shutter. What is the cause?</p>
+      <button data-why="Noise is random speckle, not regular bands.">High ISO noise.</button>
+      <button data-ok data-why="The electronic shutter reads rows one after another over many milliseconds. The LEDs pulse 100 or 120 times a second, so different rows catch different parts of the pulse.">Rows exposed at different moments of the LED flicker cycle.</button>
+      <button data-why="White balance tints the whole frame evenly. It cannot make bands.">Wrong white balance.</button>
+    </div>
+    <div class="quiz"><p class="q">The bird shot is soft but the twigs in front are sharp. The diagnosis says "AF chose the twigs". Which chapter explains the fix?</p>
+      <button data-why="Exposure was fine; this is about where focus landed.">Chapter 13, Exposure.</button>
+      <button data-ok data-why="Chapter 14 covers why Wide area without recognition favours the nearest high-contrast object (here the twigs), and how subject recognition or Spot fixes it.">Chapter 14, Autofocus.</button>
+      <button data-why="Stabilisation fixes shake. The twigs are sharp, so the camera did not shake; focus was simply on the wrong thing.">Chapter 11, Shutter and stabilisation.</button>
+    </div>
+    <div class="quiz"><p class="q">In the candle-lit café, turning on IBIS lets you use 1/15 s. What can IBIS not fix?</p>
+      <button data-why="Camera shake is exactly what IBIS reduces.">Blur from the camera shaking in your hands.</button>
+      <button data-ok data-why="IBIS moves the sensor to cancel camera movement. It has no idea the subject moved, so subject motion blur stays.">Blur from the person moving during the exposure.</button>
+      <button data-why="IBIS has no effect on white balance either, but colour is not blur. The question asks what blur IBIS cannot fix, and that is subject motion.">The orange colour cast.</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Every setting moves several results at once. A faster shutter freezes motion but costs light, which costs ISO and so noise.</li>
+      <li>Decide what matters most first (motion, depth or noise), set that control, and let the camera handle the rest.</li>
+      <li>Focus failures are usually AF choosing the wrong target. Recognition, Spot or MF fixes them; exposure settings do not.</li>
+      <li>Stabilisation fights camera shake only. Subject motion needs a faster shutter.</li>
+      <li>Check a 100 % view. A phone-size preview hides small focus errors and noise.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+// ===== constants (illustrative values are labelled in the page caption) =====
+const PW = 480, PH = 320, CZ = 160;
+const PPM_VIEW = PW / SENSOR.w, PPM_FULL = 1 / SENSOR.px;   // display px per sensor mm
+const OMEGA = 1.5 * COC;            // rad/s hand shake: blur = COC at t = 1/(1.5 f)
+const IBIS_STOPS = 3;               // conservative effective gain
+const FULLWELL = 25000, READN = 3;  // electrons (illustrative)
+const AFS_LAG = 0.25;               // s between AF-S lock and exposure (illustrative)
+const READOUT = { mech: 0.003, elec: 0.02 };   // s top-to-bottom (illustrative)
+const FLICK_DEPTH = 0.5;
+const LENSES = { sigma: GEAR.sigma, kit1650: GEAR.kit1650, kit55210: GEAR.kit55210 };
+const ISOMAX = GEAR.body.isoMax;
+const SH_L = ['30"','25"','20"','15"','13"','10"','8"','6"','5"','4"','3.2"','2.5"','2"','1.6"','1.3"','1"','0.8"','0.6"','0.5"','0.4"','0.3"','1/4','1/5','1/6','1/8','1/10','1/13','1/15','1/20','1/25','1/30','1/40','1/50','1/60','1/80','1/100','1/125','1/160','1/200','1/250','1/320','1/400','1/500','1/640','1/800','1/1000','1/1250','1/1600','1/2000','1/2500','1/3200','1/4000','1/5000','1/6400','1/8000'];
+const SH_V = SH_L.map(s => s.endsWith('"') ? parseFloat(s) : 1 / +s.slice(2));
+const ISOS = [100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,16000,20000,25600,32000];
+const halfH = f => SENSOR.h / 2 / f;
+const fmtEV = x => Math.abs(x) < 0.05 ? '±0.0 EV' : `${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(1)} EV`;                 // half frame height in tan units
+const chLink = n => { const c = CHAPTERS.find(x => x.n === n); return `<a href="${c.file}">Ch ${n}</a>`; };
+function check(name, got, want, tol) { if (!(Math.abs(got - want) <= tol)) throw new Error(`self-check: ${name} = ${got}, expected ${want}`); }
+
+// ===== scene drawing (units: metres in a plane at the layer's depth; y down, eye level y = 0, ground y = 1.5) =====
+function personM(c, x, headCy, sc, o) {
+  c.save(); c.translate(x, headCy); c.scale(sc, sc);
+  const run = o.run || 0, skin = o.skin || '#c9a487';
+  const limb = (px, py, ang, w, len, col, end) => { c.save(); c.translate(px, py); c.rotate(ang); c.fillStyle = col; c.beginPath(); c.roundRect(-w / 2, 0, w, len, w / 2); c.fill(); if (end) { c.fillStyle = end; c.beginPath(); c.arc(0, len, w * 0.55, 0, 7); c.fill(); } c.restore(); };
+  limb(-0.08, 0.78, 0.45 * run, 0.13, 0.8, o.pants, '#2a2a2e');
+  limb(0.08, 0.78, -0.45 * run, 0.13, 0.8, o.pants, '#2a2a2e');
+  limb(-0.21, 0.2, 0.15 + 0.6 * run, 0.1, 0.6, o.shirt2 || o.shirt, skin);
+  c.fillStyle = o.shirt; c.beginPath(); c.roundRect(-0.22, 0.16, 0.44, 0.66, 0.09); c.fill();
+  limb(0.21, 0.2, -0.15 - 0.6 * run, 0.1, 0.6, o.shirt2 || o.shirt, skin);
+  c.fillStyle = skin; c.fillRect(-0.045, 0.07, 0.09, 0.11);
+  c.beginPath(); c.ellipse(0, 0, 0.085, 0.11, 0, 0, 7); c.fill();
+  c.fillStyle = o.hair; c.beginPath(); c.ellipse(0, -0.03, 0.093, 0.088, 0, Math.PI, 0); c.fill();
+  c.fillRect(-0.093, -0.03, 0.018, 0.07); c.fillRect(0.075, -0.03, 0.018, 0.07);
+  c.strokeStyle = o.hair; c.lineWidth = 0.0012;                         // hair strands: detail for the 1:1 crop
+  for (let i = -8; i <= 8; i++) { c.beginPath(); c.moveTo(i * 0.01, -0.115); c.quadraticCurveTo(i * 0.012, -0.07, i * 0.011, -0.035); c.stroke(); }
+  for (const sx of [-1, 1]) {
+    const ex = sx * 0.032;
+    c.fillStyle = '#ece6df'; c.beginPath(); c.ellipse(ex, 0, 0.016, 0.0075, 0, 0, 7); c.fill();
+    c.fillStyle = '#4a3324'; c.beginPath(); c.arc(ex, 0, 0.0068, 0, 7); c.fill();
+    c.fillStyle = '#080808'; c.beginPath(); c.arc(ex, 0, 0.003, 0, 7); c.fill();
+    c.fillStyle = '#f0f0ee'; c.beginPath(); c.arc(ex + 0.002, -0.002, 0.0014, 0, 7); c.fill();
+    c.strokeStyle = '#1a1410'; c.lineWidth = 0.0014; c.beginPath(); c.ellipse(ex, 0.0005, 0.0165, 0.008, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+    for (let k = -5; k <= 5; k++) { const ax = ex + k * 0.0028; c.beginPath(); c.moveTo(ax, -0.0072); c.lineTo(ax + k * 0.0004, -0.0115); c.stroke(); }
+    c.fillStyle = o.hair; c.fillRect(ex - 0.019, -0.024, 0.038, 0.005);
+  }
+  c.strokeStyle = '#9b7158'; c.lineWidth = 0.004; c.beginPath(); c.moveTo(0, 0.005); c.lineTo(-0.006, 0.035); c.lineTo(0.004, 0.038); c.stroke();
+  c.fillStyle = '#9a5a50'; c.fillRect(-0.022, 0.058, 0.044, 0.007);
+  c.restore();
+}
+function birdM(c, x, y) {                                   // small songbird on a perch at height y; eye at (x+0.06, y-0.1)
+  c.fillStyle = '#5d4a38'; c.beginPath(); c.moveTo(x - 0.05, y - 0.05); c.lineTo(x - 0.13, y - 0.0); c.lineTo(x - 0.11, y + 0.015); c.closePath(); c.fill();
+  c.fillStyle = '#6e5640'; c.beginPath(); c.ellipse(x, y - 0.05, 0.062, 0.046, -0.25, 0, 7); c.fill();
+  c.fillStyle = '#d9803f'; c.beginPath(); c.ellipse(x + 0.025, y - 0.04, 0.04, 0.036, 0, 0, 7); c.fill();
+  c.fillStyle = '#6e5640'; c.beginPath(); c.arc(x + 0.052, y - 0.095, 0.029, 0, 7); c.fill();
+  c.fillStyle = '#e08b45'; c.beginPath(); c.arc(x + 0.06, y - 0.083, 0.017, 0, 7); c.fill();
+  c.fillStyle = '#e8e4da'; c.beginPath(); c.arc(x + 0.06, y - 0.1, 0.0068, 0, 7); c.fill();
+  c.fillStyle = '#0a0a0a'; c.beginPath(); c.arc(x + 0.06, y - 0.1, 0.0047, 0, 7); c.fill();
+  c.fillStyle = '#f0f0ee'; c.beginPath(); c.arc(x + 0.0615, y - 0.1015, 0.0013, 0, 7); c.fill();
+  c.fillStyle = '#2b2520'; c.beginPath(); c.moveTo(x + 0.078, y - 0.1); c.lineTo(x + 0.098, y - 0.094); c.lineTo(x + 0.078, y - 0.088); c.fill();
+  c.strokeStyle = '#4b3a2b'; c.lineWidth = 0.0012;                      // feather edges for the crop
+  for (let i = 0; i < 14; i++) { c.beginPath(); c.arc(x - 0.03 + i * 0.006, y - 0.06 + (i % 3) * 0.008, 0.01, 0.2, 2.6); c.stroke(); }
+  c.strokeStyle = '#3a2e24'; c.lineWidth = 0.004; c.beginPath(); c.moveTo(x - 0.01, y - 0.01); c.lineTo(x - 0.012, y); c.moveTo(x + 0.015, y - 0.01); c.lineTo(x + 0.017, y); c.stroke();
+}
+const big = (c, col) => { c.fillStyle = col; c.fillRect(-3000, -3000, 6000, 6000); };
+function lamp(c, x, y, rCore, rGlow, glow) {
+  const g = c.createRadialGradient(x, y, 0, x, y, rGlow); g.addColorStop(0, glow); g.addColorStop(1, 'rgba(255,170,80,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, rGlow, 0, 7); c.fill();
+  c.fillStyle = '#fffbf2'; c.beginPath(); c.arc(x, y, rCore, 0, 7); c.fill();     // near-white = light source (boosted)
+}
+function drawNight(c) {
+  const r = rng(3), g = c.createLinearGradient(0, -25, 0, 1.5);
+  g.addColorStop(0, '#070b18'); g.addColorStop(1, '#2a2238'); big(c, '#17171c'); c.fillStyle = g; c.fillRect(-60, -60, 120, 61.5);
+  for (let x = -40; x < 40;) {
+    const w = 3 + r() * 5, h = 5 + r() * 14;
+    c.fillStyle = `rgb(${22 + r() * 14 | 0},${22 + r() * 12 | 0},${32 + r() * 14 | 0})`; c.fillRect(x, 1.5 - h, w, h);
+    for (let wy = 1.5 - h + 0.8; wy < 0.6; wy += 1.3) for (let wx = x + 0.5; wx < x + w - 0.8; wx += 1.1)
+      if (r() < 0.4) { c.fillStyle = r() < 0.75 ? '#e9b866' : '#8fb5e0'; c.fillRect(wx, wy, 0.6, 0.8); }
+    x += w + 0.15;
+  }
+  for (let i = -6; i <= 6; i++) { const lx = i * 5.5 + 1.3; c.fillStyle = '#0d0d10'; c.fillRect(lx - 0.08, -3.2, 0.16, 4.7); lamp(c, lx, -3.2, 0.12, 1.4, 'rgba(255,190,110,0.55)'); }
+  for (let i = 0; i < 7; i++) { c.fillStyle = '#ff3b2f'; c.fillRect(-16 + i * 5.3, 0.9, 0.25, 0.12); }
+}
+function drawPark(c) {
+  const r = rng(5), g = c.createLinearGradient(0, -30, 0, 1.5);
+  g.addColorStop(0, '#5f9bd6'); g.addColorStop(1, '#d6e8f4'); c.fillStyle = g; c.fillRect(-90, -90, 180, 91.5);
+  c.fillStyle = '#eef2f6'; for (let i = 0; i < 6; i++) { const cx = -30 + i * 12 + r() * 4, cy = -14 + r() * 6; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(cx + k * 1.8, cy + (k % 2) * 0.6, 1.6 + r(), 0, 7); c.fill(); } }
+  for (let x = -50; x < 50; x += 0.9 + r() * 1.2) { c.fillStyle = '#4a3828'; c.fillRect(x - 0.15, -1, 0.3, 2.5); }
+  const greens = ['#3f6b35', '#4f7d3f', '#5d8a48', '#355c2d'];
+  for (let i = 0; i < 160; i++) { c.fillStyle = greens[i % 4]; c.beginPath(); c.arc(-50 + r() * 100, -3.5 + r() * 3.5, 1.5 + r() * 2.5, 0, 7); c.fill(); }
+  const gg = c.createLinearGradient(0, 1.5, 0, 30); gg.addColorStop(0, '#7aa64f'); gg.addColorStop(1, '#5a8a3a');
+  c.fillStyle = gg; c.fillRect(-90, 1.5, 180, 90);
+  c.fillStyle = '#8bb55d'; for (let i = 0; i < 400; i++) c.fillRect(-40 + r() * 80, 1.5 + r() * 20, 0.6, 0.08);
+}
+function drawCafeBg(c) {
+  const r = rng(9), g = c.createLinearGradient(0, -2, 0, 2);
+  g.addColorStop(0, '#3a261b'); g.addColorStop(1, '#5a3b2a'); big(c, '#2b1c14'); c.fillStyle = g; c.fillRect(-10, -3, 20, 6);
+  c.fillStyle = '#6b4a33'; c.fillRect(-3, -0.5, 6, 0.05); c.fillRect(-3, 0.05, 6, 0.05);
+  for (let i = 0; i < 26; i++) { const bx = -2.6 + i * 0.2, h = 0.18 + r() * 0.12; c.fillStyle = ['#3d6b4a', '#7a2f2a', '#c7a25a', '#2f4f6d'][i % 4]; c.fillRect(bx, -0.5 - h, 0.08, h); c.fillRect(bx + 0.03, -0.5 - h - 0.06, 0.02, 0.06); }
+  c.fillStyle = '#20140e'; c.fillRect(0.9, -1.2, 0.8, 0.6); c.fillStyle = '#8a6a4a'; c.fillRect(0.95, -1.15, 0.7, 0.5);
+  for (let i = -3; i <= 3; i++) { const bx = i * 0.75 + 0.2; c.strokeStyle = '#111'; c.lineWidth = 0.01; c.beginPath(); c.moveTo(bx, -3); c.lineTo(bx, -1.0); c.stroke(); lamp(c, bx, -0.97, 0.03, 0.22, 'rgba(255,190,110,0.6)'); }
+}
+function drawCafeFg(c) {
+  c.fillStyle = '#3b281c'; c.fillRect(-3, 0.3, 6, 2); c.fillStyle = '#6b4a33'; c.fillRect(-3, 0.29, 6, 0.012);
+  c.fillStyle = '#e6dcc4'; c.fillRect(0.2, 0.13, 0.045, 0.17);
+  c.strokeStyle = '#222'; c.lineWidth = 0.002; c.beginPath(); c.moveTo(0.2225, 0.13); c.lineTo(0.2225, 0.115); c.stroke();
+  lamp(c, 0.2225, 0.095, 0.006, 0.09, 'rgba(255,180,90,0.7)');
+  c.fillStyle = '#fffbf2'; c.beginPath(); c.ellipse(0.2225, 0.1, 0.006, 0.016, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(200,220,230,0.35)'; c.fillRect(-0.3, 0.12, 0.07, 0.17);
+}
+function drawBeachBg(c) {
+  const g = c.createLinearGradient(0, -1500, 0, 0); g.addColorStop(0, '#3f7fc9'); g.addColorStop(1, '#cfe3f2');
+  c.fillStyle = g; c.fillRect(-4000, -3000, 8000, 3000);
+  const sg = c.createRadialGradient(520, -330, 0, 520, -330, 120); sg.addColorStop(0, 'rgba(255,250,235,0.9)'); sg.addColorStop(1, 'rgba(255,250,235,0)');
+  c.fillStyle = sg; c.beginPath(); c.arc(520, -330, 120, 0, 7); c.fill();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(520, -330, 12, 0, 7); c.fill();
+  c.fillStyle = '#6d7f8f'; c.beginPath(); c.moveTo(-2000, 0); c.lineTo(-1300, -70); c.lineTo(-900, -45); c.lineTo(-400, 0); c.fill();
+  const sea = c.createLinearGradient(0, 0, 0, 200); sea.addColorStop(0, '#5f93b8'); sea.addColorStop(1, '#245d86');
+  c.fillStyle = sea; c.fillRect(-4000, 0, 8000, 3000);
+  c.fillStyle = '#dfe9ee'; for (let i = 0; i < 40; i++) c.fillRect(300 + i * 9 % 260, 2 + i * 1.3, 25, 0.4);
+}
+function drawSand(c) {
+  const r = rng(13), g = c.createLinearGradient(0, 1.5, 0, 25); g.addColorStop(0, '#a99670'); g.addColorStop(0.05, '#cdb98c'); g.addColorStop(1, '#bba579');
+  c.fillStyle = g; c.fillRect(-80, 1.5, 160, 60);
+  c.strokeStyle = '#eef0ee'; c.lineWidth = 0.08; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-80, 1.5 + i * 0.12); for (let x = -80; x <= 80; x += 4) c.lineTo(x, 1.5 + i * 0.12 + 0.05 * Math.sin(x * 0.7 + i)); c.stroke(); }
+  c.fillStyle = '#a8946a'; for (let i = 0; i < 300; i++) c.fillRect(-40 + r() * 80, 1.8 + r() * 20, 0.25, 0.06);
+}
+function drawRocks(c) {
+  const r = rng(21), path = new Path2D();
+  for (let i = 0; i < 11; i++) {
+    const cx = -3.4 + i * 0.68 + r() * 0.2, w = 0.45 + r() * 0.35, top = i === 5 ? 0.6 : 0.55 + r() * 0.45;   // rock 5 sits under the crop point (0.1, 0.75)
+    const p = new Path2D(); p.moveTo(cx - w, 3); p.lineTo(cx - w * 0.9, top + 0.25); p.lineTo(cx - w * 0.3, top); p.lineTo(cx + w * 0.4, top + 0.05); p.lineTo(cx + w, top + 0.3); p.lineTo(cx + w, 3); p.closePath();
+    c.fillStyle = ['#4a4642', '#3e3a37', '#57524c'][i % 3]; c.fill(p); path.addPath(p);
+  }
+  c.save(); c.clip(path);
+  const dotsIn = (n, x0, y0, w, h, r0, r1, white) => { for (let i = 0; i < n; i++) { c.fillStyle = r() < white ? '#d8d4cc' : r() < 0.5 ? '#6a645c' : '#2f2c29'; c.beginPath(); c.arc(x0 + r() * w, y0 + r() * h, r0 + r() * (r1 - r0), 0, 7); c.fill(); } };
+  dotsIn(5000, -3.6, 0.5, 7.2, 2.6, 0.002, 0.008, 0.1);     // lichen and pits
+  dotsIn(9000, -0.6, 0.6, 1.4, 0.9, 0.0008, 0.003, 0.04);   // fine grain for the 1:1 crop
+  c.restore();
+}
+function drawHall(c) {
+  const r = rng(17); big(c, '#4c535e');
+  c.fillStyle = '#2b2f36'; c.fillRect(-60, -9, 120, 2);
+  for (let i = -14; i <= 14; i++) { c.fillStyle = '#fffdf6'; c.fillRect(i * 3 - 1, -8.4, 2, 0.35); }
+  for (let y = -4; y < 1.2; y += 0.5) { c.fillStyle = '#2f343c'; c.fillRect(-60, y, 120, 0.42); for (let x = -40; x < 40; x += 0.55) if (r() < 0.7) { c.fillStyle = ['#c94f4f', '#e0c060', '#4f7fc9', '#e8e8e0', '#3a3a3a'][r() * 5 | 0]; c.beginPath(); c.arc(x + r() * 0.2, y - 0.08, 0.17, 0, 7); c.fill(); } }
+  c.fillStyle = '#1f5fa8'; c.fillRect(-8, -5.6, 16, 1);
+  c.fillStyle = '#c08f55'; c.fillRect(-80, 1.5, 160, 60);
+  c.strokeStyle = '#efe6d4'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(-80, 3); c.lineTo(80, 3); c.moveTo(4, 1.5); c.lineTo(9, 30); c.stroke();
+}
+function drawForest(c) {
+  const r = rng(29); big(c, '#2f4a2a');
+  for (let i = 0; i < 40; i++) { c.fillStyle = '#c9dbe6'; c.beginPath(); c.arc(-20 + r() * 40, -12 + r() * 10, 0.5 + r() * 1.2, 0, 7); c.fill(); }
+  for (let i = 0; i < 25; i++) { c.fillStyle = '#2a2018'; c.fillRect(-20 + r() * 40, -12, 0.4 + r() * 0.5, 30); }
+  for (let i = 0; i < 260; i++) { c.fillStyle = ['#3c5a32', '#4d7a3a', '#2e4a28', '#5e8a44'][i % 4]; c.beginPath(); c.arc(-20 + r() * 40, -12 + r() * 20, 0.6 + r() * 1.8, 0, 7); c.fill(); }
+}
+function drawTwigs(c) {                                     // foreground branch at 9 m, drawn in tan units
+  c.save(); c.scale(9, 9);
+  c.strokeStyle = '#2e2218'; c.lineCap = 'round';
+  c.lineWidth = 0.0026; c.beginPath(); c.moveTo(-0.075, -0.055); c.quadraticCurveTo(-0.03, -0.01, 0.002, 0.06); c.stroke();
+  c.lineWidth = 0.0014; c.beginPath(); c.moveTo(-0.045, -0.025); c.lineTo(-0.07, 0.01); c.moveTo(-0.022, 0.012); c.lineTo(-0.05, 0.045); c.stroke();
+  const r = rng(31);
+  for (let i = 0; i < 26; i++) { const t = r(), x = -0.075 + 0.075 * t + (r() - 0.5) * 0.02, y = -0.055 + 0.11 * t + (r() - 0.5) * 0.02;
+    c.fillStyle = ['#4d7a36', '#5d8c42', '#3e6a2c'][i % 3]; c.beginPath(); c.ellipse(x, y, 0.006, 0.0025, r() * 3, 0, 7); c.fill(); }
+  c.restore();
+}
+function drawPerch(c) {
+  c.strokeStyle = '#5a4330'; c.lineWidth = 0.035; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-0.9, 0.24); c.quadraticCurveTo(0.2, 0.19, 1.1, 0.22); c.stroke();
+  birdM(c, 0.25, 0.2);
+}
+
+// ===== missions =====
+const SCN = [
+  { id: 'night', name: 'Night street portrait', short: 'EV 4 · 3200 K', ev: 4, K: 3200, flick: 0, lens: 'sigma', f: 35, ideal: 0,
+    goal: 'A sharp face with the street lights melted into big soft discs (background blur at least 1.5 % of the frame width), at ISO 6400 or lower.',
+    goals: ['focus', 'bg', 'noise', 'exposure', 'shake'], bgTarget: 1.5,
+    subj: { s: 2, vx: 0, vz: 0, sway: 0.01 }, eye: [-0.032, -0.1],
+    aim: f => [0, -0.125 + halfH(f) * 0.85],
+    layers: [{ name: 'street', s: 25, draw: drawNight },
+             { name: 'person', s: 2, subj: true, detail: true, draw: c => personM(c, 0, -0.1, 1, { shirt: '#7b4f68', pants: '#2b2d3a', hair: '#231a15' }) }] },
+  { id: 'park', name: 'Running child', short: 'EV 14 · daylight', ev: 14, K: 5600, flick: 0, lens: 'sigma', f: 50, ideal: 0,
+    goal: 'Freeze the child running across the frame (and toward you) and keep the trees behind clearly soft (background blur at least 0.6 % of the frame width).',
+    goals: ['motion', 'bg', 'focus', 'exposure'], bgTarget: 0.6,
+    subj: { s: 4, vx: 3, vz: 2, sway: 0 }, eye: [-0.032 * 0.65, -0.05],
+    aim: f => [0, -0.2 / 4 + halfH(f) * 0.85],
+    layers: [{ name: 'trees', s: 30, draw: drawPark },
+             { name: 'child', s: 4, subj: true, detail: true, draw: c => personM(c, 0, -0.05, 0.65, { shirt: '#d94f3d', pants: '#2f4a6d', hair: '#3b2a1e', run: 1 }) }] },
+  { id: 'cafe', name: 'Candle-lit café', short: 'EV 1 · ≈1900 K', ev: 1, K: 1900, flick: 0, lens: 'sigma', f: 24, ideal: 0,
+    goal: 'A bright, natural portrait by candlelight: sharp eyes, no shake, ISO 6400 or lower, and a colour that is warm but not orange.',
+    goals: ['focus', 'exposure', 'shake', 'motion', 'wb', 'noise'], wbRange: [10, 130],
+    subj: { s: 1.2, vx: 0, vz: 0, sway: 0.01 }, eye: [-0.032, 0],
+    aim: f => [0, -0.2 / 1.2 + halfH(f) * 0.85],
+    layers: [{ name: 'back wall', s: 4, draw: drawCafeBg },
+             { name: 'person', s: 1.2, subj: true, detail: true, draw: c => personM(c, 0, 0, 1, { shirt: '#3f5a4c', pants: '#222', hair: '#4a2f20' }) },
+             { name: 'candle', s: 0.9, detail: true, draw: drawCafeFg }] },
+  { id: 'beach', name: 'Sunny beach landscape', short: 'EV 15 · front to back', ev: 15, K: 5800, flick: 0, lens: 'sigma', f: 35, ideal: 0,
+    goal: 'Rocks 2.5 m away and the horizon both sharp (blur under 20 µm), with less than 1 % of the frame clipped to white.',
+    goals: ['dof', 'clip', 'exposure'], clipMax: 0.01,
+    subj: { s: 2.5, vx: 0, vz: 0, sway: 0 }, eye: [0.1, 0.75],
+    aim: () => [0, 0.12],
+    layers: [{ name: 'sea and sky', s: 2000, draw: drawBeachBg, far: true },
+             { name: 'sand', s: 25, draw: drawSand },
+             { name: 'rocks', s: 2.5, subj: true, detail: true, draw: drawRocks }] },
+  { id: 'sports', name: 'Indoor sports, LED light', short: 'EV 7 · 100 Hz flicker', ev: 7, K: 4300, flick: 100, lens: 'sigma', f: 50, ideal: 0,
+    goal: 'Freeze a player sprinting at 6 m/s, 10 m away, with no flicker banding. The hall is lit by LEDs on 50 Hz mains (eastern Japan), so the light pulses 100 times a second.',
+    goals: ['motion', 'band', 'exposure', 'noise'],
+    subj: { s: 10, vx: 6, vz: 0, sway: 0 }, eye: [-0.035, -0.244],
+    aim: f => [0, -0.5 / 10 + halfH(f) * 0.85],
+    layers: [{ name: 'stands', s: 25, draw: drawHall },
+             { name: 'player', s: 10, subj: true, detail: true, draw: c => personM(c, 0, -0.244, 1.09, { shirt: '#2a5bd7', shirt2: '#c8a07a', pants: '#2a5bd7', hair: '#1a1410', run: 1 }) }] },
+  { id: 'bird', name: 'Distant bird', short: 'EV 13 · 55–210mm', ev: 13, K: 5600, flick: 0, lens: 'kit55210', f: 210, ideal: 0,
+    goal: 'A sharp bird 15 m away behind twigs, hand-held at 210 mm: focus on the bird (not the twigs) and no shake blur.',
+    goals: ['focus', 'shake', 'exposure'],
+    subj: { s: 15, vx: 0, vz: 0, sway: 0.005 }, eye: [0.31, 0.1],
+    aim: () => [0.25 / 15, 0.12 / 15],
+    layers: [{ name: 'forest', s: 60, draw: drawForest },
+             { name: 'bird', s: 15, subj: true, detail: true, draw: drawPerch },
+             { name: 'twigs', s: 9, detail: true, draw: drawTwigs }] },
+];
+
+// ===== camera model =====
+function snapN(N, Nopen) { const list = [Nopen, ...FSTOPS_THIRD.filter(n => n > Nopen + 0.05)]; return list.reduce((a, b) => Math.abs(Math.log(b / N)) < Math.abs(Math.log(a / N)) ? b : a); }
+function expose(cfg, scn) {
+  const L = LENSES[cfg.lens], f = cfg.f, Nopen = L.Nmax(f), tFast = cfg.stype === 'elec' ? GEAR.body.elecMax : GEAR.body.mechMax;
+  const autoIso = cfg.iso === 'auto', comp = cfg.mode === 'M' && !autoIso ? 0 : cfg.comp, target = scn.ev - comp, tMin = 1 / (1.5 * f);
+  const isoFor = (N, t) => 100 * N * N / (t * Math.pow(2, target));
+  let N = Math.max(cfg.N, Nopen), t = cfg.t, iso = autoIso ? 100 : cfg.iso;
+  if (cfg.mode === 'P') N = snapN(clamp(4 * Math.pow(Math.SQRT2, target - 10), Nopen, 11), Nopen);
+  if (cfg.mode === 'P' || cfg.mode === 'A') {
+    t = N * N / Math.pow(2, target);
+    if (autoIso) { if (t > tMin) { iso = 100 * t / tMin; t = tMin; if (iso > ISOMAX) { t *= iso / ISOMAX; iso = ISOMAX; } } }
+    else t *= 100 / iso;
+    t = clamp(t, tFast, GEAR.body.slowest);
+  } else if (cfg.mode === 'S') {
+    N = Math.sqrt(t * Math.pow(2, target) * iso / 100);
+    if (autoIso && N < Nopen) iso = clamp(isoFor(Nopen, t), 100, ISOMAX);
+    N = clamp(N, Nopen, 22);
+  } else if (autoIso) iso = clamp(isoFor(N, t), 100, ISOMAX);
+  const actual = scn.ev - (Math.log2(N * N / t) - Math.log2(iso / 100));   // + = brighter than a standard exposure
+  return { N, t, iso, actual, Nopen, tMin, tFast, autoIso };
+}
+function focusOf(cfg, scn, ex) {
+  const subj = scn.layers.find(l => l.subj), effEV = scn.ev - stopsBetween(2, ex.Nopen);   // AF measures wide open
+  if (cfg.fm === 'MF') return { s: cfg.mfd, pick: 'manual focus', manual: true };
+  if (effEV < -3) return { s: 5, pick: 'nothing (too dark)', dark: true };
+  const target = cfg.fa === 'subject' ? subj : cfg.fa === 'bg' ? scn.layers[0] : scn.layers.filter(l => l.detail).sort((a, b) => a.s - b.s)[0];
+  let s = target.far ? 1e5 : target.s, lag = false;
+  if (cfg.fm === 'AF-S' && target.subj && scn.subj.vz) { s += scn.subj.vz * AFS_LAG; lag = true; }   // locked where the subject was
+  return { s, pick: target.name, target, lag };
+}
+function wbKelvin(cfg, scn) { return cfg.wb === 'auto' ? scn.K + (5500 - scn.K) * 0.15 : cfg.wb === 'ctemp' ? cfg.kelvin : +cfg.wb; }  // AWB leaves some of the cast (approx)
+const mired = K => 1e6 / K;
+function castGains(dMired) {                                   // + = warm. Illustrative strength: 150 mired per stop of R/B shift
+  const r = Math.pow(2, dMired / 150), b = Math.pow(2, -dMired / 150), lum = 0.2126 * r + 0.7152 + 0.0722 * b;
+  return [r / lum, 1 / lum, b / lum];
+}
+function flickerRows(cfg, scn, t, seed) {
+  const rows = new Float32Array(PH).fill(1);
+  if (!scn.flick) return { rows, amp: 0, mean: 1 };
+  const w = 2 * Math.PI * scn.flick, m = FLICK_DEPTH, Tr = READOUT[cfg.stype];
+  const afl = cfg.afl && cfg.stype === 'mech';
+  const phase = afl ? Math.PI / w - Tr / 2 - t / 2 : rng(seed * 97 + 13)() / scn.flick;   // anti-flicker: centre the exposure on the light peak
+  const base = 1 - m / 2;
+  let lo = 9, hi = 0, sum = 0;
+  for (let y = 0; y < PH; y++) {
+    const t0 = phase + Tr * y / PH;
+    const avg = 1 - m / 2 - (m / 2) * (Math.sin(w * (t0 + t)) - Math.sin(w * t0)) / (w * t);   // mean of 1 − m(1+cos)/2 over the row's window
+    rows[y] = avg / base; lo = Math.min(lo, rows[y]); hi = Math.max(hi, rows[y]); sum += rows[y];
+  }
+  const mean = sum / PH;
+  return { rows, amp: (hi - lo) / mean, mean };
+}
+let shotCount = 0;
+function compute(cfg, scn) {
+  const ex = expose(cfg, scn), f = cfg.f, N = ex.N, t = ex.t, fo = focusOf(cfg, scn, ex), subj = scn.layers.find(l => l.subj);
+  const blurs = scn.layers.map(l => blurDia(f, N, Math.max(fo.s, f * 1.01 / 1000) * 1000, (l.far ? 1e5 : l.s) * 1000));
+  const mag = magnification(f, subj.s * 1000);
+  const vImg = mag * (Math.abs(scn.subj.vx) + scn.subj.sway) * 1000;       // mm/s on the sensor
+  const motion = vImg * t, shake = f * OMEGA * t / (cfg.ibis ? Math.pow(2, IBIS_STOPS) : 1);
+  const skew = mag * scn.subj.vx * 1000 * READOUT[cfg.stype];
+  const fl = flickerRows(cfg, scn, t, ++shotCount);
+  const Kwb = wbKelvin(cfg, scn), dM = mired(scn.K) - mired(Kwb);
+  const E1 = FULLWELL * 100 / ex.iso;                                       // electrons for output value 1.0
+  const nMid = 0.18 * E1 * Math.pow(2, ex.actual);
+  return { cfg, scn, ex, fo, f, N, t, blurs, subjIdx: scn.layers.indexOf(subj), motion, shake, skew, vImg, fl, Kwb, dM,
+    cast: castGains(dM), gain: Math.pow(2, ex.actual), E1, snr: nMid / Math.sqrt(nMid + READN * READN), seed: shotCount,
+    actualEff: ex.actual + Math.log2(fl.mean) };
+}
+
+// ===== pixel pipeline =====
+const offC = document.createElement('canvas'), offX = offC.getContext('2d', { willReadFrequently: true });
+const OUTLUT = new Uint8ClampedArray(4096).map((_, i) => toSRGB(i / 4095));
+const GTAB = (() => { const r = rng(4242), a = new Float32Array(65536); for (let i = 0; i < a.length; i++) a[i] = Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r()); return a; })();
+function layerBuf(view, l, f) {
+  offC.width = view.w; offC.height = view.h;
+  const K = view.ppm * f, k = K / l.s;
+  offX.setTransform(k, 0, 0, k, view.w / 2 - K * view.cx, view.h / 2 - K * view.cy);
+  l.draw(offX);
+  const d = offX.getImageData(0, 0, view.w, view.h).data, n = view.w * view.h, a = new Float32Array(n * 4);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const al = d[j + 3] / 255; if (!al) continue;
+    const boost = d[j] >= 250 && d[j + 1] >= 245 && d[j + 2] >= 235 ? 6 : 1;   // near-white pixels are light sources: brighter than paper white
+    a[j] = LIN[d[j]] * al * boost; a[j + 1] = LIN[d[j + 1]] * al * boost; a[j + 2] = LIN[d[j + 2]] * al * boost; a[j + 3] = al;
+  }
+  return a;
+}
+function boxH(a, W, H, r, tmp) {
+  r = Math.round(r); if (r < 1) return; const win = 2 * r + 1;
+  for (let y = 0; y < H; y++) { const row = y * W * 4;
+    for (let ch = 0; ch < 4; ch++) {
+      let acc = 0; for (let k = -r; k <= r; k++) acc += a[row + clamp(k, 0, W - 1) * 4 + ch];
+      for (let x = 0; x < W; x++) { tmp[x] = acc / win; acc += a[row + Math.min(W - 1, x + r + 1) * 4 + ch] - a[row + Math.max(0, x - r) * 4 + ch]; }
+      for (let x = 0; x < W; x++) a[row + x * 4 + ch] = tmp[x];
+    } }
+}
+function boxV(a, W, H, r, tmp) {
+  r = Math.round(r); if (r < 1) return; const win = 2 * r + 1;
+  for (let x = 0; x < W; x++) for (let ch = 0; ch < 4; ch++) {
+    const col = x * 4 + ch; let acc = 0;
+    for (let k = -r; k <= r; k++) acc += a[clamp(k, 0, H - 1) * W * 4 + col];
+    for (let y = 0; y < H; y++) { tmp[y] = acc / win; acc += a[Math.min(H - 1, y + r + 1) * W * 4 + col] - a[Math.max(0, y - r) * W * 4 + col]; }
+    for (let y = 0; y < H; y++) a[y * W * 4 + col] = tmp[y];
+  }
+}
+function skewRows(a, W, H, px) {                       // rolling shutter: later rows see the subject further along
+  const row = new Float32Array(W * 4);
+  for (let y = 0; y < H; y++) {
+    const dx = Math.round(px * (y / H - 0.5)); if (!dx) continue;
+    const o = y * W * 4; row.set(a.subarray(o, o + W * 4)); a.fill(0, o, o + W * 4);
+    for (let x = 0; x < W; x++) { const sx = x - dx; if (sx >= 0 && sx < W) for (let c = 0; c < 4; c++) a[o + x * 4 + c] = row[sx * 4 + c]; }
+  }
+}
+function renderView(R, view) {
+  const { w, h, ppm } = view, n = w * h, acc = new Float32Array(n * 4), tmp = new Float32Array(Math.max(w, h));
+  R.scn.layers.forEach((l, li) => {                    // layers are listed far → near
+    const a = layerBuf(view, l, R.f), r = 0.306 * R.blurs[li] * ppm;   // two box passes ≈ a disk of that diameter
+    if (r >= 0.5) for (let k = 0; k < 2; k++) { boxH(a, w, h, r, tmp); boxV(a, w, h, r, tmp); }
+    if (li === R.subjIdx) {
+      const m = R.motion * ppm; if (m >= 1) boxH(a, w, h, m / 2, tmp);
+      const sk = R.skew * ppm; if (Math.abs(sk) >= 1) skewRows(a, w, h, sk);
+    }
+    for (let i = 0; i < n * 4; i += 4) { const k = 1 - a[i + 3]; acc[i] = a[i] + acc[i] * k; acc[i + 1] = a[i + 1] + acc[i + 1] * k; acc[i + 2] = a[i + 2] + acc[i + 2] * k; acc[i + 3] = a[i + 3] + acc[i + 3] * k; }
+  });
+  const sh = R.shake * ppm * 0.7; if (sh >= 1) { boxH(acc, w, h, sh / 2, tmp); boxV(acc, w, h, sh / 2, tmp); }
+  const img = new ImageData(w, h), o = img.data, cast = R.cast, E1 = R.E1, nz = view.noise, read2 = READN * READN;
+  let s = (R.seed * 2654435761) >>> 0 || 1, clip = 0;
+  for (let y = 0; y < h; y++) {
+    const rm = R.fl.rows[clamp(Math.floor(view.rowFrac(y) * PH), 0, PH - 1)] * R.gain;
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4; let any = false;
+      for (let ch = 0; ch < 3; ch++) {
+        let v = acc[i + ch] * cast[ch] * rm; if (v >= 1) any = true;
+        s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+        v += GTAB[s & 0xffff] * Math.sqrt((v > 0 ? v * E1 : 0) + read2) / E1 * nz;
+        o[i + ch] = OUTLUT[v <= 0 ? 0 : v >= 1 ? 4095 : (v * 4095) | 0];
+      }
+      o[i + 3] = 255; if (any) clip++;
+    }
+  }
+  return { img, clip: clip / n };
+}
+function renderShot(R) {
+  const [cx, cy] = R.scn.aim(R.f), sS = R.scn.subj.s, [ex, ey] = R.scn.eye;
+  const t0 = performance.now();
+  const main = renderView(R, { w: PW, h: PH, ppm: PPM_VIEW, cx, cy, noise: PPM_VIEW / PPM_FULL, rowFrac: y => y / PH });
+  const eyeFrac = 0.5 + (ey / sS - cy) * PPM_VIEW * R.f / PH;
+  const crop = renderView(R, { w: CZ, h: CZ, ppm: PPM_FULL, cx: ex / sS, cy: ey / sS, noise: 1, rowFrac: () => eyeFrac });
+  $('shot').getContext('2d').putImageData(main.img, 0, 0);
+  $('crop').getContext('2d').putImageData(crop.img, 0, 0);
+  return { clip: main.clip, ms: performance.now() - t0 };
+}
+
+// ===== diagnosis =====
+const lvl = (x, ok, warn) => x <= ok ? 'ok' : x <= warn ? 'warn' : 'bad';
+function diagnose(R, clip) {
+  const { scn, ex, fo, cfg, f, N, t } = R, out = [], subj = scn.layers[R.subjIdx];
+  const add = (id, st, title, detail, ch, fix) => out.push({ id, st, title: title[0].toUpperCase() + title.slice(1), detail: detail[0].toUpperCase() + detail.slice(1), ch, fix, mission: scn.goals.includes(id) });
+  if (fo.dark) add('focus', 'bad', 'Autofocus could not lock', `Too dark for phase detection at f/${ex.Nopen.toFixed(1)} (below about EV −3 at f/2). Focus stayed at ${fmtM(fo.s)}.`, 14, 'Switch to MF and focus with magnification, or add light.');
+  if (scn.goals.includes('dof')) {
+    const bn = R.blurs[R.subjIdx], bf = R.blurs[0], w = Math.max(bn, bf), H = dof(f, N, COC).H;
+    add('dof', lvl(w, COC * 1.05, 2 * COC), w <= COC * 1.05 ? 'Rocks and horizon both sharp' : 'Not sharp front to back',
+      `Focus at ${fmtM(fo.s)}. Rocks blur ${fmtUm(bn)}, horizon blur ${fmtUm(bf)} (limit 20 µm). Hyperfocal distance now: ${fmtM(H / 1000)}.`, 6,
+      `Use a wide focal length and f/8–f/11, then focus (MF) near the hyperfocal distance: ${fmtM(dof(Math.min(f, 18), 8).H / 1000)} at 18 mm f/8.`);
+  } else if (!fo.dark) {
+    const b = R.blurs[R.subjIdx], st = lvl(b, COC * 1.05, 2 * COC), wrong = !fo.manual && fo.target !== subj;
+    add('focus', st, st === 'ok' ? `${subj.name} in focus` : wrong ? `AF chose the ${fo.pick}` : fo.lag ? `${subj.name} moved after AF-S locked` : `${subj.name} out of focus`,
+      `Focus at ${fmtM(Math.min(fo.s, 999))} (${fo.pick}); ${subj.name} at ${fmtM(subj.s)}: blur ${fmtUm(b)} vs the 20 µm limit.`,
+      wrong || fo.lag ? 14 : 6,
+      wrong ? 'Set Focus area to subject recognition / Spot on the subject, or use MF.' : fo.lag ? 'Use AF-C so focus keeps tracking the approaching subject.' : `Set the MF distance to ${fmtM(subj.s)}, or use AF.`);
+  }
+  if (scn.bgTarget) {
+    const pct = R.blurs[0] / SENSOR.w * 100;
+    add('bg', pct >= scn.bgTarget ? 'ok' : pct >= scn.bgTarget * 0.6 ? 'warn' : 'bad', pct >= scn.bgTarget ? 'Background nicely blurred' : 'Background too sharp',
+      `Background blur disc ${fmtUm(R.blurs[0])} = ${pct.toFixed(2)} % of the frame width (goal ${scn.bgTarget} %).`, 7,
+      'Open the aperture (smaller f-number), zoom in and step back, or move the subject away from the background.');
+  }
+  const tNeed = SH_V.find(v => v <= COC / Math.max(R.vImg, 1e-9)) || GEAR.body.elecMax;   // slowest standard speed that freezes it
+  if (R.vImg > 0) add('motion', lvl(R.motion, COC * 1.05, 2.5 * COC), R.motion <= COC * 1.05 ? 'Subject motion frozen' : 'Subject motion blur',
+    `${subj.name} smears ${fmtUm(R.motion)} during ${fmtT(t)} (image moves ${R.vImg.toFixed(1)} mm/s on the sensor).`, 11,
+    `Use ${fmtT(tNeed)} or faster (S or M mode). Stabilisation does not help here.`);
+  add('shake', lvl(R.shake, COC * 1.05, 2.5 * COC), R.shake <= COC * 1.05 ? 'No visible camera shake' : 'Camera shake blur',
+    `Hand shake smears ${fmtUm(R.shake)} at ${fmtT(t)}, ${f} mm, stabilisation ${cfg.ibis ? 'on' : 'off'}.`, 11,
+    cfg.ibis ? `Use ${fmtT(ex.tMin)} or faster.` : 'Turn on stabilisation (IBIS), or use a faster shutter.');
+  const d = R.actualEff - scn.ideal;
+  add('exposure', lvl(Math.abs(d), 0.5, 1), Math.abs(d) <= 0.5 ? 'Exposure on target' : d > 0 ? 'Too bright' : 'Too dark',
+    `The image is ${fmtEV(d)} from a standard exposure (f/${N.toFixed(1)}, ${fmtT(t)}, ISO ${Math.round(ex.iso)}).`, 13,
+    d > 0 ? 'Use negative exposure compensation, a faster shutter, a smaller aperture or a lower ISO.' : 'Use a slower shutter (with stabilisation), a wider aperture, or a higher / Auto ISO.');
+  const cmax = scn.clipMax || 0.03;
+  if (clip > cmax * 0.5 || scn.goals.includes('clip')) add('clip', lvl(clip, cmax, 3 * cmax), clip <= cmax ? 'Highlights held' : 'Highlights clipped',
+    `${(clip * 100).toFixed(1)} % of pixels are pure white in at least one channel (limit ${(cmax * 100).toFixed(0)} %).`, 12,
+    'Reduce exposure (negative compensation) until the sky keeps its colour.');
+  add('noise', ex.iso <= 6400 ? 'ok' : ex.iso <= 12800 ? 'warn' : 'bad', ex.iso <= 6400 ? 'Noise acceptable' : 'Noisy',
+    `ISO ${Math.round(ex.iso)}: a mid-grey pixel has a signal-to-noise ratio of about ${Math.round(R.snr)}:1 at 100 % view.`, 9,
+    'Collect more light: wider aperture, or a slower shutter if neither subject nor camera moves too much.');
+  const [lo, hi] = scn.wbRange || [-40, 40];
+  add('wb', R.dM >= lo && R.dM <= hi ? 'ok' : (R.dM >= lo - 50 && R.dM <= hi + 50) ? 'warn' : 'bad',
+    R.dM >= lo && R.dM <= hi ? 'Colour looks right' : R.dM > hi ? 'Colour too warm / orange' : 'Colour too cool / blue',
+    `Light ≈ ${scn.K} K, white balance ≈ ${Math.round(R.Kwb)} K: ${Math.abs(R.dM) < 0.5 ? 'no shift' : `a shift of ${Math.abs(R.dM).toFixed(0)} mired toward ${R.dM > 0 ? 'warm' : 'cool'}`}.`, 10,
+    R.dM > hi ? 'Set white balance closer to the light (lower K): Auto or C.Temp. near the light colour.' : 'Set white balance closer to the light (higher K).');
+  if (scn.flick) add('band', lvl(R.fl.amp, 0.12, 0.3), R.fl.amp <= 0.12 ? 'No flicker banding' : 'Flicker banding',
+    `Brightness varies ${(R.fl.amp * 100).toFixed(0)} % between rows (${cfg.stype === 'elec' ? 'electronic' : 'mechanical'} shutter, ${fmtT(t)}, ${scn.flick} Hz light).`, 11,
+    cfg.stype === 'elec' ? 'Use the mechanical shutter with Anti-flicker Shoot. on.' : 'Turn on Anti-flicker Shoot., or use 1/100 s (whole flicker cycles) if motion allows.');
+  const skPx = Math.abs(R.skew) / SENSOR.px;
+  if (cfg.stype === 'elec' && skPx > 8) add('skew', skPx > 40 ? 'bad' : 'warn', 'Rolling-shutter lean', `The subject's top and bottom are shifted ${Math.round(skPx)} px relative to each other while the sensor is read row by row.`, 11, 'Use the mechanical shutter for fast subjects.');
+  if (N >= 16) add('diff', 'warn', 'Diffraction softening', `At f/${N.toFixed(0)} the Airy disk is ${fmtUm(airy(N))}, about ${(airy(N) / SENSOR.px).toFixed(0)} pixels wide.`, 7, 'Stay at f/8–f/11 unless you need the extra depth.');
+  return out;
+}
+function scoreOf(list) {
+  let s = 0, w = 0; list.forEach(d => { const k = d.mission ? 2 : 1; w += k; s += k * (d.st === 'ok' ? 1 : d.st === 'warn' ? 0.5 : 0); });
+  return Math.round(100 * s / w);
+}
+
+// ===== UI =====
+let cur = 0, cfg = null, lastR = null;
+function defaults(scn) {
+  const L = LENSES[scn.lens];
+  return { lens: scn.lens, f: scn.f, mode: 'P', N: L.Nmax(scn.f), t: 1 / 125, iso: 'auto', comp: 0, fm: 'AF-S', fa: 'wide', mfd: scn.subj.s, ibis: true, stype: 'mech', afl: false, wb: 'auto', kelvin: 5500 };
+}
+const apList = () => { const Nopen = LENSES[cfg.lens].Nmax(cfg.f); return [Nopen, ...FSTOPS_THIRD.filter(n => n > Nopen + 0.05)]; };
+function loadBest() { try { return JSON.parse(localStorage.getItem('camcourse.sim.best') || '{}'); } catch { return {}; } }
+function saveBest(id, s) { try { const b = loadBest(); if (!(b[id] >= s)) { b[id] = s; localStorage.setItem('camcourse.sim.best', JSON.stringify(b)); } } catch {} }
+function buildMissions() {
+  const best = loadBest();
+  $('missions').innerHTML = SCN.map((s, i) => `<button data-i="${i}" aria-pressed="${i === cur}">${s.name}<small>${s.short}${best[s.id] != null ? ` · best ${best[s.id]}` : ''}</small></button>`).join('');
+  $$('#missions button').forEach(b => b.addEventListener('click', () => selectScenario(+b.dataset.i, true)));
+}
+function toUI() {
+  const L = LENSES[cfg.lens];
+  $('lens').value = cfg.lens; $('fl').min = L.fMin; $('fl').max = L.fMax; $('fl').value = cfg.f;
+  const ap = apList(); $('ap').max = ap.length - 1; $('ap').value = ap.reduce((bi, n, i) => Math.abs(n - cfg.N) < Math.abs(ap[bi] - cfg.N) ? i : bi, 0);
+  $('sh').value = SH_V.reduce((bi, v, i) => Math.abs(Math.log(v / cfg.t)) < Math.abs(Math.log(SH_V[bi] / cfg.t)) ? i : bi, 0);
+  $('mode').value = cfg.mode; $('iso').value = String(cfg.iso); $('ec').value = Math.round(cfg.comp * 3);
+  $('fm').value = cfg.fm; $('fa').value = cfg.fa; $('mfd').value = distMap.pos(clamp(cfg.mfd, 0.15, 30));
+  $('ibis').checked = cfg.ibis; $('stype').value = cfg.stype; $('afl').checked = cfg.afl; $('wb').value = cfg.wb; $('kel').value = cfg.kelvin;
+}
+function fromUI() {
+  const lens = $('lens').value;
+  if (lens !== cfg.lens) { cfg.lens = lens; const L = LENSES[lens]; cfg.f = clamp(cfg.f, L.fMin, L.fMax); toUI(); }
+  cfg.f = +$('fl').value; const ap = apList(); $('ap').max = ap.length - 1;
+  cfg.N = ap[clamp(+$('ap').value, 0, ap.length - 1)]; cfg.t = SH_V[+$('sh').value];
+  cfg.mode = $('mode').value; cfg.iso = $('iso').value === 'auto' ? 'auto' : +$('iso').value; cfg.comp = +$('ec').value / 3;
+  cfg.fm = $('fm').value; cfg.fa = $('fa').value; cfg.mfd = distMap.val(+$('mfd').value);
+  cfg.ibis = $('ibis').checked; cfg.stype = $('stype').value; if (cfg.stype === 'elec') $('afl').checked = false; cfg.afl = $('afl').checked;
+  cfg.wb = $('wb').value; cfg.kelvin = +$('kel').value;
+}
+function syncUI() {
+  const m = cfg.mode, ex = expose(cfg, SCN[cur]);
+  $('ap').disabled = m === 'P' || m === 'S'; $('sh').disabled = m === 'P' || m === 'A';
+  $('ec').disabled = m === 'M' && cfg.iso !== 'auto'; $('mfd').disabled = cfg.fm !== 'MF'; $('fa').disabled = cfg.fm === 'MF';
+  $('afl').disabled = cfg.stype === 'elec'; $('kel').disabled = cfg.wb !== 'ctemp';
+  out('flo', `${cfg.f} mm (≈${Math.round(cfg.f * 1.5)} mm FF equiv.)`); out('apo', $('ap').disabled ? `f/${ex.N.toFixed(1)} (camera)` : `f/${cfg.N.toFixed(1)}`); out('sho', $('sh').disabled ? `${fmtT(ex.t)} (camera)` : SH_L[+$('sh').value].replace('"', ' s'));
+  out('eco', `${cfg.comp >= 0 ? '+' : '−'}${Math.abs(cfg.comp).toFixed(1)} EV`); out('mfdo', fmtM(cfg.mfd)); out('kelo', `${cfg.kelvin} K`);
+  setV('mN', `f/${ex.N.toFixed(1)}`); setV('mT', fmtT(ex.t), ex.t > ex.tMin * 1.05 ? 'warn' : '');
+  setV('mI', `${ex.autoIso ? 'AUTO ' : ''}${Math.round(ex.iso)}`, ex.iso <= 6400 ? '' : ex.iso <= 12800 ? 'warn' : 'bad');
+  setV('mE', fmtEV(ex.actual), Math.abs(ex.actual) <= 0.5 ? 'ok' : Math.abs(ex.actual) <= 1 ? 'warn' : 'bad');
+}
+function onControl() { fromUI(); syncUI(); $('stale').textContent = lastR ? 'Settings changed: take the shot again to see the result.' : ''; }
+function selectScenario(i, reset) {
+  cur = i; if (reset || !cfg) cfg = defaults(SCN[i]);
+  $$('#missions button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i));
+  const s = SCN[i]; $('missionCard').innerHTML = `<b>Mission: ${s.name}.</b> ${s.goal} <span class="m">(light: EV ${s.ev}, ≈${s.K} K${s.flick ? `, ${s.flick} Hz flicker` : ''})</span>`;
+  toUI(); syncUI(); shoot(false);
+}
+function shoot(animate) {
+  fromUI(); const R = compute(cfg, SCN[cur]), { clip, ms } = renderShot(R), list = diagnose(R, clip), score = scoreOf(list);
+  lastR = { R, clip, list, score }; saveBest(SCN[cur].id, score); buildMissions();
+  if (animate && !reduceMotion && $('shot').animate) { $('shot').animate([{ opacity: 0.1 }, { opacity: 1 }], 260); $('crop').animate([{ opacity: 0.1 }, { opacity: 1 }], 260); }
+  $('stale').textContent = '';
+  const missionBad = list.filter(d => d.mission && d.st !== 'ok');
+  setV('score', `${score} / 100`, score >= 90 ? 'ok' : score >= 60 ? 'warn' : 'bad');
+  setV('verdict', missionBad.length ? `${missionBad.length} goal${missionBad.length > 1 ? 's' : ''} missed` : 'Mission complete', missionBad.length ? 'warn' : 'ok');
+  setV('rtime', `${ms.toFixed(0)} ms`);
+  $('shotCap').textContent = `Whole frame · ${cfg.f} mm · f/${R.N.toFixed(1)} · ${fmtT(R.t)} · ISO ${Math.round(R.ex.iso)} · focus: ${R.fo.pick}`;
+  const order = { bad: 0, warn: 1, ok: 2 };
+  const sorted = [...list].sort((a, b) => order[a.st] - order[b.st] || (b.mission - a.mission));
+  $('diag').innerHTML = sorted.map(d => `<li class="${d.st}"><b>${d.st === 'ok' ? '✓' : d.st === 'warn' ? '!' : '✗'} ${d.title}</b>${d.mission ? '<span class="tag">mission</span>' : ''} · ${chLink(d.ch)}<span class="d">${d.detail}</span></li>`).join('');
+  const fixes = sorted.filter(d => d.st !== 'ok').slice(0, 3);
+  $('fix').innerHTML = fixes.length ? `<b>Suggested fix:</b> ${fixes.map(d => `${d.fix} (${chLink(d.ch)})`).join(' ')}` : '<b>Nothing to fix.</b> Try another mission, or try to reach the same result a different way.';
+  drawBudget();
+}
+function drawBudget() {
+  const { ctx, W, H } = prep('cb'), mut = tok('--muted');
+  if (!lastR) return;
+  const R = lastR.R, x0 = 220, x1 = 850, lo = Math.log10(0.5), hi = Math.log10(5000);
+  const X = um => x0 + (x1 - x0) * (Math.log10(clamp(um, 0.5, 5000)) - lo) / (hi - lo);
+  const bars = [['Subject defocus', R.blurs[R.subjIdx] * 1000, tok('--rose')], ['Subject motion', R.motion * 1000, tok('--warn')], ['Camera shake', R.shake * 1000, tok('--accent')],
+    ['Diffraction (Airy)', airy(R.N) * 1000, tok('--ray')], ['Rolling-shutter lean', Math.abs(R.skew) * 1000, mut], ['Background blur', R.blurs[0] * 1000, tok('--ok')]];
+  [1, 10, 100, 1000].forEach(u => { line(ctx, [[X(u), 20], [X(u), 250]], tok('--line'), 1); text(ctx, `${u} µm`, X(u), 270, mut, 'center'); });
+  line(ctx, [[X(20), 14], [X(20), 252]], tok('--bad'), 2, [5, 4]); text(ctx, '20 µm: sharp limit', X(20) + 6, 16, tok('--bad'));
+  bars.forEach(([name, um, col], i) => {
+    const y = 36 + i * 36;
+    text(ctx, name, x0 - 12, y + 15, tok('--ink'), 'right', '13px ui-sans-serif, system-ui, sans-serif');
+    ctx.fillStyle = col; ctx.fillRect(x0, y, Math.max(2, X(um) - x0), 22);
+    const lab = um < 0.5 ? '< 0.5 µm' : `${um < 10 ? um.toFixed(1) : Math.round(um)} µm`, lx = X(um) + 6;
+    text(ctx, lab, lx > x1 - 70 ? X(um) - 6 : lx, y + 15, lx > x1 - 70 ? '#ffffff' : mut, lx > x1 - 70 ? 'right' : 'left', '12px ui-monospace, Menlo, monospace');
+  });
+  text(ctx, 'blur on the sensor (log scale) →', x1, 292, mut, 'right');
+  const worst = bars.slice(0, 5).reduce((a, b) => b[1] > a[1] ? b : a);
+  setV('bWorst', `${worst[0]}: ${worst[1] < 10 ? worst[1].toFixed(1) : Math.round(worst[1])} µm`, worst[1] <= 21 ? 'ok' : worst[1] <= 50 ? 'warn' : 'bad');
+  setV('bSnr', `${Math.round(R.snr)} : 1`, R.ex.iso <= 6400 ? 'ok' : 'warn');
+  setV('bExp', fmtEV(R.actualEff), Math.abs(R.actualEff) <= 0.5 ? 'ok' : 'warn');
+}
+
+// ===== self-checks (worked examples and model calibration) =====
+check('A+AutoISO matches optics.autoExposure t', expose({ lens: 'sigma', f: 35, mode: 'A', N: 4, iso: 'auto', comp: 0, stype: 'mech' }, { ev: 8 }).t, autoExposure(8, 4, 0, 35).t, 1e-9);
+check('A+AutoISO matches optics.autoExposure iso', expose({ lens: 'sigma', f: 35, mode: 'A', N: 4, iso: 'auto', comp: 0, stype: 'mech' }, { ev: 8 }).iso, autoExposure(8, 4, 0, 35).iso, 1e-6);
+check('shake at 1/(1.5f) = CoC', 50 * OMEGA * (1 / 75), COC, 1e-12);
+check('child image speed mm/s', magnification(50, 4000) * 3000, 37.97, 0.02);
+check('child smear 1/2000 (mm)', magnification(50, 4000) * 3000 / 2000, 0.0190, 0.0002);
+check('night bg % at 50 f/2.8', blurDia(50, 2.8, 2000, 25000) / SENSOR.w * 100, 1.81, 0.01);
+check('night bg % at 35 f/2.8', blurDia(35, 2.8, 2000, 25000) / SENSOR.w * 100, 0.88, 0.01);
+check('sunny f/2.8 ISO100 t', 1 / (2.8 * 2.8 / Math.pow(2, 14)), 2090, 1);
+check('exposure identity', expose({ lens: 'sigma', f: 50, mode: 'M', N: 2.8, t: 1 / 2000, iso: 100, comp: 0, stype: 'mech' }, { ev: 14 }).actual, 14 - Math.log2(2.8 * 2.8 * 2000), 1e-9);
+
+// ===== wiring =====
+$('iso').innerHTML = '<option value="auto">ISO AUTO</option>' + ISOS.map(v => `<option value="${v}">${v}</option>`).join('');
+['lens', 'fl', 'mode', 'ap', 'sh', 'iso', 'ec', 'fm', 'fa', 'mfd', 'ibis', 'stype', 'afl', 'wb', 'kel'].forEach(id => bind(id, onControl));
+$('shoot').addEventListener('click', () => shoot(true));
+$('reset').addEventListener('click', () => selectScenario(cur, true));
+buildMissions(); selectScenario(clamp(+((location.hash.match(/m=(\d)/) || [])[1] || 1), 0, SCN.length - 1), true);   // #m=N opens mission N
+onRedraw(drawBudget);
+initChapter();
+
+</script>
+</body>
+</html>

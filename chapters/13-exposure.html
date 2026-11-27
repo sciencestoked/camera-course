@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>13 · Exposure · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="13">
+<header class="ch">
+  <div class="eyebrow">Chapter 13 · The camera</div>
+  <h1>Exposure</h1>
+  <p class="lede">How much light should a photo collect, and who decides: you or the camera? This chapter ties aperture, shutter speed and ISO into one number, shows what the light meter is really aiming for, and explains each shooting mode.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>What exposure is, and the EV scale for measuring scene light</li>
+      <li>How aperture, shutter and ISO trade stops with each other</li>
+      <li>What the light meter assumes, and when it gets fooled</li>
+      <li>P, A, S and M modes, Auto ISO, and when to use each</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="07-aperture.html">Chapter 7</a>: f-numbers and stops</li>
+      <li><a href="11-shutter.html">Chapter 11</a>: shutter speed and blur</li>
+      <li><a href="12-signal.html">Chapter 12</a>: histograms and clipping</li>
+      <li>Takes ~45 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ===================== 1. EV ===================== -->
+  <section class="block">
+    <h2>1 · Exposure, and a ruler for light</h2>
+    <div class="story">
+      <p><dfn>Exposure</dfn> is how much light each small patch of the sensor receives during the shot. It is the light arriving per unit area (the <dfn>illuminance</dfn> on the sensor) multiplied by the time the shutter stays open. Two things set it: the aperture (how bright the image on the sensor is) and the shutter speed (how long it lasts).</p>
+      <p>Photographers count light in <dfn>stops</dfn>: one stop is double or half. To describe how bright a scene is, they use the <dfn>exposure value</dfn> (<dfn>EV</dfn>). Every setting pair of f-number <em>N</em> and time <em>t</em> has an EV. Pairs with the same EV let in the same amount of light. Higher EV means less light gets in, so it suits a brighter scene. A scene "is EV 15" when settings with EV 15 expose it correctly at ISO 100.</p>
+      <p>A classic check is the <dfn>sunny 16 rule</dfn>: in full sun, at f/16, use a shutter speed of about 1 / ISO. At ISO 100 that is f/16 and 1/125 s, which is EV 15.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="350" style="aspect-ratio:880/350"></canvas>
+      <div class="readout">
+        <div class="metric"><div class="k">Scene</div><div class="v" id="r1a"></div></div>
+        <div class="metric"><div class="k">Light vs full sun</div><div class="v" id="r1b"></div></div>
+        <div class="metric"><div class="k">At f/2.8, ISO 100</div><div class="v" id="r1c"></div></div>
+        <div class="metric"><div class="k">At f/8, ISO 100</div><div class="v" id="r1d"></div></div>
+      </div>
+      <p class="caption">Top: the EV scale with typical scenes (values from the ANSI exposure guide tables, as listed on Wikipedia's "Exposure value" page; ranges shown at their middle). Click a scene, or drag along the scale. Bottom: settings that all give the correct exposure at ISO 100 for that EV. Red: faster than the mechanical shutter's 1/4000 s. Amber: slower than about 1/50 s, hard to hand-hold at 35 mm.</p>
+    </div>
+    <div class="math">$$H = E\cdot t,\qquad E \approx \frac{\pi}{4}\,\frac{L}{N^2},\qquad \text{EV} = \log_2\frac{N^2}{t}$$</div>
+    <div class="story">
+      <p>Here <em>H</em> is the exposure, <em>E</em> the illuminance on the sensor (lux), <em>L</em> the scene's <dfn>luminance</dfn> (how bright a surface looks, in candela per square metre) and <em>N</em> the f-number. The π/4 factor is for an ideal lens; real lenses lose a little light.</p>
+      <p><strong>Worked example.</strong> Sunny 16: N = 16, t = 1/125 s. EV = log₂(16² × 125) = log₂(32,000) ≈ 14.97, so EV 15. A street at night is about EV 8. At f/2.8 that needs t = 2.8² / 2⁸ = 7.84 / 256 ≈ 1/33 s. That is 7 stops, or 128 times, less light than full sun.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> click "Full sun" and read along the bottom row: f/2.8 needs about 1/4000 s, right at the mechanical shutter's limit, while f/16 needs 1/125 s. Same light, different trade. Click "Floodlit buildings": now even f/2.8 needs a slow speed.</div>
+    <div class="camera"><strong>Try on your camera:</strong> on a sunny day, set M mode, ISO 100, f/16, 1/125 s, and photograph a sunlit scene. Check the histogram. That is the sunny 16 rule working with no meter at all.</div>
+  </section>
+
+  <!-- ===================== 2. Triangle ===================== -->
+  <section class="block">
+    <h2>2 · Three ladders that trade stops</h2>
+    <div class="story">
+      <p>Each control moves the picture's brightness in stops, and each has a side effect:</p>
+      <ul>
+        <li><strong>Aperture.</strong> Each full f-stop (f/2.8 → f/4 → f/5.6…) halves the light. Side effect: depth of field. Smaller openings (larger f-numbers) keep more of the scene sharp.</li>
+        <li><strong>Shutter speed.</strong> Each halving of time halves the light. Side effect: motion. Faster speeds freeze movement.</li>
+        <li><strong>ISO</strong>. Each doubling (100 → 200 → 400…) makes the camera brighten the signal twice as much. Side effect: noise. ISO adds no light, so a high-ISO photo is built from fewer photons and looks grainier.</li>
+      </ul>
+      <p>People draw this as the <dfn>exposure triangle</dfn>. Strictly, only aperture and shutter set the exposure. ISO sets how bright the camera makes the result. The useful idea is the trade: give up one stop on one ladder, take one stop on another, and the photo stays equally bright.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="400" style="aspect-ratio:880/400"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2e">Scene</label>
+          <select id="s2e"><option value="15">Full sun (EV 15)</option><option value="12" selected>Open shade (EV 12)</option><option value="8">Bright street at night (EV 8)</option><option value="6">Home interior (EV 6)</option></select></div>
+        <div class="ctl"><label for="s2k">When you move one, keep the brightness by moving</label>
+          <select id="s2k"><option value="s" selected>Shutter</option><option value="a">Aperture</option><option value="i">ISO</option><option value="-">Nothing</option></select></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Brightness</div><div class="v" id="r2a"></div></div>
+        <div class="metric"><div class="k">Depth of field (3 m, 35 mm)</div><div class="v" id="r2b"></div></div>
+        <div class="metric"><div class="k">Walker smear (3 m, 35 mm)</div><div class="v" id="r2c"></div></div>
+        <div class="metric"><div class="k">Mid-grey SNR</div><div class="v" id="r2d"></div></div>
+      </div>
+      <p class="caption">Drag any marker up or down. Up means more light or gain. The chosen partner slides to keep the brightness. The meter at the bottom shows how far the result is from correct. The noise figure assumes a white pixel collects 25,000 electrons at ISO 100 (illustrative); the walker moves at 1.4 m/s.</p>
+    </div>
+    <div class="math">$$\Delta = \text{EV}_\text{scene} - \left[\log_2\frac{N^2}{t} - \log_2\frac{\text{ISO}}{100}\right]\qquad(\Delta = 0:\ \text{correct};\ \Delta&gt;0:\ \text{brighter})$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> Open shade is EV 12. f/5.6 at 1/125 s and ISO 100 gives log₂(31.4 × 125) ≈ 11.9: correct. To blur the background, open up 2 stops to f/2.8. Keep brightness by shortening the time 2 stops: 1/500 s. Or, to freeze a runner at 1/1000 s and still use f/5.6, you need 3 more stops from somewhere: ISO 800.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> with "Shutter" as the partner, drag the aperture from f/2.8 to f/22. Watch the shutter slide down the ladder, the depth of field grow and the walker smear grow. Switch the partner to ISO and repeat: now the noise figure falls apart instead.</div>
+  </section>
+
+  <!-- ===================== 3. Metering ===================== -->
+  <section class="block">
+    <h2>3 · What the light meter assumes</h2>
+    <div class="story">
+      <p>The camera's <dfn>light meter</dfn> measures how bright the scene in front of it is and picks settings. It has one big blind spot: it cannot know what colour things are. A white wall in dim light and a grey wall in bright light can look the same to it. So it assumes the scene, on average, is a <dfn>middle tone</dfn>, and makes it come out middle grey in the photo.</p>
+      <p>That works for ordinary scenes. It fails for scenes that are mostly bright or mostly dark: snow comes out grey, a black cat comes out grey, a backlit person comes out as a dark shape against a correctly exposed window.</p>
+      <p>You often read that meters aim for "18% grey". The standard for meter calibration (ISO 2720) uses a constant <em>K</em>, and the common value K ≈ 12.5 corresponds to a surface reflecting roughly 12–13% of the light, not 18%. In practice the difference is about half a stop.</p>
+      <p>The α6700 offers five <dfn>metering modes</dfn>: <strong>Multi</strong> (splits the frame into many zones and judges the whole), <strong>Center</strong> (averages the frame with extra weight in the middle), <strong>Spot</strong> (measures only a small circle), <strong>Entire Screen Avg.</strong> (a plain average of everything) and <strong>Highlight</strong> (protects the brightest areas from clipping). <dfn>Exposure compensation</dfn> shifts whatever the meter chose, by default in steps of 1/3 stop.</p>
+    </div>
+    <div class="sim">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.6rem">
+        <canvas id="c3" width="640" height="400" style="aspect-ratio:640/400;touch-action:none;cursor:crosshair"></canvas>
+      </div>
+      <div class="row" role="group" aria-label="Metering mode" id="m3">
+        <button data-m="multi" aria-pressed="true">Multi</button><button data-m="center" aria-pressed="false">Center</button><button data-m="spot" aria-pressed="false">Spot</button><button data-m="avg" aria-pressed="false">Entire Screen Avg.</button><button data-m="hi" aria-pressed="false">Highlight</button>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label for="s3c">Exposure compensation <output id="s3co"></output></label><input type="range" id="s3c" min="-9" max="9" step="1" value="0"></div>
+        <div class="ctl"><label for="s3z">Show clipped areas</label><select id="s3z"><option value="1" selected>Zebra on clipped</option><option value="0">Off</option></select></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Meter reads</div><div class="v" id="r3a"></div></div>
+        <div class="metric"><div class="k">Camera sets (ISO 100)</div><div class="v" id="r3b"></div></div>
+        <div class="metric"><div class="k">Face comes out at</div><div class="v" id="r3c"></div></div>
+        <div class="metric"><div class="k">Clipped</div><div class="v" id="r3d"></div></div>
+      </div>
+      <p class="caption">A person standing in front of a sunlit window, with the luminance of each area set to realistic values (wall about 60 cd/m², sky about 4,000). The meter makes whatever it measures come out as a middle tone. Pick a mode, or drag the circle to move the spot. The Multi and Highlight models here are illustrative stand-ins: Sony does not publish its algorithms, and the real Multi mode can also weight detected faces.</p>
+    </div>
+    <div class="math">$$\frac{N^2}{t} = \frac{L\,S}{K},\qquad K \approx 12.5\qquad\Rightarrow\qquad \text{EV}_{100} = \log_2\frac{L\cdot 100}{12.5}$$</div>
+    <div class="story">
+      <p>Here <em>L</em> is the metered luminance in cd/m² and <em>S</em> the ISO.</p>
+      <p><strong>Worked example.</strong> Spot-meter the sky through the window: L ≈ 4,000 cd/m². At ISO 100, N²/t = 4,000 × 100 / 12.5 = 32,000, so EV ≈ 15: f/16 at 1/125 s, the sunny 16 setting. Spot-meter the room wall instead: L ≈ 60 cd/m² gives N²/t = 480, EV ≈ 8.9. The two readings differ by about 6 stops. A face lit like the wall will be a silhouette if the camera exposes for the sky.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> start in Entire Screen Avg.: the bright window drags the average up and the face goes dark. Try Highlight: the sky is safe, the face darker still. Choose Spot and drag the circle onto the face: the face looks right and the window blows out. Then go back to Multi and add exposure compensation until the face looks right.</div>
+    <div class="camera"><strong>Try on your camera:</strong> photograph a white sheet of paper filling the frame, then a black jumper, both in Multi mode with no compensation. Both come out a similar grey. Retake the paper at +1.7 EV and the jumper at −1.7 EV.</div>
+  </section>
+
+  <!-- ===================== 4. Modes + simulator ===================== -->
+  <section class="block">
+    <h2>4 · P, A, S, M and Auto ISO: who picks what</h2>
+    <div class="story">
+      <p>The <dfn>shooting mode</dfn> decides which settings you choose and which the camera solves for, using the meter:</p>
+      <ul>
+        <li><strong>P (Program Auto)</strong>: the camera picks aperture and shutter speed. You can still set ISO and exposure compensation.</li>
+        <li><strong>A (Aperture Priority)</strong>: you pick the aperture (for depth of field); the camera picks the shutter speed.</li>
+        <li><strong>S (Shutter Priority)</strong>: you pick the shutter speed (for motion); the camera picks the aperture.</li>
+        <li><strong>M (Manual)</strong>: you pick both. With a fixed ISO, the meter only advises.</li>
+      </ul>
+      <p><dfn>Auto ISO</dfn> lets the camera choose ISO too. In P and A modes the α6700 has a setting called <strong>ISO AUTO Min. SS</strong> (minimum shutter speed). On "Standard" the camera picks the slowest shutter speed it will allow from the lens's focal length, and you can shift it Faster or Slower in 1-stop steps. It keeps ISO at its base value until the shutter would get slower than that limit, and only then raises ISO. In M mode with Auto ISO, you set aperture and shutter speed, the camera picks ISO, and exposure compensation still works.</p>
+      <p>The simulator below runs this logic on the street scene, and shows the noise you would get from the actual number of photons (see <a href="09-sensor.html">chapter 9</a>).</p>
+    </div>
+    <div class="sim">
+      <canvas id="c4" width="480" height="320" style="aspect-ratio:3/2"></canvas>
+      <div class="row" role="group" aria-label="Shooting mode" id="m4">
+        <button data-m="P" aria-pressed="false">P</button><button data-m="A" aria-pressed="true">A</button><button data-m="S" aria-pressed="false">S</button><button data-m="M" aria-pressed="false">M</button>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label for="e_ev">Scene light</label>
+          <select id="e_ev">
+            <option value="16">Snow or sand in sun (EV 16)</option>
+            <option value="15">Full sun (EV 15)</option>
+            <option value="13">Cloudy bright (EV 13)</option>
+            <option value="12">Open shade / heavy overcast (EV 12)</option>
+            <option value="10">Just after sunset (EV 10)</option>
+            <option value="8" selected>Bright street at night (EV 8)</option>
+            <option value="6">Home interior (EV 6)</option>
+            <option value="4">Floodlit building (EV 4)</option>
+          </select></div>
+        <div class="ctl"><label for="e_n">Aperture <output id="e_no"></output></label><input type="range" id="e_n" min="0" max="18" step="1" value="0"></div>
+        <div class="ctl"><label for="e_t">Shutter speed <output id="e_to"></output></label><input type="range" id="e_t" min="0" max="18" step="1" value="11"></div>
+        <div class="ctl"><label for="e_iso">ISO (P/A/S use Auto)</label>
+          <select id="e_iso"><option value="0" selected>Auto</option><option value="100">100</option><option value="400">400</option><option value="1600">1600</option><option value="6400">6400</option><option value="25600">25600</option></select></div>
+        <div class="ctl"><label for="e_c">Exposure comp <output id="e_co"></output></label><input type="range" id="e_c" min="-9" max="9" step="1" value="0"></div>
+        <div class="ctl"><label for="e_f">Focal length <output id="e_fo"></output></label><input type="range" id="e_f" min="18" max="50" value="35"></div>
+        <div class="ctl"><label for="e_is">Stabilisation (IBIS)</label><select id="e_is"><option value="1" selected>On (3 stops, conservative)</option><option value="0">Off</option></select></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Aperture</div><div class="v" id="e_rn"></div></div>
+        <div class="metric"><div class="k">Shutter</div><div class="v" id="e_rt"></div></div>
+        <div class="metric"><div class="k">ISO</div><div class="v" id="e_riso"></div></div>
+        <div class="metric"><div class="k">Hand-shake</div><div class="v" id="e_shake"></div></div>
+        <div class="metric"><div class="k">Noise (mid-grey SNR)</div><div class="v" id="e_noise"></div></div>
+        <div class="metric"><div class="k">Exposure</div><div class="v" id="e_exp"></div></div>
+      </div>
+      <div class="eq" id="e_eq"></div>
+      <p class="caption">Greyed sliders are set by the camera in the chosen mode; their labels show the camera's choice. The noise is real photon statistics, assuming a white pixel collects about 25,000 electrons at ISO 100 with 3 electrons of read noise (illustrative values, not α6700 measurements). Min. SS "Standard" is modelled as 1 / (1.5 × focal length), an approximation; Sony does not publish the exact rule. The P-mode program line is illustrative. IBIS uses a conservative 3 stops instead of the 5-stop rating. P and A use the mechanical shutter (fastest 1/4000 s); 1/8000 s needs the electronic shutter.</p>
+    </div>
+    <div class="math">$$\underbrace{\text{EV}_\text{scene} - \text{comp}}_{\text{target}} = 2\log_2 N - \log_2 t - \log_2\frac{\text{ISO}}{100},\qquad \text{SNR} \approx \sqrt{N_e}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> A mode, f/2.8, 35 mm, a bright street at night (EV 8). The meter wants t = 2.8² / 2⁸ ≈ 1/33 s at ISO 100. Min. SS here is about 1 / (1.5 × 35) ≈ 1/52 s. 1/33 s is slower than that, so the camera holds 1/52 s and raises ISO by the missing 0.67 stop: ISO ≈ 160. At f/5.6 (2 stops less light) it needs ISO ≈ 640, and a mid-grey pixel has 4× fewer photons: the noise doubles.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> in A mode choose "Snow or sand in sun" at f/2.8. The camera needs about 1/8000 s, faster than the mechanical 1/4000 s, so the frame overexposes by a stop: stop down, or use the electronic shutter at 1/8000 s in M mode. Then choose "Home interior" and compare f/2.8 with f/5.6: watch ISO quadruple and the grain grow. Finally try M with ISO Auto and change exposure compensation: the ISO moves, not your aperture or shutter.</div>
+    <div class="camera"><strong>Try on your camera:</strong> set A mode, ISO AUTO, and find ISO AUTO Min. SS in the exposure menu. Indoors, shoot the same scene at 50 mm with Standard and with Faster. Compare the shutter speed and ISO the camera chose.</div>
+  </section>
+
+  <!-- ===================== 5. Which mode ===================== -->
+  <section class="block">
+    <h2>5 · Which mode when</h2>
+    <div class="story">
+      <p>No mode makes better photos by itself. Choose the one that hands you the setting that matters most for this shot, and lets the camera handle the rest. The map below puts common situations on two questions: what matters more, depth or motion? And is the light steady and is there time, or is it changing fast?</p>
+    </div>
+    <div class="sim">
+      <canvas id="c5" data-w="880" data-h="380" style="aspect-ratio:880/380"></canvas>
+      <div class="controls">
+        <div class="ctl"><label>Apply</label><div class="row" style="margin:0"><button class="go" id="b5">Load into the simulator above</button></div></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Situation</div><div class="v" id="r5a"></div></div>
+        <div class="metric"><div class="k">Mode</div><div class="v" id="r5b"></div></div>
+        <div class="metric"><div class="k">Starting settings</div><div class="v" id="r5c"></div></div>
+      </div>
+      <p class="caption" id="r5d"></p>
+    </div>
+    <div class="math">$$\underbrace{t \to \tfrac{t}{2}}_{-1\ \text{stop}}\qquad \underbrace{N \to \sqrt{2}\,N}_{-1\ \text{stop}}\qquad \underbrace{\text{ISO} \to 2\,\text{ISO}}_{+1\ \text{stop}}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> A child's football match in shade (EV 12) at 50 mm. You want 1/1000 s to freeze the kick and f/2.8 for a soft background. That is EV log₂(7.84 × 1000) ≈ 12.9 at ISO 100: about one stop too little light. M mode with Auto ISO sets ISO ≈ 190 and keeps both of your choices.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> drag the dot to "Children playing", press the button, and watch the simulator switch to S mode at 1/1000 s. Then drag to "Night street, hand-held" and load it: A mode at f/2.8 with Auto ISO.</div>
+  </section>
+
+  <!-- ===================== Quiz ===================== -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">What is the EV of f/8 at 1/250 s (ISO 100)?</p>
+      <button data-why="EV 8 would be f/8 at about 1/4 s. Halving the time 6 times adds 6 EV.">EV 8</button>
+      <button data-ok data-why="log₂(8² × 250) = log₂(16,000) ≈ 13.97, so EV 14: one stop less than full sun.">EV 14</button>
+      <button data-why="log₂(64 × 250) is close to 14, not 11. Check by counting: f/16 at 1/125 is EV 15; opening 2 stops to f/8 and shortening 1 stop to 1/250 nets −1.">EV 11</button>
+    </div>
+    <div class="quiz"><p class="q">You photograph a snowy field in Multi mode with no compensation. How does the snow come out?</p>
+      <button data-why="The meter cannot tell that snow is white. It makes the average a middle tone, so white snow becomes grey.">Bright white, exactly as seen</button>
+      <button data-ok data-why="The meter renders the bright scene as a middle tone. Add about +1 to +2 EV of compensation to make snow white again.">Too dark and greyish, so you add positive compensation</button>
+      <button data-why="Overexposure would need the meter to aim brighter than a middle tone. It aims for a middle tone.">Overexposed and clipped</button>
+    </div>
+    <div class="quiz"><p class="q">In A mode with Auto ISO, the shutter is already at the Min. SS limit. You change from f/2.8 to f/5.6. What happens?</p>
+      <button data-why="The shutter cannot get slower than the limit, so the camera has to find the 2 stops elsewhere.">The shutter slows down by 2 stops</button>
+      <button data-ok data-why="f/2.8 to f/5.6 is 2 stops less light. With the shutter at its limit, Auto ISO raises ISO by 2 stops: 4×.">ISO rises 4× (2 stops)</button>
+      <button data-why="Auto ISO keeps the brightness correct while it has ISO range left.">The photo comes out 2 stops darker</button>
+    </div>
+    <div class="quiz"><p class="q">A reflected-light meter calibrated per ISO 2720 with K ≈ 12.5 renders as middle grey a surface reflecting about…</p>
+      <button data-why="18% is the reflectance of a standard grey card and a popular simplification. With K ≈ 12.5 the calibration corresponds to a lower value.">exactly 18%</button>
+      <button data-ok data-why="K ≈ 12.5 corresponds to roughly 12–13% reflectance, about half a stop below 18%.">roughly 12–13%</button>
+      <button data-why="50% would be a light tone. Meters aim lower, for a middle tone.">50%</button>
+    </div>
+    <div class="quiz"><p class="q">You need 1/1000 s to freeze a runner and f/2.8 for a soft background, and the light keeps changing. Which mode fits best?</p>
+      <button data-why="In A mode you set f/2.8, but the camera picks the shutter, which may be slower than 1/1000 s.">A with a fixed ISO</button>
+      <button data-why="P lets the camera pick both aperture and shutter speed, so neither choice is guaranteed.">P</button>
+      <button data-ok data-why="M with Auto ISO fixes both of your choices and lets ISO absorb the changing light. Exposure compensation still works.">M with Auto ISO</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Exposure is light per area × time; aperture and shutter set it. EV = log₂(N²/t) measures it in stops. Full sun is about EV 15; a lit street at night about EV 8.</li>
+      <li>Aperture, shutter and ISO trade stop for stop. Each has its cost: depth of field, motion, noise.</li>
+      <li>The meter makes what it measures a middle tone (K ≈ 12.5, roughly 12–13% reflectance). Bright scenes need + compensation, dark ones −.</li>
+      <li>Metering modes choose what to measure: Multi, Center, Spot, Entire Screen Avg., Highlight.</li>
+      <li>Pick the mode that gives you the setting that matters: A for depth, S for motion, M (+ Auto ISO) for both or for consistency, P for quick snaps.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/scene.js"></script>
+<script>
+// ---------- chapter helpers ----------
+const F12 = '12px system-ui, sans-serif', MONO = '12px ui-monospace, Menlo, monospace', B13 = '600 13px system-ui, sans-serif';
+const fmtEV = e => `EV ${Math.abs(e - Math.round(e)) < 0.05 ? Math.round(e) : e.toFixed(1)}`;
+const WHITE_E = 25000, READ = 3;                          // illustrative electrons for a white pixel at ISO 100, read noise
+const snrMid = iso => { const e = 0.18 * WHITE_E * 100 / iso; return e / Math.sqrt(e + READ * READ); };
+function pressGroup(id, val) { $$(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.m === val)); }
+if (Math.abs(ev100(16, 1 / 125) - 14.97) > 0.01) throw new Error('self-check: sunny 16 EV');
+if (Math.abs(2.8 * 2.8 / 2 ** 8 - 1 / 32.65) > 1e-3) throw new Error('self-check: night street at f/2.8');
+
+// ---------- 1. EV scale ----------
+// EV100 values from the ANSI PH2.7 tables as listed on Wikipedia "Exposure value" (ranges → midpoint).
+const SCENES = [
+  { ev: 4, name: 'Floodlit buildings' }, { ev: 6, name: 'Home interiors' }, { ev: 8, name: 'Bright street at night' },
+  { ev: 10, name: 'Just after sunset' }, { ev: 12, name: 'Open shade / overcast' }, { ev: 13, name: 'Cloudy bright' },
+  { ev: 15, name: 'Full sun' }, { ev: 16, name: 'Snow or sand in sun' },
+];
+const C1 = { ev: 15 };
+const EVX = ev => 50 + 780 * (ev - 2) / 16;
+function draw1() {
+  const { ctx } = prep('c1'), ink = tok('--ink'), mu = tok('--muted'), ev = C1.ev, ay = 150;
+  text(ctx, 'Scene brightness at ISO 100 (EV)', 50, 22, ink, 'left', B13);
+  const g = ctx.createLinearGradient(EVX(2), 0, EVX(18), 0); g.addColorStop(0, '#141826'); g.addColorStop(0.5, '#6e5a5a'); g.addColorStop(1, '#fff1c4');
+  ctx.fillStyle = g; ctx.fillRect(EVX(2), ay - 10, EVX(18) - EVX(2), 20);
+  for (let e = 2; e <= 18; e++) { line(ctx, [[EVX(e), ay + 10], [EVX(e), ay + 16]], mu, 1); text(ctx, `${e}`, EVX(e), ay + 30, mu, 'center', MONO); }
+  SCENES.forEach((s, i) => { const up = i % 2 === 0, y = up ? 52 : 92;
+    line(ctx, [[EVX(s.ev), y + 6], [EVX(s.ev), ay - 12]], tok('--line'), 1);
+    const on = Math.abs(s.ev - ev) < 0.2;
+    text(ctx, s.name, EVX(s.ev), y, on ? tok('--accent') : ink, 'center', on ? '600 12px system-ui, sans-serif' : F12); });
+  dot(ctx, EVX(ev), ay, 9, tok('--accent')); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(EVX(ev), ay, 9, 0, 7); ctx.stroke();
+  // equal-exposure chips
+  text(ctx, `Equal exposures for ${fmtEV(ev)} at ISO 100`, 50, 210, ink, 'left', B13);
+  FSTOPS.forEach((N, i) => { const t = N * N / 2 ** ev, x = 50 + i * 113, y = 226;
+    const cls = t < GEAR.body.mechMax ? tok('--bad') : t > 1 / 50 ? tok('--warn') : tok('--ok');
+    ctx.fillStyle = tok('--panel2'); ctx.fillRect(x, y, 104, 70); ctx.strokeStyle = cls; ctx.lineWidth = 2; ctx.strokeRect(x, y, 104, 70);
+    text(ctx, `f/${N}`, x + 52, y + 26, ink, 'center', '700 15px ui-monospace, Menlo, monospace');
+    text(ctx, fmtT(t), x + 52, y + 52, cls, 'center', '600 13px ui-monospace, Menlo, monospace'); });
+  text(ctx, 'click a scene, or drag along the scale', 830, 210, mu, 'right', F12);
+  const near = SCENES.reduce((a, s) => Math.abs(s.ev - ev) < Math.abs(a.ev - ev) ? s : a);
+  setV('r1a', `${fmtEV(ev)}${Math.abs(near.ev - ev) < 0.2 ? ' · ' + near.name : ''}`);
+  const rel = 2 ** (ev - 15); setV('r1b', rel >= 1 ? `${rel.toFixed(rel < 10 ? 1 : 0)}×` : `1/${Math.round(1 / rel)}`);
+  setV('r1c', fmtT(7.84 / 2 ** ev)); setV('r1d', fmtT(64 / 2 ** ev));
+}
+onRedraw(draw1);
+draggable('c1', (x, y) => {
+  const ev = clamp(2 + 16 * (x - 50) / 780, 2, 18);
+  if (y < 125) { const s = SCENES.reduce((a, s) => Math.abs(s.ev - ev) < Math.abs(a.ev - ev) ? s : a); tween(C1, { ev: s.ev }, 450, draw1); }
+  else { C1.ev = Math.round(ev * 3) / 3; draw1(); }
+});
+
+// ---------- 2. three ladders ----------
+const L2 = {
+  a: { vals: FSTOPS, x: 150, label: 'Aperture', fmt: v => `f/${v}`, effect: 'depth of field' },
+  s: { vals: [1, 1/2, 1/4, 1/8, 1/15, 1/30, 1/60, 1/125, 1/250, 1/500, 1/1000, 1/2000, 1/4000, 1/8000], x: 440, label: 'Shutter', fmt: fmtT, effect: 'motion blur' },
+  i: { vals: [25600, 12800, 6400, 3200, 1600, 800, 400, 200, 100], x: 730, label: 'ISO', fmt: v => `${v}`, effect: 'noise' },
+};
+// positions are indices; index 0 is the top (most light / gain)
+const P2 = { a: 2, s: 7, i: 8 };                            // f/5.6, 1/125, ISO 100
+const LY = (k, idx) => 60 + 250 * idx / (L2[k].vals.length - 1);
+const val2 = k => L2[k].vals[Math.round(P2[k])];
+const delta2 = () => +$('s2e').value - (Math.log2(val2('a') ** 2 / val2('s')) - Math.log2(val2('i') / 100));
+function draw2() {
+  const { ctx } = prep('c2'), ink = tok('--ink'), mu = tok('--muted'), d = delta2();
+  for (const k of ['a', 's', 'i']) {
+    const L = L2[k], n = L.vals.length;
+    text(ctx, L.label, L.x, 26, ink, 'center', '700 14px system-ui, sans-serif');
+    text(ctx, `cost: ${L.effect}`, L.x, 44, mu, 'center', F12);
+    line(ctx, [[L.x, LY(k, 0)], [L.x, LY(k, n - 1)]], tok('--line'), 3);
+    L.vals.forEach((v, i) => { line(ctx, [[L.x - 8, LY(k, i)], [L.x + 8, LY(k, i)]], mu, 1);
+      if ((n < 10 || i % 2 === 0) && i !== Math.round(P2[k])) text(ctx, L.fmt(v), L.x - 16, LY(k, i) + 4, mu, 'right', MONO); });
+    const y = LY(k, P2[k]);
+    ctx.fillStyle = tok('--accent'); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(L.x - 14, y - 9, 28, 18, 5) : ctx.rect(L.x - 14, y - 9, 28, 18); ctx.fill();
+    text(ctx, L.fmt(val2(k)), L.x + 22, y + 4, tok('--accent'), 'left', '700 13px ui-monospace, Menlo, monospace');
+  }
+  text(ctx, '↑ up the ladder = more light or gain', 20, 392, mu, 'left', F12);
+  // exposure meter
+  const my = 350, mx = 440, sc = 60;
+  for (let s = -3; s <= 3; s++) { line(ctx, [[mx + s * sc, my - 8], [mx + s * sc, my + 8]], mu, s === 0 ? 2 : 1); text(ctx, s === 0 ? '0' : `${s > 0 ? '+' : '−'}${Math.abs(s)}`, mx + s * sc, my + 24, mu, 'center', MONO); }
+  line(ctx, [[mx - 3 * sc, my], [mx + 3 * sc, my]], mu, 1);
+  const dc = clamp(d, -3.3, 3.3), col = Math.abs(d) < 0.2 ? tok('--ok') : Math.abs(d) < 1 ? tok('--warn') : tok('--bad');
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(mx + dc * sc, my - 4); ctx.lineTo(mx + dc * sc - 8, my - 18); ctx.lineTo(mx + dc * sc + 8, my - 18); ctx.fill();
+  text(ctx, 'exposure meter (stops)', mx - 3 * sc - 14, my + 4, mu, 'right', F12);
+  const sw = Math.round(clamp(toSRGB(0.18 * 2 ** d), 0, 255));
+  ctx.fillStyle = `rgb(${sw},${sw},${sw})`; ctx.fillRect(mx + 3 * sc + 40, my - 22, 110, 44); ctx.strokeStyle = tok('--line'); ctx.strokeRect(mx + 3 * sc + 40, my - 22, 110, 44);
+  text(ctx, 'grey card', mx + 3 * sc + 95, my + 38, mu, 'center', F12);
+  setV('r2a', Math.abs(d) < 0.2 ? 'Correct' : `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} stops`, Math.abs(d) < 0.2 ? 'ok' : Math.abs(d) < 1 ? 'warn' : 'bad');
+  const D = dof(35, val2('a'), 3000), tot = D.far - D.near;
+  setV('r2b', isFinite(tot) ? `${fmtM(D.near / 1000)} – ${fmtM(D.far / 1000)}` : `${fmtM(D.near / 1000)} – ∞`);
+  const blur = 1.4 * 1000 * val2('s') * 35 / (3000 - 35) / SENSOR.px;
+  setV('r2c', `${blur < 10 ? blur.toFixed(1) : Math.round(blur)} px`, blur < 5 ? 'ok' : blur < 20 ? 'warn' : 'bad');
+  const snr = snrMid(val2('i')); setV('r2d', `${Math.round(snr)} : 1`, snr > 40 ? 'ok' : snr > 15 ? 'warn' : 'bad');
+}
+if (Math.abs(Math.log2(5.6 ** 2 * 125) - 11.94) > 0.01) throw new Error('self-check: f/5.6 1/125 EV');
+function compensate2(moved) {
+  const k = $('s2k').value; if (k === '-' || k === moved) { draw2(); return; }
+  // each index step: aperture/shutter = +1 stop index → less light; ISO index +1 → less gain
+  let best = P2[k], bestErr = 1e9;
+  const save = P2[k];
+  for (let i = 0; i < L2[k].vals.length; i++) { P2[k] = i; const e = Math.abs(delta2()); if (e < bestErr - 1e-6) { bestErr = e; best = i; } }
+  P2[k] = save; tween(P2, { [k]: best }, 380, draw2);
+}
+bind(['s2e'], () => compensate2('scene')); $('s2k').addEventListener('change', draw2); onRedraw(draw2);
+{ let grabbed = null;
+  draggable('c2', (x, y) => {
+    if (!grabbed) grabbed = ['a', 's', 'i'].reduce((a, k) => Math.abs(L2[k].x - x) < Math.abs(L2[a].x - x) ? k : a, 'a');
+    const L = L2[grabbed], idx = clamp(Math.round((y - 60) / 250 * (L.vals.length - 1)), 0, L.vals.length - 1);
+    if (idx !== Math.round(P2[grabbed])) { P2[grabbed] = idx; compensate2(grabbed); }
+  });
+  $('c2').addEventListener('pointerup', () => grabbed = null); }
+
+// ---------- 3. metering ----------
+const M3 = { W: 640, H: 400, mode: 'multi', spot: [430, 150], lum: null, rgb: null, face: [430, 150] };
+(() => {   // build a backlit scene: luminance in cd/m² per pixel, plus an RGB tint
+  const W = M3.W, H = M3.H, lum = new Float32Array(W * H), rgb = new Float32Array(W * H * 3);
+  const win = { x0: 250, x1: 600, y0: 40, y1: 290 };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let L = 60, c = [1.0, 0.88, 0.72];                                       // warm wall
+    if (y > 300) { L = 30 + 10 * Math.sin(x / 23); c = [0.75, 0.55, 0.38]; }  // wooden floor
+    if (x >= win.x0 && x <= win.x1 && y >= win.y0 && y <= win.y1) {
+      const fr = (x - win.x0 < 10) || (win.x1 - x < 10) || (y - win.y0 < 10) || (win.y1 - y < 10) || Math.abs(x - 425) < 5;
+      if (fr) { L = 25; c = [0.9, 0.9, 0.88]; }
+      else if (y > 220) { L = 1500 + 300 * Math.sin(x / 17); c = [0.55, 0.75, 0.45]; }   // sunlit trees outside
+      else { L = 4000 + (220 - y) * 6; c = [0.70, 0.85, 1.0]; }                           // bright sky
+    }
+    if (x > 40 && x < 160 && y > 220 && y < 330) { L = 12; c = [0.5, 0.3, 0.28]; }        // dark armchair
+    const i = y * W + x; lum[i] = L; rgb[i * 3] = L * c[0]; rgb[i * 3 + 1] = L * c[1]; rgb[i * 3 + 2] = L * c[2];
+  }
+  // person, backlit: lit from the room side only, so about as bright as the wall's shadow side
+  const px = 430, put = (x, y, L, c) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; lum[i] = L; rgb[i * 3] = L * c[0]; rgb[i * 3 + 1] = L * c[1]; rgb[i * 3 + 2] = L * c[2]; };
+  for (let y = 170; y < H; y++) for (let x = px - 80; x < px + 80; x++) { const w = 46 + Math.min(34, (y - 190) * 0.5); if (Math.abs(x - px) < w && y > 190) put(x, y, 20, [0.45, 0.5, 0.65]); }
+  for (let y = 100; y < 200; y++) for (let x = px - 45; x < px + 45; x++) { const r = Math.hypot((x - px) / 36, (y - 150) / 46); if (r < 1) put(x, y, 30, [1.0, 0.78, 0.62]); if (r < 1.05 && y < 130 && r > 0.6) put(x, y, 8, [0.4, 0.3, 0.25]); }
+  M3.lum = lum; M3.rgb = rgb; M3.win = win;
+  const sorted = Float32Array.from(lum).sort(); M3.p99 = sorted[Math.floor(sorted.length * 0.99)];
+})();
+function meter3() {
+  const { W, H, lum } = M3; let s = 0, w = 0;
+  if (M3.mode === 'avg') { for (let i = 0; i < lum.length; i++) s += lum[i]; return s / lum.length; }
+  if (M3.mode === 'center') { const sg = 0.22 * W;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const wt = 0.25 + 3 * Math.exp(-((x - W / 2) ** 2 + (y - H / 2) ** 2) / (2 * sg * sg)); s += wt * lum[y * W + x]; w += wt; } return s / w; }
+  if (M3.mode === 'spot') { const [cx, cy] = M3.spot;
+    for (let y = cy - 18; y <= cy + 18; y++) for (let x = cx - 18; x <= cx + 18; x++) if (x >= 0 && y >= 0 && x < W && y < H && (x - cx) ** 2 + (y - cy) ** 2 <= 324) { s += lum[y * W + x]; w++; } return s / w; }
+  if (M3.mode === 'hi') return M3.p99 * 0.18 / 0.9;          // brightest 1% placed just under clipping (illustrative)
+  // multi (illustrative): 16×10 zones, average of log luminance, i.e. a geometric mean that tames very bright zones
+  const zx = 16, zy = 10; let lg = 0;
+  for (let j = 0; j < zy; j++) for (let i = 0; i < zx; i++) { let zs = 0, n = 0;
+    for (let y = j * H / zy; y < (j + 1) * H / zy; y += 4) for (let x = i * W / zx; x < (i + 1) * W / zx; x += 4) { zs += lum[(y | 0) * W + (x | 0)]; n++; } lg += Math.log2(zs / n); }
+  return 2 ** (lg / (zx * zy));
+}
+function draw3() {
+  const comp = +$('s3c').value / 3, zeb = $('s3z').value === '1';
+  out('s3co', `${comp >= 0 ? '+' : '−'}${Math.abs(comp).toFixed(1)} EV`);
+  const M = meter3(), g = 0.18 / M * 2 ** comp, { W, H, rgb } = M3;
+  const c = $('c3').getContext('2d'), im = c.createImageData(W, H), o = im.data; let clip = 0;
+  for (let i = 0, j = 0; i < W * H; i++, j += 4) {
+    const r = rgb[i * 3] * g, gg = rgb[i * 3 + 1] * g, b = rgb[i * 3 + 2] * g, isC = r >= 1 || gg >= 1 || b >= 1;
+    o[j] = toSRGB(r); o[j + 1] = toSRGB(gg); o[j + 2] = toSRGB(b); o[j + 3] = 255;
+    if (isC) { clip++; const x = i % W, y = (i / W) | 0; if (zeb && ((x + y) % 14) < 7) { o[j] = o[j + 1] = o[j + 2] = 30; } }
+  }
+  c.putImageData(im, 0, 0);
+  // overlays drawn at native canvas size
+  c.lineWidth = 3; c.strokeStyle = '#ffffff';
+  if (M3.mode === 'spot') { c.beginPath(); c.arc(M3.spot[0], M3.spot[1], 18, 0, 7); c.stroke(); c.beginPath(); c.arc(M3.spot[0], M3.spot[1], 3, 0, 7); c.fillStyle = '#fff'; c.fill(); }
+  if (M3.mode === 'center') { c.setLineDash([8, 6]); c.beginPath(); c.arc(W / 2, H / 2, 0.22 * W, 0, 7); c.stroke(); c.setLineDash([]); }
+  if (M3.mode === 'multi') { c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 1; for (let i = 1; i < 16; i++) { c.beginPath(); c.moveTo(i * W / 16, 0); c.lineTo(i * W / 16, H); c.stroke(); } for (let j = 1; j < 10; j++) { c.beginPath(); c.moveTo(0, j * H / 10); c.lineTo(W, j * H / 10); c.stroke(); } }
+  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, H - 30, W, 30); c.fillStyle = '#fff'; c.font = '600 16px system-ui, sans-serif'; c.textAlign = 'left';
+  c.fillText({ multi: 'Multi', center: 'Center', spot: 'Spot (drag the circle)', avg: 'Entire Screen Avg.', hi: 'Highlight' }[M3.mode], 12, H - 10);
+  const evm = Math.log2(M * 100 / 12.5) - comp, t125 = 2 ** -evm;     // EV the camera uses at ISO 100
+  const faceL = 30 * g, faceCode = Math.round(toSRGB(0.84 * faceL));
+  setV('r3a', `${M < 100 ? M.toFixed(0) : Math.round(M).toLocaleString('en-US')} cd/m²`);
+  const N = 2.8, t = N * N / 2 ** evm;
+  setV('r3b', `${fmtEV(evm)} → f/2.8, ${fmtT(t)}`);
+  setV('r3c', `${faceCode} / 255`, faceCode > 90 && faceCode < 200 ? 'ok' : faceCode > 50 && faceCode < 230 ? 'warn' : 'bad');
+  const cp = 100 * clip / (W * H); setV('r3d', `${cp.toFixed(0)}% of frame`, cp < 1 ? 'ok' : cp < 8 ? 'warn' : 'bad');
+}
+if (Math.abs(Math.log2(4000 * 100 / 12.5) - 14.97) > 0.01 || Math.abs(Math.log2(60 * 100 / 12.5) - 8.91) > 0.01) throw new Error('self-check: K=12.5 EVs');
+bind(['s3c', 's3z'], draw3); onRedraw(draw3);
+$$('#m3 button').forEach(b => b.addEventListener('click', () => { M3.mode = b.dataset.m; pressGroup('m3', M3.mode); draw3(); }));
+{ const cv = $('c3'); let down = false;
+  const mv = e => { const r = cv.getBoundingClientRect(); M3.spot = [clamp(Math.round((e.clientX - r.left) * M3.W / r.width), 18, M3.W - 18), clamp(Math.round((e.clientY - r.top) * M3.H / r.height), 18, M3.H - 18)];
+    if (M3.mode !== 'spot') { M3.mode = 'spot'; pressGroup('m3', 'spot'); } draw3(); };
+  cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); mv(e); });
+  cv.addEventListener('pointermove', e => { if (down) mv(e); }); cv.addEventListener('pointerup', () => down = false); }
+
+// ---------- 4. P/A/S/M simulator (ported from the earlier single-page draft, extended) ----------
+const SIM = { mode: 'A', w: 480, h: 320, off: document.createElement('canvas'), srcF: null, src: null };
+SIM.off.width = SIM.w; SIM.off.height = SIM.h;
+const TSPEEDS = [30, 15, 8, 4, 2, 1, 1/2, 1/4, 1/8, 1/15, 1/30, 1/60, 1/125, 1/250, 1/500, 1/1000, 1/2000, 1/4000, 1/8000];
+const NZ = (() => { const r = rng(99), n = new Float32Array(SIM.w * SIM.h * 3);
+  for (let i = 0; i < n.length; i++) n[i] = Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(2 * Math.PI * r()); return n; })();
+const snapN = n => FSTOPS_THIRD.reduce((a, b) => Math.abs(Math.log2(b / n)) < Math.abs(Math.log2(a / n)) ? b : a);
+const programN = evt => snapN(clamp(2.8 * 2 ** ((evt - 10) / 3), 2.8, 16));      // illustrative program line
+function solve(mode, ev, comp, f, Nu, tu, isoSel) {
+  const evt = ev - comp, isoMax = GEAR.body.isoMax, autoIso = (N, t) => clamp(100 * N * N / (t * 2 ** evt), 100, isoMax);
+  let N = Nu, t = tu, iso = 100, tMin = 1 / (1.5 * f);
+  if (mode === 'A' || mode === 'P') { if (mode === 'P') N = programN(evt); ({ t, iso, tMin } = autoExposure(ev, N, comp, f)); }
+  else if (mode === 'S') { N = snapN(clamp(Math.sqrt(t * 2 ** evt), 2.8, 22)); iso = autoIso(N, t); }
+  else { iso = isoSel ? isoSel : autoIso(N, t); }
+  const d = ev - (Math.log2(N * N / t) - Math.log2(iso / 100));           // stops brighter than the meter's neutral
+  return { N, t, iso, tMin, d, err: d - comp };
+}
+{ // self-checks against the worked example (A mode, f/2.8, 35 mm, EV 8)
+  const r = solve('A', 8, 0, 35, 2.8, 0, 0);
+  if (Math.abs(r.t - 1 / 52.5) > 1e-6 || Math.abs(r.iso - 160) > 3 || Math.abs(r.err) > 1e-6) throw new Error('self-check: A-mode Auto ISO');
+  const r2 = solve('A', 8, 0, 35, 5.6, 0, 0); if (Math.abs(r2.iso / r.iso - 4) > 0.01) throw new Error('self-check: 2 stops → 4× ISO');
+  const m = solve('M', 12, 0, 50, 2.8, 1 / 1000, 0); if (Math.abs(m.iso - 191.4) > 1) throw new Error('self-check: M + Auto ISO football');
+}
+function draw4() {
+  const mode = SIM.mode, ev = +$('e_ev').value, comp = +$('e_c').value / 3, f = +$('e_f').value, ibis = $('e_is').value === '1';
+  const Nu = FSTOPS_THIRD[+$('e_n').value], tu = TSPEEDS[+$('e_t').value], isoSel = +$('e_iso').value;
+  const userN = mode === 'A' || mode === 'M', userT = mode === 'S' || mode === 'M', userIso = mode === 'M';
+  $('e_n').disabled = !userN; $('e_t').disabled = !userT; $('e_iso').disabled = !userIso;
+  const { N, t, iso, tMin, d, err } = solve(mode, ev, comp, f, Nu, tu, userIso ? isoSel : 0);
+  out('e_no', `f/${N}${userN ? '' : ' (camera)'}`); out('e_to', `${fmtT(t)}${userT ? '' : ' (camera)'}`);
+  out('e_fo', `${f} mm`); out('e_co', `${comp >= 0 ? '+' : '−'}${Math.abs(comp).toFixed(1)} EV`);
+  const tSafe = tMin * (ibis ? 8 : 1), shake = t / tSafe;
+  setV('e_rn', `f/${N}`); setV('e_rt', fmtT(t), mode !== 'S' && mode !== 'M' && t > tMin * 1.01 ? 'warn' : '');
+  setV('e_riso', `ISO ${Math.round(iso)}`, iso <= 800 ? 'ok' : iso <= 6400 ? 'warn' : 'bad');
+  setV('e_shake', shake <= 1 ? 'Safe' : shake <= 3 ? 'Risky' : 'Blurred', shake <= 1 ? 'ok' : shake <= 3 ? 'warn' : 'bad');
+  const full = WHITE_E * 100 / iso, snr = snrMid(iso);
+  setV('e_noise', `${Math.round(snr)} : 1`, snr > 40 ? 'ok' : snr > 15 ? 'warn' : 'bad');
+  setV('e_exp', Math.abs(err) < 0.1 ? 'Correct' : err > 0 ? `+${err.toFixed(1)} EV over` : `${err.toFixed(1)} EV under`, Math.abs(err) < 0.1 ? 'ok' : 'bad');
+  const lhs = 2 * Math.log2(N), rt = -Math.log2(t), is = Math.log2(iso / 100);
+  $('e_eq').textContent = `target  ${ev} − (${comp.toFixed(2)}) = ${(ev - comp).toFixed(2)}\nsettings 2·log₂(${N}) − log₂(${fmtT(t).replace(' s', '')}) − log₂(${Math.round(iso)}/100) = ${lhs.toFixed(2)} + ${rt.toFixed(2)} − ${is.toFixed(2)} = ${(lhs + rt - is).toFixed(2)}${Math.abs(err) >= 0.1 ? `\nmismatch ${err > 0 ? '+' : ''}${err.toFixed(2)} stops (limits reached)` : ''}`;
+  // preview: scene crop for this focal length → linear → gain → photons → shot + read noise → display
+  if (SIM.srcF !== f) { const [sx, sy, sw, sh] = sceneCrop(f), ox = SIM.off.getContext('2d');
+    ox.drawImage(SCENE.c, sx, sy, sw, sh, 0, 0, SIM.w, SIM.h); SIM.src = ox.getImageData(0, 0, SIM.w, SIM.h).data; SIM.srcF = f; }
+  const gain = 2 ** d, r = Math.min(40, Math.round(shake > 1 ? shake * 1.5 : 0)), W = SIM.w, H = SIM.h, lin = new Float32Array(W * H * 3);
+  for (let i = 0, j = 0; i < W * H; i++, j += 4) { lin[i * 3] = LIN[SIM.src[j]] * gain; lin[i * 3 + 1] = LIN[SIM.src[j + 1]] * gain; lin[i * 3 + 2] = LIN[SIM.src[j + 2]] * gain; }
+  if (r > 0) {                                                             // horizontal hand-shake smear (box blur)
+    const row = new Float32Array((W + 1) * 3);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) for (let ch = 0; ch < 3; ch++) row[(x + 1) * 3 + ch] = row[x * 3 + ch] + lin[(y * W + x) * 3 + ch];
+      for (let x = 0; x < W; x++) { const a = Math.max(0, x - r), b = Math.min(W, x + r + 1);
+        for (let ch = 0; ch < 3; ch++) lin[(y * W + x) * 3 + ch] = (row[b * 3 + ch] - row[a * 3 + ch]) / (b - a); }
+    }
+  }
+  const ctx = $('c4').getContext('2d'), im = ctx.createImageData(W, H), o = im.data;
+  for (let i = 0, j = 0; i < W * H; i++, j += 4) { for (let ch = 0; ch < 3; ch++) {
+      const e = Math.max(0, lin[i * 3 + ch]) * full, v = (e + NZ[i * 3 + ch] * Math.sqrt(e + READ * READ)) / full;
+      o[j + ch] = toSRGB(Math.min(1, Math.max(0, v))); } o[j + 3] = 255; }
+  ctx.putImageData(im, 0, 0);
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, H - 26, W, 26); ctx.fillStyle = '#fff'; ctx.font = '600 13px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left';
+  ctx.fillText(`${mode}  f/${N}  ${fmtT(t)}  ISO ${Math.round(iso)}  ${comp >= 0 ? '+' : '−'}${Math.abs(comp).toFixed(1)}`, 10, H - 9);
+}
+bind(['e_ev', 'e_n', 'e_t', 'e_iso', 'e_c', 'e_f', 'e_is'], draw4); onRedraw(draw4);
+function setMode4(m) { SIM.mode = m; pressGroup('m4', m); draw4(); }
+$$('#m4 button').forEach(b => b.addEventListener('click', () => setMode4(b.dataset.m)));
+
+// ---------- 5. which mode ----------
+const PRESETS = [
+  { x: 0.14, y: 0.62, name: 'Portrait, soft background', mode: 'A', N: 2.8, t: 1/125, ev: 12, set: 'A · f/2.8 · Auto ISO', why: 'Depth of field is the point, so take control of the aperture. Let the camera find the shutter speed; Auto ISO with Min. SS keeps it hand-holdable.' },
+  { x: 0.12, y: 0.28, name: 'Landscape, all sharp', mode: 'A', N: 8, t: 1/125, ev: 15, set: 'A · f/8 · ISO 100', why: 'f/8 keeps near and far acceptably sharp on APS-C without much diffraction. On a tripod the shutter speed can be anything; turn IBIS off.' },
+  { x: 0.86, y: 0.72, name: 'Children playing', mode: 'S', N: 2.8, t: 1/1000, ev: 12, set: 'S · 1/1000 s · Auto ISO', why: 'Motion is the risk, so fix the shutter speed. The camera opens the aperture and raises ISO as the light changes.' },
+  { x: 0.86, y: 0.25, name: 'Silky waterfall, tripod', mode: 'S', N: 22, t: 1/2, ev: 12, set: 'S · 1/2 s · ISO 100', why: 'A long exposure on purpose. In bright light even f/22 may not be enough: an ND filter cuts the light further.' },
+  { x: 0.48, y: 0.82, name: 'Night street, hand-held', mode: 'A', N: 2.8, t: 1/60, ev: 8, set: 'A · f/2.8 · Auto ISO', why: 'Every photon counts: open wide, let Min. SS protect against shake, and accept the ISO that results.' },
+  { x: 0.62, y: 0.55, name: 'Fast action + soft background', mode: 'M', N: 2.8, t: 1/1000, ev: 12, set: 'M · f/2.8 · 1/1000 s · Auto ISO', why: 'You need both aperture and shutter fixed. Auto ISO absorbs the changing light, and exposure compensation still works.' },
+  { x: 0.40, y: 0.45, name: 'Quick snapshots', mode: 'P', N: 5.6, t: 1/125, ev: 13, set: 'P · Auto ISO', why: 'No strong preference: the camera balances aperture and shutter. You can still shift it with exposure compensation.' },
+  { x: 0.50, y: 0.12, name: 'Steady light, matching series', mode: 'M', N: 8, t: 1/125, ev: 15, set: 'M · fixed ISO', why: 'For a panorama, a product series or flash, you want identical exposure in every frame. Set everything by hand and check the histogram.' },
+];
+const MODECOL = { A: '--ray', S: '--rose', M: '--accent', P: '--ok' };
+const C5 = { x: 0.14, y: 0.62 };
+const MX = x => 60 + 760 * x, MY = y => 30 + 300 * y;
+const nearest5 = () => PRESETS.reduce((a, p) => Math.hypot(p.x - C5.x, p.y - C5.y) < Math.hypot(a.x - C5.x, a.y - C5.y) ? p : a);
+function draw5() {
+  const { ctx } = prep('c5'), ink = tok('--ink'), mu = tok('--muted'), cur = nearest5();
+  // Voronoi tint, coarse grid
+  for (let gy = 0; gy < 30; gy++) for (let gx = 0; gx < 76; gx++) {
+    const x = (gx + 0.5) / 76, y = (gy + 0.5) / 30, p = PRESETS.reduce((a, q) => Math.hypot(q.x - x, q.y - y) < Math.hypot(a.x - x, a.y - y) ? q : a);
+    ctx.fillStyle = tok(MODECOL[p.mode]) + (p === cur ? '40' : '1c'); ctx.fillRect(MX(gx / 76), MY(gy / 30), 10, 10);   // 76×30 cells of exactly 10 px: no overlapping seams
+  }
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(MX(0), MY(0), 760, 300);
+  text(ctx, '← depth of field matters', MX(0), MY(1) + 20, mu, 'left', F12); text(ctx, 'motion matters →', MX(1), MY(1) + 20, mu, 'right', F12);
+  ctx.save(); ctx.translate(36, MY(0.5)); ctx.rotate(-Math.PI / 2); text(ctx, 'time & steady light  ↔  fast-changing', 0, 0, mu, 'center', F12); ctx.restore();
+  PRESETS.forEach(p => { dot(ctx, MX(p.x), MY(p.y), 5, tok(MODECOL[p.mode]));
+    const right = p.x < 0.7; text(ctx, `${p.name} · ${p.mode}`, MX(p.x) + (right ? 10 : -10), MY(p.y) + 4, p === cur ? ink : mu, right ? 'left' : 'right', p === cur ? '600 12px system-ui, sans-serif' : F12); });
+  dot(ctx, MX(C5.x), MY(C5.y), 11, tok(MODECOL[cur.mode])); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(MX(C5.x), MY(C5.y), 11, 0, 7); ctx.stroke();
+  setV('r5a', cur.name); setV('r5b', cur.mode); setV('r5c', cur.set); $('r5d').textContent = `Why: ${cur.why} Drag the dot to explore; the nearest situation wins.`;
+}
+onRedraw(draw5);
+draggable('c5', (x, y) => { C5.x = clamp((x - 60) / 760, 0, 1); C5.y = clamp((y - 30) / 300, 0, 1); draw5(); });
+$('b5').addEventListener('click', () => {
+  const p = nearest5(), nIdx = FSTOPS_THIRD.indexOf(p.N), tIdx = TSPEEDS.findIndex(t => Math.abs(t - p.t) < 1e-9);
+  setMode4(p.mode); $('e_ev').value = String(p.ev); $('e_iso').value = p.set.includes('ISO 100') || p.set.includes('fixed ISO') ? '100' : '0';
+  animateValue('e_n', glide(+$('e_n').value, nIdx, 10).map(Math.round), 40, draw4);
+  animateValue('e_t', glide(+$('e_t').value, tIdx, 10).map(Math.round), 40, draw4);
+  animateValue('e_c', glide(+$('e_c').value, 0, 8).map(Math.round), 40, draw4);
+  $('c4').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+});
+
+initChapter();
+</script>
+</body>
+</html>

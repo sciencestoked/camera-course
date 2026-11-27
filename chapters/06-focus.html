@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>6 · Focus & depth of field · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="6">
+<header class="ch">
+  <div class="eyebrow">Chapter 6 · The lens</div>
+  <h1>Focus &amp; depth of field</h1>
+  <p class="lede">A lens can be sharp at only one distance at a time. So why does a landscape look sharp from a few metres to the horizon, while a portrait at 50 mm loses the ears? This chapter measures blur in real pixels and explains the zone that looks sharp.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>What focusing physically does, and what a blur circle is</li>
+      <li>Why "sharp enough" is a convention called the circle of confusion</li>
+      <li>How to compute the near and far limits of depth of field</li>
+      <li>How to use the hyperfocal distance for front-to-back sharpness</li>
+      <li>Why close focusing needs so much more lens movement</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="04-thin-lens.html">Chapter 4</a>: the thin-lens equation</li>
+      <li><a href="05-focal-length.html">Chapter 5</a>: focal length and magnification</li>
+      <li>Takes ~40 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ===================== 1. Focus ===================== -->
+  <section class="block">
+    <h2>Focus means putting the sharp image on the sensor</h2>
+    <div class="story">
+      <p>Every point of the subject sends out a cone of light. The lens bends that cone so it narrows back down to a point behind the lens. The distance behind the lens where this happens is the <dfn>image distance</dfn> <em>v</em>. For one lens, each subject distance <em>s</em> has exactly one image distance (the thin-lens equation from Chapter 4). Close subjects focus further back. Far subjects focus closer to the lens.</p>
+      <p>The sensor sits at one fixed place. <dfn>Focusing</dfn> means moving glass inside the lens until the subject's image point lands exactly on the sensor. Anything at a different distance meets in front of or behind the sensor. Where its cone crosses the sensor, its light is spread over a small disk instead of a point. That disk is the <dfn>blur circle</dfn>.</p>
+      <p>The width of the cone is set by the opening in the lens, the <dfn>aperture</dfn>, of diameter <em>D</em>. A wider opening makes a fatter cone, so a given focus error gives a bigger blur circle. The <dfn>f-number</dfn> <em>N</em> = <em>f</em> / <em>D</em> describes this opening (Chapter 7 covers it in depth).</p>
+    </div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Ray diagram of focus plus a 12 by 12 pixel patch showing the blur circle to scale"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1f">Focal length <output id="s1fo"></output></label><input type="range" id="s1f" min="18" max="50" value="50"></div>
+        <div class="ctl"><label for="s1n">Aperture <output id="s1no"></output></label><input type="range" id="s1n" min="0" max="6" step="1" value="0"></div>
+        <div class="ctl"><label for="s1s">Subject distance <output id="s1so"></output></label><input type="range" id="s1s" min="0" max="1000" value="489"></div>
+        <div class="ctl"><label for="s1p">Where the lens is focused <output id="s1po"></output></label><input type="range" id="s1p" min="0" max="1000" value="479"></div>
+      </div>
+      <div class="row"><button class="go" id="b1af">Focus on subject</button></div>
+      <div class="readout">
+        <div class="metric"><div class="k">Blur circle on sensor</div><div class="v" id="r1c"></div></div>
+        <div class="metric"><div class="k">That is</div><div class="v" id="r1px"></div></div>
+        <div class="metric"><div class="k">Verdict</div><div class="v" id="r1v"></div></div>
+        <div class="metric"><div class="k">Image distance v</div><div class="v" id="r1vv"></div></div>
+        <div class="metric"><div class="k">Subject's image lands</div><div class="v" id="r1d"></div></div>
+      </div>
+      <p class="caption">Left: ray diagram. Distances in front of the lens are squeezed onto a log scale; the space behind the lens is to scale. Drag on the left part of the drawing to move the focus plane. Right: a 12 × 12 patch of real α6700 pixels (3.76 µm each) with the subject's blur circle drawn to scale. The dashed green circle is 0.02 mm, the "acceptably sharp" limit explained in the next section.</p>
+    </div>
+    <div class="math">$$\frac1f = \frac1s + \frac1v \;\Rightarrow\; v = \frac{f\,s}{s-f} \qquad\qquad c = D\,\frac{|v_{\text{subject}} - v_{\text{sensor}}|}{v_{\text{subject}}}, \quad D = \frac{f}{N}$$</div>
+    <div class="story">
+      <p>The blur formula is similar triangles. The cone has width <em>D</em> at the lens and shrinks to zero at <span class="m">v_subject</span>. At the sensor it still has a fraction <span class="m">|v_subject − v_sensor| / v_subject</span> of its width left.</p>
+      <p><strong>Worked example.</strong> 50 mm at f/2.8, so <span class="m">D = 17.9 mm</span>. The lens is focused at 1.5 m, putting the sensor at <span class="m">v = 50 × 1500 / 1450 = 51.724 mm</span>. The subject stands at 1.6 m, so its image forms at <span class="m">50 × 1600 / 1550 = 51.613 mm</span>, 0.111 mm in front of the sensor. Blur circle: <span class="m">17.86 × 0.111 / 51.61 = 0.0385 mm = 38.5 µm</span>. That is about 10 pixels wide. A 10 cm focus miss is easy to see at this setting.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> set 50 mm, f/2.8, subject at 1.5 m, and drag the focus about 10 cm behind the subject. The blur circle covers several pixels. Press "Focus on subject" and watch it collapse. Then set 18 mm, f/8 and repeat the same miss. The blur stays inside the green circle.</div>
+    <div class="camera"><strong>Try on your camera:</strong> switch to manual focus (MF) and turn on focus magnifier. Focus on a printed page 1.5 m away at 50 mm f/2.8, then turn the focus ring very slightly. Notice how little rotation it takes for letters to go soft.</div>
+  </section>
+
+  <!-- ===================== 2. Circle of confusion ===================== -->
+  <section class="block">
+    <h2>How sharp is "sharp"? The circle of confusion</h2>
+    <div class="story">
+      <p>Only one distance is ever perfectly in focus. Yet photos have a zone that looks sharp. The reason is human vision. A blur circle smaller than what an eye can tell apart from a point looks like a point.</p>
+      <p>That limit depends on how the photo is viewed. A sensor image is enlarged to make a print or fill a screen. A bigger print enlarges every blur circle. Viewing from further away makes them look smaller. The classic assumption is that a person viewing a print at a normal reading distance of 25 cm can just separate details about 0.2 mm apart (5 lines per millimetre). Sharp-eyed viewers can see finer detail, so this is a typical value, not a hard limit.</p>
+      <p>The <dfn>circle of confusion</dfn> (CoC) is the largest blur circle on the sensor that still looks sharp under those viewing conditions. A common rule sets it to the sensor diagonal divided by 1500. For APS-C that is about 0.019 mm, rounded to <strong>0.02 mm</strong>. For full frame it is about 0.03 mm. These are <em>conventions</em> chosen for average viewing. Pixel-peeping at 100% on a screen is a much stricter test.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Sensor enlarged to a print, viewed by an eye at a distance, and how a blur spot appears"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2p">Print long side <output id="s2po"></output></label><input type="range" id="s2p" min="10" max="120" value="30"></div>
+        <div class="ctl"><label for="s2d">Viewing distance <output id="s2do"></output></label><input type="range" id="s2d" min="25" max="300" value="40"></div>
+        <div class="ctl"><label for="s2b">Blur circle on sensor <output id="s2bo"></output></label><input type="range" id="s2b" min="2" max="60" value="20"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Enlargement</div><div class="v" id="r2e"></div></div>
+        <div class="metric"><div class="k">Blur on the print</div><div class="v" id="r2p"></div></div>
+        <div class="metric"><div class="k">Eye limit at that distance</div><div class="v" id="r2l"></div></div>
+        <div class="metric"><div class="k">CoC for this viewing</div><div class="v" id="r2c"></div></div>
+        <div class="metric"><div class="k">Looks</div><div class="v" id="r2v"></div></div>
+      </div>
+      <p class="caption">Left: the 23.3 mm sensor image is enlarged onto a print, which is viewed from the chosen distance. Right: a simulated close look at a printed letter and dot. The softening is illustrative, scaled by how the blur compares with the eye limit (0.2 mm at 25 cm, growing in proportion to distance).</p>
+    </div>
+    <div class="math">$$\text{CoC} = \frac{0.2\ \text{mm} \times (\text{viewing distance} / 250\ \text{mm})}{\text{enlargement}} \qquad \text{common rule: } \text{CoC} \approx \frac{\text{sensor diagonal}}{1500} = \frac{27.98}{1500} = 0.019\ \text{mm}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> A print with a 30 cm long side made from the 23.3 mm wide sensor is enlarged <span class="m">300 / 23.3 = 12.9</span> times. Viewed at 25 cm, the eye limit is 0.2 mm on the print, so the CoC on the sensor is <span class="m">0.2 / 12.9 = 0.0155 mm</span>. Step back to 50 cm and the limit doubles to 0.031 mm. For comparison, one α6700 pixel is 0.00376 mm, so the 0.02 mm convention spans about 5 pixels. An image can look sharp in print while showing blur at 100% on screen.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> leave the blur at 20 µm. Grow the print to 1 m while viewing at 40 cm: the verdict turns soft. Now step back to 2 m. People view big prints from further away, which is why the convention still works.</div>
+  </section>
+
+  <!-- ===================== 3. Depth of field ===================== -->
+  <section class="block">
+    <h2>Depth of field: the zone that looks sharp</h2>
+    <div class="story">
+      <p>Move an object away from the focus distance and its blur circle grows. The <dfn>depth of field</dfn> (DoF) is the range of distances where the blur circle stays smaller than the circle of confusion. It has a <dfn>near limit</dfn> in front of the focus distance and a <dfn>far limit</dfn> behind it. The far side is usually deeper, because the blur grows more slowly for objects further away.</p>
+      <p>Four things set the depth of field:</p>
+      <ul>
+        <li><strong>Aperture.</strong> A higher f-number makes a narrower cone, so blur grows more slowly. Deeper DoF.</li>
+        <li><strong>Distance.</strong> Focusing further away makes the DoF much deeper, roughly with the square of the distance.</li>
+        <li><strong>Focal length.</strong> At the same distance, a longer lens magnifies more and gives shallower DoF.</li>
+        <li><strong>Sensor size.</strong> For the same framing and f-number, a bigger sensor needs a longer lens and a larger CoC; the net result is shallower DoF.</li>
+      </ul>
+    </div>
+    <div class="sim">
+      <div class="row"><button id="b3pin">Pin this setting for comparison</button><button id="b3clr">Clear pin</button>
+        <span style="flex:1"></span>
+        <button data-sensor="apsc" aria-pressed="true">APS-C (α6700)</button><button data-sensor="ff" aria-pressed="false">Full frame, same framing</button></div>
+      <canvas id="c3" data-w="880" data-h="330" style="aspect-ratio:880/330" aria-label="Blur circle versus distance with the depth of field band"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s3f">Focal length (APS-C) <output id="s3fo"></output></label><input type="range" id="s3f" min="18" max="50" value="50"></div>
+        <div class="ctl"><label for="s3n">Aperture <output id="s3no"></output></label><input type="range" id="s3n" min="0" max="18" step="1" value="0"></div>
+        <div class="ctl"><label for="s3s">Focus distance <output id="s3so"></output></label><input type="range" id="s3s" min="0" max="1000" value="489"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Near limit</div><div class="v" id="r3n"></div></div>
+        <div class="metric"><div class="k">Far limit</div><div class="v" id="r3f"></div></div>
+        <div class="metric"><div class="k">Total depth</div><div class="v" id="r3t"></div></div>
+        <div class="metric"><div class="k">In front / behind</div><div class="v" id="r3s"></div></div>
+        <div class="metric"><div class="k">Settings used</div><div class="v" id="r3u"></div></div>
+      </div>
+      <p class="caption">The curve is the blur circle of an object at each distance, divided by the CoC (0.02 mm for APS-C, 0.03 mm for full frame). Where it stays under the dashed line at 1, the object looks sharp: that is the green depth-of-field band. Drag on the chart to focus. The pinned setting stays as a grey outline.</p>
+    </div>
+    <div class="math">$$H = \frac{f^2}{N\,c} + f \qquad s_{\text{near}} = \frac{s\,(H-f)}{H+s-2f} \qquad s_{\text{far}} = \frac{s\,(H-f)}{H-s}\ \ (\infty \text{ if } s \ge H)$$
+    $$\text{for } s \ll H:\quad \text{DoF} \approx \frac{2\,N\,c\,s^2}{f^2}$$</div>
+    <div class="story">
+      <p><em>H</em> is the hyperfocal distance (next section) and <em>c</em> is the CoC. The short form on the second line shows each factor at a glance: DoF grows with <em>N</em>, with the square of distance, and shrinks with the square of focal length.</p>
+      <p><strong>Worked example.</strong> 50 mm, f/2.8, focused at 2 m, <span class="m">c = 0.02 mm</span>: <span class="m">H = 2500 / 0.056 + 50 = 44 693 mm</span>. Near limit <span class="m">2000 × 44 643 / 46 593 = 1.916 m</span>; far limit <span class="m">2000 × 44 643 / 42 693 = 2.091 m</span>. Total 17.5 cm: 8.4 cm in front, 9.1 cm behind. Change one thing at a time:</p>
+      <ul>
+        <li>f/8 instead of f/2.8: 1.778 – 2.285 m, total 51 cm.</li>
+        <li>Focus at 4 m instead of 2 m: 3.67 – 4.39 m, total 71 cm (4× deeper for 2× the distance).</li>
+        <li>18 mm instead of 50 mm: 1.49 – 3.04 m, total 1.55 m.</li>
+        <li>Full frame at the same framing (77 mm, c = 0.03 mm): 1.947 – 2.056 m, total 11 cm.</li>
+      </ul>
+    </div>
+    <div class="try"><strong>Try this:</strong> at 50 mm f/2.8 focused at 2 m, press "Pin". Then stop down to f/8 and compare the bands. Reset to f/2.8 and switch to "Full frame, same framing": the band gets thinner, even though the photo would look the same.</div>
+    <div class="camera"><strong>Try on your camera:</strong> line up five objects at 1.5, 1.8, 2, 2.2 and 2.5 m. Focus on the middle one at 50 mm f/2.8, then at f/8. Count how many look sharp on the rear screen magnified to 100%, then on a 15 cm print or a phone-size view.</div>
+  </section>
+
+  <!-- ===================== 4. Hyperfocal ===================== -->
+  <section class="block">
+    <h2>Hyperfocal distance: sharp from here to the horizon</h2>
+    <div class="story">
+      <p>Focus on the horizon (infinity) and the depth of field runs from some near limit to infinity. Everything closer than that near limit is soft. That near limit is the <dfn>hyperfocal distance</dfn> <em>H</em>.</p>
+      <p>Here is the useful trick. Focus <em>at</em> <em>H</em> instead of at infinity. The far limit still reaches infinity, and the near limit moves in to <em>H</em>/2. Focusing at infinity wastes the half of the sharp zone that lies "beyond infinity". Landscape and street photographers use this to get the most front-to-back sharpness from a given aperture.</p>
+    </div>
+    <div class="sim">
+      <div class="row"><button class="go" id="b4h">Focus at H</button><button class="go" id="b4i">Focus at infinity</button><button class="go" id="b4n">Focus at 1 m</button></div>
+      <canvas id="c4" data-w="880" data-h="250" style="aspect-ratio:880/250" aria-label="Distance axis with objects, the focus marker and the depth of field band"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s4f">Focal length <output id="s4fo"></output></label><input type="range" id="s4f" min="18" max="50" value="18"></div>
+        <div class="ctl"><label for="s4n">Aperture <output id="s4no"></output></label><input type="range" id="s4n" min="0" max="6" step="1" value="3"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Hyperfocal H</div><div class="v" id="r4h"></div></div>
+        <div class="metric"><div class="k">Focused at</div><div class="v" id="r4s"></div></div>
+        <div class="metric"><div class="k">Sharp from</div><div class="v" id="r4a"></div></div>
+        <div class="metric"><div class="k">Sharp to</div><div class="v" id="r4b"></div></div>
+      </div>
+      <p class="caption">A log distance axis from 30 cm to infinity (the right edge). Drag the focus marker. Objects in the sharp zone are drawn in green, the others in rose. CoC 0.02 mm.</p>
+    </div>
+    <div class="math">$$H = \frac{f^2}{N\,c} + f \qquad \text{focus at } H \;\Rightarrow\; s_{\text{near}} = \frac{H\,(H-f)}{2H-2f} = \frac{H}{2}, \quad s_{\text{far}} = \infty$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> 18 mm at f/8 with c = 0.02 mm: <span class="m">H = 324 / 0.16 + 18 = 2043 mm</span>. Focus at 2.04 m and everything from 1.02 m to infinity is acceptably sharp. Focus at infinity instead and the sharp zone starts at 2.04 m: you lose a metre of foreground. At 50 mm f/8 the hyperfocal distance is 15.7 m, so the same trick only helps for distant scenes.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> press "Focus at infinity" and note which objects turn rose. Then press "Focus at H". The mountain stays green and the sharp zone grows towards the camera. Change to f/2.8 and see how far H moves away.</div>
+    <div class="camera"><strong>Try on your camera:</strong> at 18 mm f/8, use manual focus and the distance scale shown on the screen to focus at about 2 m. Take a photo with something 1.2 m away and the far skyline in the same frame, then compare with focus set to infinity.</div>
+  </section>
+
+  <!-- ===================== 5. Close focus ===================== -->
+  <section class="block">
+    <h2>Close focus and focus travel</h2>
+    <div class="story">
+      <p>Every lens has a <dfn>minimum focus distance</dfn> (MFD): the closest the subject can be and still be focused. It is measured from the sensor plane, not from the front of the lens. Sigma publishes 12.1 cm at 18 mm and 30 cm at 50 mm for the 18–50. In between, this course uses a straight-line estimate, which is an approximation.</p>
+      <p>Focusing from far to near pushes the image backwards: <em>v</em> grows. How far it must move from the infinity position is the <dfn>focus travel</dfn>, <span class="m">v − f</span>. It stays tiny for distant subjects and shoots up near the MFD. This is why focus rings feel "crowded" at the far end and why the focus motor works hardest up close. Real lenses move one small group of elements by different amounts, but the image must shift by the same amount.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c5" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Focus travel versus subject distance with the minimum focus distance"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s5f">Focal length <output id="s5fo"></output></label><input type="range" id="s5f" min="18" max="50" value="50"></div>
+        <div class="ctl"><label for="s5s">Subject distance <output id="s5so"></output></label><input type="range" id="s5s" min="0" max="1000" value="400"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Focus travel from ∞</div><div class="v" id="r5t"></div></div>
+        <div class="metric"><div class="k">Extra travel for 10% closer</div><div class="v" id="r5d"></div></div>
+        <div class="metric"><div class="k">Magnification (thin lens)</div><div class="v" id="r5m"></div></div>
+        <div class="metric"><div class="k">MFD at this focal length</div><div class="v" id="r5f"></div></div>
+      </div>
+      <p class="caption">Focus travel <span class="m">v − f</span> (vertical, mm) against subject distance (horizontal, log scale). Drag the dot along the curve. The hatched area is closer than the minimum focus distance. MFD between 18 mm and 50 mm is a linear estimate between Sigma's published values (approx).</p>
+    </div>
+    <div class="math">$$v - f = \frac{f\,s}{s-f} - f = \frac{f^2}{s-f} \qquad m = \frac{f}{s-f}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> At 50 mm, going from infinity to 10 m moves the image 0.25 mm. From 10 m to 5 m adds another 0.25 mm. From 50 cm to 40 cm, just 10 cm closer, adds 1.59 mm, six times as much. At 30 cm the total travel is 10 mm. The thin-lens model is only a guide for close work: Sigma publishes a maximum magnification of 1:2.8 at 18 mm and 1:5 at 50 mm, which a real multi-element design reaches in ways a single ideal lens does not describe.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> drag the dot from the far right to the MFD line. The curve stays almost flat for most of the range, then climbs steeply. Switch to 18 mm: the travel needed is much smaller, which is one reason wide-angle focusing feels fast.</div>
+    <div class="camera"><strong>Try on your camera:</strong> at 18 mm, focus on a coin. Move closer until autofocus refuses, then compare that distance from the sensor mark on the top plate with the published 12.1 cm.</div>
+  </section>
+
+  <!-- ===================== Quiz ===================== -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Where does the 0.02 mm circle of confusion for APS-C come from?</p>
+      <button data-why="Nothing in the optics changes at 0.02 mm. Blur grows smoothly; the limit is a choice about viewing.">It is a physical limit of the lens</button>
+      <button data-why="One pixel is 0.00376 mm, about five times smaller than 0.02 mm.">It is the size of one sensor pixel</button>
+      <button data-ok data-why="Correct. It assumes an average print viewed at a normal distance, roughly sensor diagonal / 1500. Larger prints or close viewing need a smaller value.">It is a convention based on how prints are typically viewed</button>
+      <button data-why="Diffraction does blur images, but the CoC is a viewing convention, not a diffraction size.">It is the size of the diffraction blur at f/8</button>
+    </div>
+    <div class="quiz"><p class="q">You focus exactly at the hyperfocal distance H. What is acceptably sharp?</p>
+      <button data-why="That is the result of focusing at infinity, which wastes part of the sharp zone.">From H to infinity</button>
+      <button data-ok data-why="Correct. With s = H the near limit is H(H−f)/(2H−2f) = H/2, and the far limit is infinity.">From H/2 to infinity</button>
+      <button data-why="The zone does not stop at 2H. At s = H the far-limit formula divides by zero, which means infinity.">From H/2 to 2H</button>
+      <button data-why="Depth of field is never only a single plane; a CoC larger than zero always gives a range.">Only objects exactly at H</button>
+    </div>
+    <div class="quiz"><p class="q">At 50 mm f/2.8 focused at 2 m, which single change gives the deepest depth of field?</p>
+      <button data-why="Moving closer makes DoF shallower, roughly with the square of distance.">Move to 1 m from the subject</button>
+      <button data-ok data-why="Correct. f/8 gives 1.78–2.29 m, about 51 cm instead of 17.5 cm. It is the only option here that deepens the depth of field.">Stop down to f/8</button>
+      <button data-why="A full-frame camera with the same framing and f-number has shallower DoF: about 11 cm here instead of 17.5 cm.">Switch to a full-frame camera, same framing</button>
+      <button data-why="A larger print enlarges the blur circles, so the acceptable CoC shrinks and DoF gets shallower.">Make a bigger print</button>
+    </div>
+    <div class="quiz"><p class="q">Why does the lens need much more focus travel near its minimum focus distance?</p>
+      <button data-why="The motor speed does not change the optics. The required travel comes from the thin-lens equation.">The focus motor slows down near the end</button>
+      <button data-ok data-why="Correct. Travel = f²/(s−f), which grows sharply as s approaches f. At 50 mm: 0.25 mm for 10 m, 10 mm for 30 cm.">Because v − f = f²/(s − f) grows rapidly as s gets small</button>
+      <button data-why="Aperture changes blur size, not where the image forms.">Because the aperture closes at close distances</button>
+    </div>
+    <div class="quiz"><p class="q">50 mm, f/2.8, focused at 2 m on APS-C. Roughly how deep is the depth of field?</p>
+      <button data-why="2 cm is far too thin for 2 m; that is closer to macro distances.">About 2 cm</button>
+      <button data-ok data-why="Correct: 1.916 m to 2.091 m, about 17.5 cm, slightly more behind than in front.">About 17–18 cm</button>
+      <button data-why="1.5 m is what 18 mm gives at the same distance and aperture, not 50 mm.">About 1.5 m</button>
+      <button data-why="At 2 m the focus is well below the 44.7 m hyperfocal distance, so the far limit is finite.">From 1 m to infinity</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Focusing moves the image point onto the sensor. Everything else lands as a blur circle of size <span class="m">D·|Δv| / v</span>.</li>
+      <li>The circle of confusion (0.02 mm for APS-C) is a viewing convention, not a law. Pixel-level viewing is stricter.</li>
+      <li>Depth of field grows with f-number and roughly with distance squared, and shrinks with focal length squared and with larger sensors at the same framing.</li>
+      <li>Focus at the hyperfocal distance H to get sharpness from H/2 to infinity. At 18 mm f/8 that is about 1 m to infinity.</li>
+      <li>Focus travel <span class="m">f² / (s − f)</span> is tiny far away and large near the minimum focus distance (12.1 cm at 18 mm, 30 cm at 50 mm on the Sigma).</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+// ---------- self-checks for numbers quoted in the text ----------
+(() => {
+  const chk = (a, b, t, m) => { if (Math.abs(a - b) > t) throw new Error('self-check: ' + m + ' ' + a + ' vs ' + b); };
+  chk(blurDia(50, 2.8, 1500, 1600), 0.0385, 0.0002, 'blur 50/2.8 1.5→1.6');
+  let d = dof(50, 2.8, 2000); chk(d.H, 44693, 1, 'H'); chk(d.near, 1916, 1, 'near'); chk(d.far, 2091, 1, 'far');
+  d = dof(50, 8, 2000); chk(d.far - d.near, 507, 2, 'f8 total');
+  d = dof(50, 2.8, 4000); chk(d.far - d.near, 713, 2, '4m total');
+  d = dof(18, 2.8, 2000); chk(d.far - d.near, 1552, 3, '18mm total');
+  d = dof(50 * cropFactor(), 2.8, 2000, 0.03); chk(d.far - d.near, 108, 2, 'FF total');
+  const H = dof(18, 8, 1).H; chk(H, 2043, 0.5, 'H 18/8'); chk(dof(18, 8, H).near, H / 2, 0.01, 'H/2');
+  chk(dof(50, 8, 1).H, 15675, 1, 'H 50/8');
+  chk(imgDist(50, 10000) - 50, 0.251, 0.001, 'ext 10m'); chk((imgDist(50, 400) - imgDist(50, 500)), 1.587, 0.002, 'ext 50→40');
+  chk(300 / 23.3, 12.9, 0.05, 'enlargement'); chk(0.2 / (300 / 23.3), 0.0155, 0.0001, 'coc 30cm print');
+})();
+const pressIn = (attr, el) => $$(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', b === el));
+
+// ---------- 1. Focus ----------
+function st1() {
+  const f = +$('s1f').value, N = FSTOPS[+$('s1n').value], mfd = sigmaMfd(f);
+  let sF = distMap.val(+$('s1p').value) * 1000;
+  if (sF < mfd) { sF = mfd; $('s1p').value = distMap.pos(mfd / 1000); }
+  const sS = Math.max(distMap.val(+$('s1s').value) * 1000, mfd);
+  return { f, N, sF, sS, mfd };
+}
+const xOf1 = mm => 300 - 270 * Math.log(mm / 150) / Math.log(200);   // object side, log-compressed
+draggable('c1', (x, y) => {
+  if (x > 320) return;
+  const mm = 150 * Math.pow(200, (300 - clamp(x, 30, 300)) / 270);
+  $('s1p').value = distMap.pos(mm / 1000); draw1();
+});
+$('b1af').addEventListener('click', () => animateValue('s1p', glide(+$('s1p').value, distMap.pos(st1().sS / 1000), 18), 22, draw1));
+function draw1() {
+  const { f, N, sF, sS, mfd } = st1();
+  out('s1fo', `${f} mm`); out('s1no', `f/${N}`); out('s1so', fmtM(sS / 1000));
+  out('s1po', fmtM(sF / 1000) + (Math.abs(sF - mfd) < 1 ? ' (closest)' : ''));
+  const c = blurDia(f, N, sF, sS), px = c / SENSOR.px, v0 = imgDist(f, sF), v = imgDist(f, sS), D = f / N;
+  setV('r1c', fmtUm(c)); setV('r1px', `${px.toFixed(1)} pixels`);
+  setV('r1v', c <= SENSOR.px * 1.5 ? 'Pixel-sharp' : c <= COC ? 'Sharp in print' : c <= 3 * COC ? 'Soft' : 'Out of focus',
+    c <= COC ? 'ok' : c <= 3 * COC ? 'warn' : 'bad');
+  setV('r1vv', `${v0.toFixed(3)} mm`);
+  const dv = v - v0;
+  setV('r1d', Math.abs(dv) < 0.0005 ? 'on the sensor' : `${Math.abs(dv).toFixed(3)} mm ${dv > 0 ? 'behind' : 'in front'}`);
+  const { ctx } = prep('c1'), mut = tok('--muted'), cy = 150;
+  const Lx = 330, Sx = 600, sc = (Sx - Lx) / v0, A = Math.max(6, 95 * D / (50 / 2.8));
+  const subjX = xOf1(sS), focX = xOf1(sF), dd = dof(f, N, sF);
+  ctx.fillStyle = tok('--ok') + '22';
+  const xn = xOf1(dd.near), xf = isFinite(dd.far) ? xOf1(Math.min(dd.far, 30000)) : 30;
+  ctx.fillRect(Math.max(30, xf), 30, xn - Math.max(30, xf), 240);
+  text(ctx, 'depth of field', Math.max(34, xf + 4), 44, tok('--ok'));
+  line(ctx, [[focX, 30], [focX, 270]], mut, 1, [3, 4]); text(ctx, 'focus plane', focX, 286, mut, 'center');
+  const sharp = c <= COC, col = sharp ? tok('--ray') : tok('--rose'), convX = Lx + v * sc;
+  [-A, A].forEach(a => {
+    const yS = cy + a * (1 - (Sx - Lx) / (v * sc));
+    line(ctx, [[subjX, cy], [Lx, cy + a], [Sx, yS]], col, 1.8);
+    if (convX > Sx) line(ctx, [[Sx, yS], [convX, cy]], col, 1, [3, 3]);
+  });
+  lensShape(ctx, Lx, cy, Math.max(A + 6, 40), 12);
+  ctx.fillStyle = tok('--ink'); ctx.fillRect(Lx - 2, 30, 4, cy - A - 30); ctx.fillRect(Lx - 2, cy + A, 4, 270 - cy - A);
+  text(ctx, `aperture D = ${D.toFixed(1)} mm`, Lx, 22, mut, 'center');
+  ctx.fillStyle = tok('--line'); ctx.fillRect(Sx, 40, 8, 220); text(ctx, 'sensor', Sx + 4, 286, mut, 'center');
+  dot(ctx, subjX, cy, 7, tok('--accent')); text(ctx, 'subject', subjX, cy - 14, tok('--accent'), 'center');
+  // pixel inset to scale
+  const ix = 650, iy = 40, n = 12, cell = 18, ctr = ix + n * cell / 2, cty = iy + n * cell / 2;
+  text(ctx, '12 × 12 real pixels', ix, iy - 10, mut);
+  for (let i = 0; i <= n; i++) { line(ctx, [[ix + i * cell, iy], [ix + i * cell, iy + n * cell]], tok('--line'), 1); line(ctx, [[ix, iy + i * cell], [ix + n * cell, iy + i * cell]], tok('--line'), 1); }
+  ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, n * cell, n * cell); ctx.clip();
+  const rB = Math.max(px, 1) / 2 * cell;
+  ctx.globalAlpha = clamp(2 / Math.max(1, px / 2), 0.18, 0.9);
+  dot(ctx, ctr, cty, rB, col); ctx.globalAlpha = 1;
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(ctr, cty, rB, 0, 7); ctx.stroke();
+  ctx.strokeStyle = tok('--ok'); ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(ctr, cty, COC / SENSOR.px / 2 * cell, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+  text(ctx, 'dashed = 0.02 mm CoC', ix, iy + n * cell + 18, tok('--ok'));
+  text(ctx, `blur ⌀ ${px.toFixed(1)} px`, ix, iy + n * cell + 34, col);
+}
+bind(['s1f', 's1n', 's1s', 's1p'], draw1); onRedraw(draw1);
+
+// ---------- 2. Circle of confusion ----------
+function draw2() {
+  const P = +$('s2p').value * 10, dist = +$('s2d').value * 10, b = +$('s2b').value / 1000;   // mm
+  out('s2po', `${P / 10} cm`); out('s2do', fmtM(dist / 1000)); out('s2bo', `${(b * 1000).toFixed(0)} µm`);
+  const E = P / SENSOR.w, onPrint = b * E, limit = 0.2 * dist / 250, coc = limit / E, ratio = onPrint / limit;
+  setV('r2e', `${E.toFixed(1)}×`); setV('r2p', `${onPrint.toFixed(3)} mm`); setV('r2l', `${limit.toFixed(2)} mm`);
+  setV('r2c', `${(coc * 1000).toFixed(1)} µm`, coc >= 0.02 ? 'ok' : 'warn');
+  setV('r2v', ratio <= 1 ? 'Sharp' : ratio <= 2 ? 'Slightly soft' : 'Blurry', ratio <= 1 ? 'ok' : ratio <= 2 ? 'warn' : 'bad');
+  const { ctx } = prep('c2'), mut = tok('--muted'), ink = tok('--ink');
+  // sensor → print → eye; print height and viewing distance share one scale (px per mm)
+  const cy = 150, k = 0.2, sx = 40, px = 150;
+  const sh = SENSOR.w * k * 4;   // sensor drawn 4× for visibility
+  ctx.fillStyle = tok('--ray'); ctx.fillRect(sx, cy - sh / 2, 6, sh);
+  text(ctx, 'sensor (4× size)', sx - 10, cy - 24, tok('--ray'));
+  const ph = P * k;
+  line(ctx, [[sx + 6, cy - sh / 2], [px, cy - ph / 2]], tok('--line'), 1, [3, 3]); line(ctx, [[sx + 6, cy + sh / 2], [px, cy + ph / 2]], tok('--line'), 1, [3, 3]);
+  text(ctx, `× ${E.toFixed(1)}`, (sx + px) / 2 + 4, cy + 4, ink, 'center');
+  ctx.fillStyle = tok('--panel2'); ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.fillRect(px, cy - ph / 2, 8, ph); ctx.strokeRect(px, cy - ph / 2, 8, ph);
+  text(ctx, `print ${P / 10} cm`, px + 4, cy - ph / 2 - 10, ink, 'center');
+  const ex = px + 14 + dist * k * 0.6;
+  ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(ex, cy, 12, 8, 0, 0, 7); ctx.fill();
+  dot(ctx, ex - 4, cy, 3.5, tok('--panel'));
+  line(ctx, [[ex - 6, cy], [px + 8, cy - ph / 2]], mut, 1); line(ctx, [[ex - 6, cy], [px + 8, cy + ph / 2]], mut, 1);
+  const ay = Math.min(cy + Math.max(ph / 2, 20) + 18, 262);
+  arrow(ctx, px + 12, ay, ex - 2, ay, mut, 1); text(ctx, `viewing ${fmtM(dist / 1000)}`, (px + ex) / 2, ay + 16, mut, 'center');
+  text(ctx, 'viewer', ex, cy - 16, ink, 'center');
+  text(ctx, 'distance drawn at 0.6× the print scale', 20, 292, mut);
+  // what the viewer sees (illustrative blur)
+  const X = 560, Y = 20, Wb = 300, Hb = 260;
+  ctx.fillStyle = '#f4f1ea'; ctx.fillRect(X, Y, Wb, Hb);
+  ctx.save(); ctx.beginPath(); ctx.rect(X, Y, Wb, Hb); ctx.clip();
+  ctx.filter = `blur(${(Math.max(0, ratio - 0.5) * 1.6).toFixed(2)}px)`;
+  ctx.fillStyle = '#1a1a1a'; ctx.font = '700 96px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('Aa', X + Wb / 2, Y + 120);
+  for (let i = 0; i < 9; i++) ctx.fillRect(X + 40 + i * 26, Y + 160, 12, 50);
+  dot(ctx, X + Wb / 2, Y + 236, 3, '#1a1a1a');
+  ctx.filter = 'none'; ctx.restore(); ctx.textAlign = 'left';
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(X + 0.5, Y + 0.5, Wb - 1, Hb - 1);
+  text(ctx, 'close look at the print (illustrative)', X, Y + Hb + 16, mut);
+}
+bind(['s2p', 's2d', 's2b'], draw2); onRedraw(draw2);
+
+// ---------- 3. Depth of field chart ----------
+let sensor3 = 'apsc', pin3 = null;
+const ax3 = logMap(0.3, 60), A3 = { x0: 60, x1: 830, y0: 30, y1: 260 }, YMAX = 5;
+const x3 = m => A3.x0 + (A3.x1 - A3.x0) * clamp(ax3.pos(m), 0, 1000) / 1000;
+const xinv3 = x => ax3.val(1000 * (x - A3.x0) / (A3.x1 - A3.x0));
+const y3 = r => A3.y1 - (A3.y1 - A3.y0) * r / YMAX;
+function st3() {
+  const fA = +$('s3f').value, N = FSTOPS_THIRD[+$('s3n').value], s = clamp(distMap.val(+$('s3s').value), 0.4, 30) * 1000;
+  const ff = sensor3 === 'ff', f = ff ? fA * cropFactor() : fA, c = ff ? 0.03 : COC;
+  return { fA, f, N, s, c, ff, d: dof(f, N, s, c) };
+}
+$$('[data-sensor]').forEach(b => b.addEventListener('click', () => { sensor3 = b.dataset.sensor; pressIn('data-sensor', b); draw3(); }));
+$('b3pin').addEventListener('click', () => { pin3 = st3(); draw3(); });
+$('b3clr').addEventListener('click', () => { pin3 = null; draw3(); });
+draggable('c3', (x, y) => { $('s3s').value = distMap.pos(clamp(xinv3(x), 0.4, 30)); draw3(); });
+function curve3(ctx, S, col, w, dash) {
+  const v0 = imgDist(S.f, S.s), pts = [];
+  for (let i = 0; i <= 300; i++) { const m = ax3.val(i * 1000 / 300), so = m * 1000;
+    if (so <= S.f * 1.05) continue;
+    const v = imgDist(S.f, so), b = (S.f / S.N) * Math.abs(v - v0) / v; pts.push([x3(m), y3(b / S.c)]); }
+  ctx.save(); ctx.beginPath(); ctx.rect(A3.x0, A3.y0 - 2, A3.x1 - A3.x0, A3.y1 - A3.y0 + 4); ctx.clip();
+  line(ctx, pts, col, w, dash); ctx.restore();
+}
+function draw3() {
+  const S = st3();
+  out('s3fo', `${S.fA} mm`); out('s3no', `f/${S.N}`); out('s3so', fmtM(S.s / 1000));
+  const { ctx } = prep('c3'), mut = tok('--muted'), ink = tok('--ink');
+  // axes
+  line(ctx, [[A3.x0, A3.y1], [A3.x1, A3.y1]], tok('--line'), 1); line(ctx, [[A3.x0, A3.y0], [A3.x0, A3.y1]], tok('--line'), 1);
+  [0.3, 0.5, 1, 2, 3, 5, 10, 20, 50].forEach(m => { const x = x3(m); line(ctx, [[x, A3.y1], [x, A3.y1 + 5]], mut, 1); text(ctx, m < 1 ? `${m * 100} cm` : `${m} m`, x, A3.y1 + 18, mut, 'center'); });
+  [0, 1, 2, 3, 4, 5].forEach(r => text(ctx, `${r}`, A3.x0 - 8, y3(r) + 4, mut, 'right'));
+  text(ctx, 'blur ÷ CoC', A3.x0 - 50, A3.y0 - 12, mut);
+  text(ctx, 'object distance (log scale)', A3.x1, A3.y1 + 36, mut, 'right');
+  // DoF band
+  const band = (d, fill) => { const xa = x3(d.near / 1000), xb = isFinite(d.far) ? x3(d.far / 1000) : A3.x1; ctx.fillStyle = fill; ctx.fillRect(xa, A3.y0, xb - xa, A3.y1 - A3.y0); return [xa, xb]; };
+  const [xa, xb] = band(S.d, tok('--ok') + '2a');
+  if (pin3) { const pa = x3(pin3.d.near / 1000), pb = isFinite(pin3.d.far) ? x3(pin3.d.far / 1000) : A3.x1;
+    ctx.strokeStyle = mut; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeRect(pa, A3.y0 + 4, pb - pa, A3.y1 - A3.y0 - 8); ctx.setLineDash([]);
+    curve3(ctx, pin3, mut, 1.3, [5, 4]);
+    text(ctx, `pinned: ${pin3.ff ? 'FF ' : ''}${pin3.fA} mm f/${pin3.N} @ ${fmtM(pin3.s / 1000)}`, A3.x1, A3.y0 - 12, mut, 'right'); }
+  line(ctx, [[A3.x0, y3(1)], [A3.x1, y3(1)]], tok('--ok'), 1.2, [6, 4]);
+  text(ctx, 'acceptably sharp below this line', A3.x0 + 6, y3(1) - 6, tok('--ok'));
+  curve3(ctx, S, tok('--rose'), 2.2);
+  const fx = x3(S.s / 1000);
+  line(ctx, [[fx, A3.y0], [fx, A3.y1]], ink, 2);
+  dot(ctx, fx, A3.y1, 6, tok('--accent'));
+  text(ctx, `focus ${fmtM(S.s / 1000)}`, fx + 6, A3.y0 + 14, ink);
+  text(ctx, fmtM(S.d.near / 1000), xa - 4, A3.y1 - 8, tok('--ok'), 'right');
+  text(ctx, isFinite(S.d.far) ? fmtM(S.d.far / 1000) : '∞', Math.min(xb + 4, A3.x1 - 30), A3.y1 - 8, tok('--ok'));
+  setV('r3n', fmtM(S.d.near / 1000)); setV('r3f', isFinite(S.d.far) ? fmtM(S.d.far / 1000) : '∞');
+  setV('r3t', isFinite(S.d.far) ? fmtM((S.d.far - S.d.near) / 1000) : '∞', 'ok');
+  setV('r3s', isFinite(S.d.far) ? `${fmtM((S.s - S.d.near) / 1000)} / ${fmtM((S.d.far - S.s) / 1000)}` : `${fmtM((S.s - S.d.near) / 1000)} / ∞`);
+  setV('r3u', S.ff ? `FF ${S.f.toFixed(0)} mm, c 0.03` : `APS-C ${S.f} mm, c 0.02`);
+}
+bind(['s3f', 's3n', 's3s'], draw3); onRedraw(draw3);
+
+// ---------- 4. Hyperfocal ----------
+const st4 = { s: 2043 };   // focus distance mm (tweened); Infinity handled as 1e7
+const ax4 = logMap(0.3, 200), A4 = { x0: 40, x1: 800, xInf: 850, y: 170 };
+const x4 = mm => mm >= 1e6 ? A4.xInf : A4.x0 + (A4.x1 - A4.x0) * clamp(ax4.pos(mm / 1000), 0, 1000) / 1000;
+const OBJ4 = [{ d: 0.5, n: 'flower', k: 'flower' }, { d: 1.2, n: 'bench', k: 'box' }, { d: 3, n: 'person', k: 'person' }, { d: 12, n: 'tree', k: 'tree' }, { d: 1e4, n: 'mountain', k: 'mtn' }];
+function H4() { const f = +$('s4f').value, N = FSTOPS[+$('s4n').value]; return { f, N, H: dof(f, N, 1).H }; }
+const go4 = target => tween(st4, { s: target }, 800, draw4);
+$('b4h').addEventListener('click', () => go4(H4().H));
+$('b4i').addEventListener('click', () => go4(1e7));
+$('b4n').addEventListener('click', () => go4(1000));
+draggable('c4', (x) => { st4.s = x >= A4.x1 + 20 ? 1e7 : ax4.val(1000 * (clamp(x, A4.x0, A4.x1) - A4.x0) / (A4.x1 - A4.x0)) * 1000; draw4(); });
+function drawObj(ctx, k, x, y, col) {
+  ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  if (k === 'flower') { line(ctx, [[x, y], [x, y - 22]], col, 2); for (let i = 0; i < 5; i++) dot(ctx, x + 6 * Math.cos(i * 1.26), y - 26 + 6 * Math.sin(i * 1.26), 4, col); }
+  else if (k === 'box') { ctx.fillRect(x - 16, y - 18, 32, 6); ctx.fillRect(x - 14, y - 12, 4, 12); ctx.fillRect(x + 10, y - 12, 4, 12); }
+  else if (k === 'person') { ctx.beginPath(); ctx.ellipse(x, y - 18, 7, 18, 0, 0, 7); ctx.fill(); dot(ctx, x, y - 42, 6, col); }
+  else if (k === 'tree') { ctx.fillRect(x - 2, y - 16, 4, 16); dot(ctx, x, y - 30, 15, col); }
+  else { ctx.beginPath(); ctx.moveTo(x - 26, y); ctx.lineTo(x - 6, y - 40); ctx.lineTo(x + 4, y - 26); ctx.lineTo(x + 12, y - 34); ctx.lineTo(x + 26, y); ctx.closePath(); ctx.fill(); }
+}
+function draw4() {
+  const { f, N, H } = H4(); out('s4fo', `${f} mm`); out('s4no', `f/${N}`);
+  const s = Math.max(st4.s, sigmaMfd(f)), inf = s >= 1e6, d = inf ? { near: H - f, far: Infinity } : dof(f, N, s);
+  const { ctx } = prep('c4'), mut = tok('--muted'), ink = tok('--ink');
+  const xa = x4(d.near), xb = isFinite(d.far) ? x4(d.far) : A4.xInf + 20;
+  ctx.fillStyle = tok('--ok') + '2a'; ctx.fillRect(xa, 40, xb - xa, A4.y - 40);
+  line(ctx, [[A4.x0, A4.y], [A4.x1, A4.y]], tok('--line'), 2);
+  line(ctx, [[A4.x1, A4.y], [A4.x1 + 14, A4.y]], tok('--line'), 2, [3, 3]);
+  [0.3, 0.5, 1, 2, 5, 10, 20, 50, 100].forEach(m => { const x = x4(m * 1000); line(ctx, [[x, A4.y], [x, A4.y + 6]], mut, 1); text(ctx, m < 1 ? `${m * 100}cm` : `${m}m`, x, A4.y + 20, mut, 'center'); });
+  text(ctx, '∞', A4.xInf, A4.y + 20, mut, 'center');
+  OBJ4.forEach(o => { const mm = o.d * 1000, ok = mm >= d.near - 1 && mm <= d.far + 1;
+    drawObj(ctx, o.k, x4(mm), A4.y, ok ? tok('--ok') : tok('--rose')); text(ctx, o.n, x4(mm), A4.y + 38, ok ? tok('--ok') : tok('--rose'), 'center'); });
+  // H and H/2 markers
+  [[H, 'H'], [H / 2, 'H/2']].forEach(([m, l]) => { const x = x4(m); line(ctx, [[x, 30], [x, A4.y]], tok('--accent'), 1, [3, 3]); text(ctx, `${l} ${fmtM(m / 1000)}`, x, l === 'H' ? 24 : 38, tok('--accent'), l === 'H' ? 'left' : 'right'); });
+  const fx = x4(inf ? 1e7 : s);
+  line(ctx, [[fx, 44], [fx, A4.y]], ink, 2.5); ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(fx, A4.y - 2); ctx.lineTo(fx - 8, A4.y + 10); ctx.lineTo(fx + 8, A4.y + 10); ctx.fill();
+  text(ctx, 'focus (drag)', fx, 58, ink, fx > 780 ? 'right' : 'center');
+  text(ctx, `sharp zone ${fmtM(d.near / 1000)} → ${isFinite(d.far) ? fmtM(d.far / 1000) : '∞'}`, 40, 230, tok('--ok'), 'left', '600 13px ui-monospace, Menlo, monospace');
+  setV('r4h', fmtM(H / 1000)); setV('r4s', inf ? '∞' : fmtM(s / 1000));
+  setV('r4a', fmtM(d.near / 1000)); setV('r4b', isFinite(d.far) ? fmtM(d.far / 1000) : '∞', isFinite(d.far) ? '' : 'ok');
+}
+bind(['s4f', 's4n'], draw4); onRedraw(draw4);
+
+// ---------- 5. Close focus ----------
+const ax5 = logMap(0.1, 30), A5 = { x0: 70, x1: 850, y0: 24, y1: 250 };
+const x5 = m => A5.x0 + (A5.x1 - A5.x0) * ax5.pos(m) / 1000;
+draggable('c5', (x) => { const m = ax5.val(1000 * (clamp(x, A5.x0, A5.x1) - A5.x0) / (A5.x1 - A5.x0)); $('s5s').value = 1000 * Math.log(m / 0.1) / Math.log(300); draw5(); });
+function draw5() {
+  const f = +$('s5f').value, mfd = sigmaMfd(f), sm = 0.1 * Math.pow(300, +$('s5s').value / 1000), s = Math.max(sm * 1000, mfd);
+  out('s5fo', `${f} mm`); out('s5so', fmtM(s / 1000));
+  const ext = sx => f * f / (sx - f), yMax = ext(Math.min(mfd, 300) * 0.98) * 1.1;
+  const y5 = e => A5.y1 - (A5.y1 - A5.y0) * e / yMax;
+  const { ctx } = prep('c5'), mut = tok('--muted'), ink = tok('--ink');
+  // forbidden zone
+  const xm = x5(mfd / 1000);
+  ctx.save(); ctx.beginPath(); ctx.rect(A5.x0, A5.y0, xm - A5.x0, A5.y1 - A5.y0); ctx.clip();
+  ctx.strokeStyle = tok('--bad') + '55'; ctx.lineWidth = 1;
+  for (let i = -300; i < 900; i += 10) { ctx.beginPath(); ctx.moveTo(A5.x0 + i, A5.y1); ctx.lineTo(A5.x0 + i + 230, A5.y0); ctx.stroke(); }
+  ctx.restore();
+  line(ctx, [[xm, A5.y0], [xm, A5.y1]], tok('--bad'), 1.5);
+  text(ctx, `MFD ${fmtM(mfd / 1000)}${f === 18 || f === 50 ? ' (published)' : ' (approx)'}`, xm + 6, A5.y0 + 14, tok('--bad'));
+  // axes
+  line(ctx, [[A5.x0, A5.y1], [A5.x1, A5.y1]], tok('--line'), 1); line(ctx, [[A5.x0, A5.y0], [A5.x0, A5.y1]], tok('--line'), 1);
+  [0.1, 0.2, 0.3, 0.5, 1, 2, 5, 10, 30].forEach(m => { const x = x5(m); line(ctx, [[x, A5.y1], [x, A5.y1 + 5]], mut, 1); text(ctx, m < 1 ? `${Math.round(m * 100)} cm` : `${m} m`, x, A5.y1 + 18, mut, 'center'); });
+  const step = yMax > 8 ? 2 : yMax > 3 ? 1 : 0.5;
+  for (let e = 0; e <= yMax; e += step) { text(ctx, `${e}`, A5.x0 - 8, y5(e) + 4, mut, 'right'); line(ctx, [[A5.x0, y5(e)], [A5.x1, y5(e)]], tok('--line') + '88', 1, [2, 4]); }
+  text(ctx, 'travel v − f (mm)', A5.x0 - 60, A5.y0 - 8, mut);
+  text(ctx, 'subject distance (log scale)', A5.x1, A5.y1 + 36, mut, 'right');
+  const pts = []; for (let i = 0; i <= 300; i++) { const m = ax5.val(i * 1000 / 300); if (m * 1000 > f * 1.3) pts.push([x5(m), y5(ext(m * 1000))]); }
+  ctx.save(); ctx.beginPath(); ctx.rect(A5.x0, A5.y0, A5.x1 - A5.x0, A5.y1 - A5.y0); ctx.clip(); line(ctx, pts, tok('--ray'), 2.5); ctx.restore();
+  const px = x5(s / 1000), py = y5(ext(s));
+  line(ctx, [[px, py], [px, A5.y1]], tok('--accent'), 1, [3, 3]); line(ctx, [[A5.x0, py], [px, py]], tok('--accent'), 1, [3, 3]);
+  dot(ctx, px, py, 7, tok('--accent'));
+  text(ctx, `${ext(s).toFixed(2)} mm`, px + (px > 700 ? -10 : 10), py - 10, ink, px > 700 ? 'right' : 'left');
+  const e1 = ext(s), e2 = ext(Math.max(s * 0.9, mfd));
+  setV('r5t', `${e1.toFixed(3)} mm`); setV('r5d', s * 0.9 < mfd ? 'past the MFD' : `+${(e2 - e1).toFixed(3)} mm`, s * 0.9 < mfd ? 'bad' : '');
+  setV('r5m', `1:${(1 / magnification(f, s)).toFixed(1)}`);
+  setV('r5f', `${fmtM(mfd / 1000)}${f === 18 || f === 50 ? '' : ' (approx)'}`);
+}
+bind(['s5f', 's5s'], draw5); onRedraw(draw5);
+initChapter();
+</script>
+</body>
+</html>

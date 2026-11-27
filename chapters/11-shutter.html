@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>11 · Shutter, motion &amp; stabilisation · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="11">
+<header class="ch">
+  <div class="eyebrow">Chapter 11 · The sensor</div>
+  <h1>Shutter, motion &amp; stabilisation</h1>
+  <p class="lede">A photo is light collected over a span of time. This chapter shows how the camera starts and stops that collection, and what happens to anything that moves while it runs.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>How a mechanical shutter turns into a moving slit at fast speeds</li>
+      <li>Why an electronic shutter bends fast objects and makes bands under some lights</li>
+      <li>How to predict motion blur in pixels, and tell it apart from camera shake</li>
+      <li>What in-body stabilisation (IBIS) fixes, and what it cannot fix</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="05-focal-length.html">Chapter 5</a>: focal length and magnification</li>
+      <li><a href="09-sensor.html">Chapter 9</a>: pixels collect photons</li>
+      <li>Takes ~40 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ===================== 1. Mechanical shutter ===================== -->
+  <section class="block">
+    <h2>1 · The shutter is a timer for light</h2>
+    <div class="story">
+      <p>Each pixel on the sensor counts the light that lands on it. Something has to say "start counting" and "stop counting". That something is the <dfn>shutter</dfn>. The time between start and stop is the <dfn>shutter speed</dfn> (also called <dfn>exposure time</dfn>), written as a fraction of a second such as 1/250 s.</p>
+      <p>The α6700 has a <dfn>mechanical focal-plane shutter</dfn>: two thin blinds, called <dfn>curtains</dfn>, sit just in front of the sensor. The <em>first curtain</em> slides away to uncover the sensor. After the chosen time, the <em>second curtain</em> slides across to cover it again. Each curtain needs a few milliseconds to cross the frame. This crossing time is the <dfn>curtain travel time</dfn>.</p>
+      <p>At slow speeds the first curtain is long gone before the second one starts, so the whole sensor is open at once. At fast speeds the second curtain starts chasing the first one before it has finished. What crosses the sensor is a narrow <dfn>slit</dfn>. Every row still gets exactly the chosen time, but the rows get it one after another.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="330" style="aspect-ratio:880/330"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1">Shutter speed <output id="s1o"></output></label><input type="range" id="s1" min="0" max="8" step="1" value="6"></div>
+        <div class="ctl"><label>Animation</label><div class="row" style="margin:0"><button class="go" id="p1">Play slow motion</button></div></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Each row open for</div><div class="v" id="r1a"></div></div>
+        <div class="metric"><div class="k">Slit height</div><div class="v" id="r1b"></div></div>
+        <div class="metric"><div class="k">Start to finish</div><div class="v" id="r1c"></div></div>
+        <div class="metric"><div class="k">Whole frame open at once?</div><div class="v" id="r1d"></div></div>
+      </div>
+      <p class="caption">Left: the sensor seen from the lens, with the curtains in place at the moment marked by the cursor. Right: a timing chart. Each horizontal line of the chart is one row of pixels; the shaded band shows when that row collects light. Drag on the chart to scrub through time. The curtain travel time is set to 5 ms, an illustrative value: Sony does not publish it.</p>
+    </div>
+    <div class="math">$$h_\text{slit} = h_\text{sensor}\cdot\frac{t}{T_\text{travel}}\quad(\text{when } t &lt; T_\text{travel}),\qquad \text{every row is exposed for exactly } t$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> The sensor is 15.5 mm tall. With a 5 ms travel time and a shutter speed of 1/1000 s (1 ms), the slit is 15.5 × 1/5 = 3.1 mm tall. It takes 5 + 1 = 6 ms from the first row starting to the last row finishing.</p>
+      <p>This matters for flash. A flash burst lasts around a millisecond. It lights the whole picture only if the whole sensor is open while it fires. The fastest speed where that is true is the <dfn>flash sync speed</dfn>. On the α6700 it is <strong>1/160 s</strong>. Faster than that, a normal flash would light only the slit and leave a dark stripe. (A special "high-speed sync" mode pulses the flash many times to get around this, at the cost of power.)</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> set 1/30 s and press Play. The two edges on the chart are far apart, and the frame is fully open for a long moment. Now step to 1/4000 s. The band on the chart becomes thin and slanted, and the sensor view shows a thin bright slit sweeping down.</div>
+    <div class="camera"><strong>Try on your camera:</strong> in a quiet room, set Shutter Type to mechanical and take one shot at 1/4 s and one at 1/4000 s. The 1/4 s shot gives two distinct clicks (open, then close). At 1/4000 s the two curtains move almost together, so you hear one click.</div>
+  </section>
+
+  <!-- ===================== 2. Electronic shutter ===================== -->
+  <section class="block">
+    <h2>2 · Electronic shutter: reading the sensor row by row</h2>
+    <div class="story">
+      <p>The sensor can also start and stop its own counting with no moving parts. This is the <dfn>electronic shutter</dfn>. It is silent and allows 1/8000 s on the α6700. The catch is reading the result. The camera cannot read all 4,128 rows at the same instant. It reads them one row after another, from top to bottom. This is called a <dfn>rolling shutter</dfn>, and the time to read the whole frame is the <dfn>readout time</dfn>.</p>
+      <p>The bottom row is captured later than the top row. If something moves during the readout, each row sees it in a different place. A passing car leans. A spinning propeller bends into curved shapes. Things that stand still look normal.</p>
+      <p>Sony does not publish the α6700's readout time. DPReview measured it in its review: about <strong>64 ms</strong> when shooting RAW, and about <strong>25 ms</strong> in JPEG-only mode, which the reviewer suspects reads fewer bits per pixel. Those are third-party measurements, used here as such. The mechanical shutter's "readout" is its curtain travel, a few milliseconds, which is why it shows almost no skew.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="350" style="aspect-ratio:880/350"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2m">Shutter / readout time</label>
+          <select id="s2m">
+            <option value="0">Ideal global shutter (0 ms)</option>
+            <option value="0.005">Mechanical shutter (~5 ms, illustrative)</option>
+            <option value="0.025">Electronic, JPEG only (~25 ms, measured)</option>
+            <option value="0.064" selected>Electronic, RAW (~64 ms, measured)</option>
+          </select></div>
+        <div class="ctl"><label for="s2v">Car speed <output id="s2vo"></output></label><input type="range" id="s2v" min="0" max="120" step="5" value="50"></div>
+        <div class="ctl"><label for="s2r">Propeller speed <output id="s2ro"></output></label><input type="range" id="s2r" min="0" max="1200" step="20" value="300"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Car moves during readout</div><div class="v" id="r2a"></div></div>
+        <div class="metric"><div class="k">Car lean</div><div class="v" id="r2b"></div></div>
+        <div class="metric"><div class="k">Propeller turns during readout</div><div class="v" id="r2c"></div></div>
+      </div>
+      <p class="caption">Left: the real scene at the instant the top row is read. The dashed outline shows where the car is when the last row is read. Right: the photo, built row by row, each row taken from the scene at its own read time. The frame spans 6 m across. Drag the propeller to turn it, or drag anywhere else to move the car.</p>
+    </div>
+    <div class="math">$$t_\text{row} = T_\text{read}\cdot\frac{y}{H},\qquad \Delta x = v\cdot T_\text{read},\qquad \theta_\text{lean} = \arctan\frac{v\,T_\text{read}}{H_\text{scene}}$$</div>
+    <div class="story">
+      <p>Here <em>y</em> is the row number counted from the top, <em>H</em> the number of rows, <em>v</em> the subject's speed and <em>H</em><sub>scene</sub> the height of the scene that the frame covers.</p>
+      <p><strong>Worked example.</strong> A car at 50 km/h moves 13.9 m/s. With a 64 ms readout it moves 13.9 × 0.064 = 0.89 m while the frame is read. If the frame covers 4.2 m of height, the car leans by arctan(0.89 / 4.2) ≈ 12°. With the 25 ms JPEG readout it moves 0.35 m and leans about 5°.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> switch between the four shutter options with the car at 50 km/h. Notice that the lamp post never bends: it does not move. Then raise the propeller speed until the blades break into separate pieces. Each piece is a blade caught at a different moment.</div>
+    <div class="camera"><strong>Try on your camera:</strong> set Shutter Type to Electronic Shutter, point at a door frame and pan the camera quickly left to right while shooting at 1/1000 s. The vertical edges lean. Repeat with the mechanical shutter. The lean almost disappears.</div>
+  </section>
+
+  <!-- ===================== 3. Flicker ===================== -->
+  <section class="block">
+    <h2>3 · Flickering lights and banding</h2>
+    <div class="story">
+      <p>Mains electricity is <dfn>alternating current</dfn>: the voltage swings back and forth many times a second. In Japan the <dfn>mains frequency</dfn> is 50 Hz (50 cycles per second) in the east, including Tokyo, and 60 Hz in the west, including Osaka. Many fluorescent and cheaper LED lights get brighter on every half-cycle, so their light pulses at twice the mains frequency: <strong>100 Hz</strong> in the east and <strong>120 Hz</strong> in the west. The eye does not notice. A short exposure does.</p>
+      <p>With a rolling readout, each row starts its exposure at a different moment, so each row catches a different part of the flicker. The result is horizontal <dfn>bands</dfn> of light and dark. There is a simple cure: make the exposure last a whole number of flicker cycles (1/100 s or 1/50 s in the east, 1/120 s or 1/60 s in the west). Then every row collects the same total light, wherever its window starts.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c3" data-w="880" data-h="330" style="aspect-ratio:880/330"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s3f">Region</label>
+          <select id="s3f"><option value="50" selected>East Japan (50 Hz mains)</option><option value="60">West Japan (60 Hz mains)</option></select></div>
+        <div class="ctl"><label for="s3t">Shutter speed <output id="s3to"></output></label><input type="range" id="s3t" min="0" max="9" step="1" value="6"></div>
+        <div class="ctl"><label for="s3m">Shutter type</label>
+          <select id="s3m"><option value="0.005">Mechanical (~5 ms travel, illustrative)</option><option value="0.025">Electronic (~25 ms, measured)</option><option value="0.064" selected>Electronic (~64 ms, measured)</option></select></div>
+        <div class="ctl"><label for="s3d">Flicker depth <output id="s3do"></output></label><input type="range" id="s3d" min="0" max="100" value="80"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Light flickers at</div><div class="v" id="r3a"></div></div>
+        <div class="metric"><div class="k">Cycles per exposure</div><div class="v" id="r3b"></div></div>
+        <div class="metric"><div class="k">Bands down the frame</div><div class="v" id="r3c"></div></div>
+        <div class="metric"><div class="k">Band contrast (max−min)/(max+min)</div><div class="v" id="r3d"></div></div>
+      </div>
+      <p class="caption">Left: the lamp's brightness over time, with the exposure windows of the top, middle and bottom rows. Right: a plain white wall lit by that lamp, as the photo records it. Drag on the left chart to shift when the exposure starts. The flicker depth (how far the light dips) varies a lot between lamps; the 80% default is illustrative.</p>
+    </div>
+    <div class="math">$$I(t) = 1 - m\cos(2\pi\,f_\text{flicker}\,t),\qquad f_\text{flicker} = 2 f_\text{mains},\qquad \text{bands} \approx f_\text{flicker}\cdot T_\text{read}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> In Tokyo the light flickers at 100 Hz. At 1/1000 s each row sees only one tenth of a flicker cycle, so rows that start at a peak are much brighter than rows that start in a dip. With the 64 ms readout, the frame spans 100 × 0.064 = 6.4 flicker cycles, so you see about six bands. At 1/100 s each row sees exactly one full cycle and the bands vanish.</p>
+      <p>The α6700 has two tools for this. <strong>Anti-flicker Shoot.</strong> detects 100 Hz or 120 Hz flicker and times each shot to the moment the flicker affects it least. <strong>Var. Shutter</strong> (variable shutter) lets you fine-tune the shutter speed in small steps while watching the bands on the screen, which also helps with LEDs that flicker faster than 100 or 120 Hz.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> in East Japan with the electronic shutter, step the shutter speed until the bands disappear (1/100 s or 1/50 s). Switch the region to West Japan: the bands come back. Now 1/120 s or 1/60 s is the cure. Then pick the mechanical shutter at 1/1000 s: almost no bands, but drag the chart and watch the whole frame get brighter or darker. That frame-to-frame change is what Anti-flicker Shoot. prevents.</div>
+    <div class="camera"><strong>Try on your camera:</strong> under office or shop lighting, set the electronic shutter, 1/2000 s, and photograph a plain wall. Look for stripes. Then try 1/100 s (east) or 1/120 s (west). Finally, find Anti-flicker Shoot. in the menu and compare a burst with it on and off.</div>
+  </section>
+
+  <!-- ===================== 4. Motion blur ===================== -->
+  <section class="block">
+    <h2>4 · Motion blur: the subject moves, or the camera does</h2>
+    <div class="story">
+      <p>If the image of something moves across the sensor while the shutter is open, it smears. Two different things can move it.</p>
+      <ul>
+        <li><dfn>Subject motion blur</dfn>: the subject moves. Only the subject smears; the still background stays sharp.</li>
+        <li><dfn>Camera shake</dfn>: your hands move the camera. The whole picture smears together, background included.</li>
+      </ul>
+      <p>The size of the smear on the sensor is how far the subject moves, scaled down by the lens's <dfn>magnification</dfn> (image size ÷ real size, from <a href="05-focal-length.html">chapter 5</a>). Divide by the pixel size (3.76 µm on the α6700) to get the smear in pixels.</p>
+      <p>For hand shake, photographers use the <dfn>reciprocal rule</dfn>: hand-held, use a shutter speed of at least 1 / (focal length) on full frame. On APS-C, multiply the focal length by the crop factor of about 1.5 first. At 50 mm that gives 1/75 s.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c4" data-w="880" data-h="400" style="aspect-ratio:880/400"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s4s">Subject</label>
+          <select id="s4s">
+            <option value="0" selected>Person walking (1.4 m/s)</option>
+            <option value="1">Person running (4 m/s)</option>
+            <option value="2">Cyclist (6 m/s)</option>
+            <option value="3">Car at 50 km/h (13.9 m/s)</option>
+          </select></div>
+        <div class="ctl"><label for="s4t">Shutter speed <output id="s4to"></output></label><input type="range" id="s4t" min="0" max="12" step="1" value="5"></div>
+        <div class="ctl"><label for="s4f">Focal length <output id="s4fo"></output></label><input type="range" id="s4f" min="18" max="50" value="35"></div>
+        <div class="ctl"><label for="s4d">Distance <output id="s4do"></output></label><input type="range" id="s4d" min="0" max="1000" value="677"></div>
+        <div class="ctl"><label for="s4i">Stabilisation (IBIS)</label><select id="s4i"><option value="0">Off</option><option value="1">On (3 stops, conservative)</option></select></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Subject smear</div><div class="v" id="r4a"></div></div>
+        <div class="metric"><div class="k">Shake smear (typical)</div><div class="v" id="r4b"></div></div>
+        <div class="metric"><div class="k">Reciprocal-rule speed</div><div class="v" id="r4c"></div></div>
+        <div class="metric"><div class="k">Main problem</div><div class="v" id="r4d"></div></div>
+      </div>
+      <p class="caption">Top: a bird's-eye map. Drag the subject to change its distance. Bottom: a 100% crop of the photo, where one canvas pixel is one sensor pixel, centred on the subject (a person's head, or the middle of the car). Hand shake is modelled as a steady turn of 0.03 rad/s (illustrative), chosen so the reciprocal rule gives a smear of one circle of confusion (0.02 mm). Subject and shake smears are added along one direction, a simplification.</p>
+    </div>
+    <div class="math">$$b_\text{subject} = v\,t\,\frac{f}{s-f}\qquad b_\text{shake}\approx f\,\omega\,t\qquad t_\text{hand} \approx \frac{1}{1.5\,f}$$</div>
+    <div class="story">
+      <p>Here <em>v</em> is the subject's speed, <em>t</em> the shutter time, <em>f</em> the focal length, <em>s</em> the distance and ω how fast your hands turn the camera (radians per second).</p>
+      <p><strong>Worked example.</strong> A person walks at 1.4 m/s, 5 m away, shot at 50 mm and 1/60 s. Magnification is 50 / 4950 = 0.0101. The person moves 1.4 / 60 = 23 mm during the exposure, so the image moves 23 × 0.0101 = 0.24 mm on the sensor, which is 0.24 / 0.00376 ≈ 63 pixels. At 1/500 s the smear drops to about 7.5 pixels. The reciprocal rule at 50 mm asks only for 1/75 s, which is fine for the background and far too slow for the walker.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> choose the car and drag it close. Even 1/1000 s leaves a smear. Now turn IBIS on: the background poles get sharper, but the car does not change. Then pick the walker at 20 m with 18 mm: 1/125 s is already enough.</div>
+    <div class="camera"><strong>Try on your camera:</strong> in S mode, photograph people walking past at 1/30, 1/125 and 1/500 s. Zoom in on the playback. At 1/30 s the walkers smear but the pavement stays sharp. If the pavement smears too, that was your hands.</div>
+  </section>
+
+  <!-- ===================== 5. IBIS ===================== -->
+  <section class="block">
+    <h2>5 · In-body stabilisation: a sensor that dodges</h2>
+    <div class="story">
+      <p>When the camera tilts by a small angle θ, the image slides across the sensor by about <em>f</em> × θ. Longer lenses slide it further, which is why the reciprocal rule depends on focal length.</p>
+      <p><dfn>In-body image stabilisation (IBIS)</dfn> fights this. Motion sensors called <dfn>gyroscopes</dfn> measure how the camera turns, hundreds of times a second. Small magnets then shift the sensor so it follows the moving image. The α6700 moves its sensor along five axes (the menu calls the feature SteadyShot).</p>
+      <p>Its rating is <strong>5.0 stops</strong>, measured with the standard test of <dfn>CIPA</dfn> (the Japanese camera industry association). One stop doubles the time, so 5 stops means up to 2⁵ = 32× longer hand-held exposures, in that test. Real results vary with the person, the lens and the shot, so the simulators in this course use a conservative 3 stops (8×).</p>
+      <p>IBIS measures the <em>camera's</em> movement. It knows nothing about the subject. A running child blurs just as much with IBIS on.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c5" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s5i">IBIS</label><select id="s5i"><option value="1" selected>On (3 stops, conservative)</option><option value="0">Off</option></select></div>
+        <div class="ctl"><label for="s5f">Focal length <output id="s5fo"></output></label><input type="range" id="s5f" min="18" max="50" value="50"></div>
+        <div class="ctl"><label for="s5t">Shutter speed <output id="s5to"></output></label><input type="range" id="s5t" min="0" max="8" step="1" value="3"></div>
+        <div class="ctl"><label for="s5v">Subject speed <output id="s5vo"></output></label><input type="range" id="s5v" min="0" max="20" value="0"></div>
+        <div class="ctl"><label>Animation</label><div class="row" style="margin:0"><button id="p5" aria-pressed="false">Pause</button></div></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Shake smear, IBIS off</div><div class="v" id="r5a"></div></div>
+        <div class="metric"><div class="k">Shake smear, now</div><div class="v" id="r5b"></div></div>
+        <div class="metric"><div class="k">Subject smear</div><div class="v" id="r5c"></div></div>
+        <div class="metric"><div class="k">Hand-held limit</div><div class="v" id="r5d"></div></div>
+      </div>
+      <p class="caption">Left: a side view of the camera wobbling in the hand (angles exaggerated). The sensor (amber) shifts inside the body when IBIS is on. Drag the camera up or down to give it a nudge. The subject, when moving, is 3 m away. Right: where the image of one point sits on the sensor over the last second. The shaded strip is the exposure; the height of the trace inside it is the smear. The wobble is an illustrative mix of slow sways of a few hertz.</p>
+    </div>
+    <div class="math">$$\Delta x \approx f\,\Delta\theta,\qquad t_\text{IBIS} = t_\text{hand}\cdot 2^{\,\text{stops}}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> At 50 mm the reciprocal rule gives 1/75 s. With the full 5-stop rating: 32 / 75 ≈ 0.43 s. With the conservative 3 stops: 8 / 75 ≈ 1/9 s. A 1/10 s exposure of a still street at night is realistic; a 1/10 s photo of a person walking past is not, whatever the IBIS.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> set 50 mm and 1/8 s. Toggle IBIS and compare the rose trace (no IBIS) with the blue one (IBIS) inside the shaded strip. Then add subject speed: the blue trace tilts, and IBIS cannot straighten it.</div>
+    <div class="camera"><strong>Try on your camera:</strong> at 50 mm, shoot a detailed poster at 1/8 s five times with SteadyShot off and five times with it on. Zoom to 100% in playback and count the sharp frames. Turn SteadyShot off when the camera is on a tripod, as Sony's manual advises.</div>
+  </section>
+
+  <!-- ===================== Quiz ===================== -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">At 1/4000 s with the mechanical shutter, how is the sensor exposed?</p>
+      <button data-why="The curtains need a few milliseconds to cross the sensor. 1/4000 s is 0.25 ms, far shorter than that, so the frame is never fully open.">The whole sensor opens for 1/4000 s, all at once</button>
+      <button data-ok data-why="The second curtain follows the first one closely, so a thin slit sweeps down. Each row still gets 1/4000 s, one after another.">A narrow slit sweeps across, giving each row 1/4000 s in turn</button>
+      <button data-why="Both curtains move. Only the time gap between them is set by the shutter speed.">Only the first curtain moves; the second stays put</button>
+    </div>
+    <div class="quiz"><p class="q">A photo of a passing train taken with the electronic shutter shows the train leaning. Why?</p>
+      <button data-why="Lens distortion bends straight lines the same way whether or not the train moves. The lean depends on speed.">The lens distorts straight lines</button>
+      <button data-why="Blur would smear the train. A lean with sharp edges comes from rows taken at different times.">The shutter speed was too slow</button>
+      <button data-ok data-why="The sensor is read top to bottom over tens of milliseconds. Lower rows see the train later, after it has moved further.">Rows were read at different moments while the train moved</button>
+    </div>
+    <div class="quiz"><p class="q">In Tokyo (50 Hz mains), which shutter speed removes flicker bands under a fluorescent light?</p>
+      <button data-ok data-why="The light flickers at 100 Hz. 1/100 s covers exactly one cycle, so every row gets the same total light.">1/100 s</button>
+      <button data-why="1/120 s matches 120 Hz flicker, which is West Japan (60 Hz mains). In Tokyo it leaves bands.">1/120 s</button>
+      <button data-why="1/1000 s catches only a tenth of a flicker cycle. Rows that start at a peak and in a dip differ strongly.">1/1000 s</button>
+      <button data-why="1/250 s covers 0.4 of a cycle. The coverage is not a whole number, so bands remain.">1/250 s</button>
+    </div>
+    <div class="quiz"><p class="q">IBIS is on (rated 5 stops). A child runs past at 1/30 s. What happens?</p>
+      <button data-why="IBIS only measures the camera's movement. The child's movement is invisible to the gyroscopes.">The child is sharp because IBIS compensates</button>
+      <button data-ok data-why="IBIS can keep the background sharp, but the child moves across the frame and smears. Only a faster shutter speed freezes the child.">The background can be sharp, but the child is blurred</button>
+      <button data-why="At 1/30 s with stabilisation, still parts of the scene are usually fine at these focal lengths.">Everything is blurred, IBIS does nothing</button>
+    </div>
+    <div class="quiz"><p class="q">On the α6700 at 50 mm, without IBIS, what does the reciprocal rule suggest?</p>
+      <button data-why="1/50 s is the full-frame version. APS-C needs the focal length times the crop factor (about 1.5).">1/50 s</button>
+      <button data-ok data-why="50 × 1.5 = 75, so about 1/75 s. In practice the next standard speed is 1/80 s.">About 1/75 s</button>
+      <button data-why="1/500 s is far faster than needed for hand shake at 50 mm. It may be needed for a moving subject, which is a different problem.">1/500 s</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Every row gets the chosen exposure time. At fast mechanical speeds the rows get it one after another, through a moving slit. Flash needs the full frame open: 1/160 s or slower on the α6700.</li>
+      <li>The electronic shutter reads rows top to bottom over tens of milliseconds (measured ~25–64 ms on the α6700). Moving things lean or bend.</li>
+      <li>Lights flicker at twice the mains frequency: 100 Hz in East Japan, 120 Hz in West Japan. Use 1/100 or 1/120 s (or 1/50, 1/60 s), or Anti-flicker Shoot.</li>
+      <li>Subject smear on the sensor = speed × time × magnification. Only a faster shutter fixes it.</li>
+      <li>Hand shake grows with focal length: about 1/(1.5 × f) on APS-C. IBIS buys several stops for still subjects only.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/scene.js"></script>
+<script>
+// ---------- chapter helpers ----------
+const PX = SENSOR.px;                                    // pixel pitch, mm
+const fmtPx = p => p < 1 ? '< 1 px' : `${p < 10 ? p.toFixed(1) : Math.round(p)} px`;
+// Linear (not eased) playback of st[key] from → to, for slow-motion timelines.
+function playLin(st, key, from, to, ms, draw) {
+  if (st._raf) cancelAnimationFrame(st._raf);
+  if (reduceMotion) { st[key] = to; draw(); return; }
+  const t0 = performance.now();
+  const step = now => { const k = Math.min(1, (now - t0) / ms); st[key] = from + (to - from) * k; draw(); st._raf = k < 1 ? requestAnimationFrame(step) : 0; };
+  st._raf = requestAnimationFrame(step);
+}
+const ms = s => `${(s * 1000).toFixed(s < 0.01 ? 2 : 1)} ms`;
+
+// ---------- 1. focal-plane shutter ----------
+const C1 = { speeds: [1/30, 1/60, 1/125, 1/160, 1/250, 1/500, 1/1000, 1/2000, 1/4000], T: 0.005, tau: 0.0035 };
+const sync = 1 / 160;                                    // α6700 X-sync (Sony spec)
+function draw1() {
+  const t = C1.speeds[+$('s1').value], T = C1.T, end = T + t, span = end * 1.06;
+  out('s1o', fmtT(t));
+  C1.tau = clamp(C1.tau, 0, end);
+  const { ctx } = prep('c1'), ink = tok('--ink'), mu = tok('--muted');
+  const sx = 40, sy = 62, sw = 300, sh = 200;
+  text(ctx, 'Sensor, seen through the lens mount', sx, 34, ink, 'left', '600 13px system-ui, sans-serif');
+  const p1 = clamp(C1.tau / T, 0, 1), p2 = clamp((C1.tau - t) / T, 0, 1);
+  ctx.fillStyle = '#16263a'; ctx.fillRect(sx, sy, sw, sh);                       // sensor
+  ctx.fillStyle = '#ffd27a'; ctx.fillRect(sx, sy + p2 * sh, sw, (p1 - p2) * sh);   // rows collecting light
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+  for (let i = 1; i < 20; i++) { ctx.beginPath(); ctx.moveTo(sx + i * 15, sy); ctx.lineTo(sx + i * 15, sy + sh); ctx.stroke(); }
+  const slats = (y0, y1, col) => { if (y1 - y0 < 0.5) return; ctx.fillStyle = col; ctx.fillRect(sx, y0, sw, y1 - y0);
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; for (let y = y0 + 10; y < y1; y += 12) { ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + sw, y); ctx.stroke(); } };
+  slats(sy + p1 * sh, sy + sh, '#3a3f4a');                                         // first curtain still covering
+  slats(sy, sy + p2 * sh, '#4a3a44');                                              // second curtain closing
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 2; ctx.strokeRect(sx, sy, sw, sh);
+  if (p1 < 0.97) text(ctx, 'first curtain', sx + sw / 2, sy + (p1 + 1) / 2 * sh + 4, '#e8e8e8', 'center', '12px system-ui, sans-serif');
+  if (p2 > 0.08) text(ctx, 'second curtain', sx + sw / 2, sy + p2 / 2 * sh + 4, '#e8e8e8', 'center', '12px system-ui, sans-serif');
+  arrow(ctx, sx - 18, sy + 20, sx - 18, sy + sh - 20, mu, 1.5);
+  text(ctx, 'curtains travel top → bottom', sx, sy + sh + 24, mu, 'left', '12px system-ui, sans-serif');
+  text(ctx, `t = ${(C1.tau * 1000).toFixed(2)} ms`, sx + sw, sy + sh + 24, ink, 'right', '600 12px ui-monospace, Menlo, monospace');
+  // timing chart
+  const tx = 410, ty = 62, tw = 440, th = 200, X = s => tx + tw * s / span;
+  text(ctx, 'Timing chart: when each row collects light', tx, 34, ink, 'left', '600 13px system-ui, sans-serif');
+  ctx.fillStyle = tok('--panel2') || tok('--panel'); ctx.fillRect(tx, ty, tw, th);
+  ctx.fillStyle = tok('--accent') + '55';
+  ctx.beginPath(); ctx.moveTo(X(0), ty); ctx.lineTo(X(T), ty + th); ctx.lineTo(X(T + t), ty + th); ctx.lineTo(X(t), ty); ctx.closePath(); ctx.fill();
+  line(ctx, [[X(0), ty], [X(T), ty + th]], tok('--ray'), 2.5);
+  line(ctx, [[X(t), ty], [X(T + t), ty + th]], tok('--rose'), 2.5);
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.strokeRect(tx, ty, tw, th);
+  // per-row arrow on middle row
+  const my = ty + th / 2; arrow(ctx, X(T / 2), my, X(T / 2 + t), my, ink, 1.5); arrow(ctx, X(T / 2 + t), my, X(T / 2), my, ink, 1.5);
+  const lx = X(T / 2 + t) + 10, fits = lx < tx + tw - 110;
+  text(ctx, `each row: ${fmtT(t)}`, fits ? lx : X(T / 2) - 10, my + 4, ink, fits ? 'left' : 'right', '600 12px system-ui, sans-serif');
+  text(ctx, 'top row', tx - 6, ty + 12, mu, 'right', '12px system-ui, sans-serif');
+  text(ctx, 'bottom', tx - 6, ty + th - 2, mu, 'right', '12px system-ui, sans-serif');
+  // time ticks
+  const step = span > 0.02 ? 0.005 : span > 0.008 ? 0.002 : 0.001;
+  for (let s = 0; s <= span; s += step) { line(ctx, [[X(s), ty + th], [X(s), ty + th + 5]], mu, 1); text(ctx, `${Math.round(s * 1000)}`, X(s), ty + th + 18, mu, 'center', '12px ui-monospace, Menlo, monospace'); }
+  text(ctx, 'ms', tx + tw + 14, ty + th + 18, mu, 'right', '12px system-ui, sans-serif');
+  line(ctx, [[tx, ty + th + 36], [tx + 18, ty + th + 36]], tok('--ray'), 2.5); text(ctx, 'first curtain edge (row opens)', tx + 24, ty + th + 40, tok('--ray'), 'left', '12px system-ui, sans-serif');
+  line(ctx, [[tx + 230, ty + th + 36], [tx + 248, ty + th + 36]], tok('--rose'), 2.5); text(ctx, 'second curtain edge (closes)', tx + 254, ty + th + 40, tok('--rose'), 'left', '12px system-ui, sans-serif');
+  line(ctx, [[X(C1.tau), ty - 6], [X(C1.tau), ty + th + 6]], ink, 1.5, [4, 3]);
+  dot(ctx, X(C1.tau), ty - 6, 5, tok('--accent'));
+  // readouts
+  const slit = Math.min(1, t / T) * SENSOR.h;
+  setV('r1a', fmtT(t));
+  setV('r1b', t >= T ? `full frame (${SENSOR.h} mm)` : `${slit.toFixed(1)} mm`, t >= T ? 'ok' : 'warn');
+  setV('r1c', ms(end));
+  setV('r1d', t >= sync ? 'Yes: flash OK' : 'No: slit only', t >= sync ? 'ok' : 'bad');
+}
+if (Math.abs(Math.min(1, 0.001 / C1.T) * SENSOR.h - 3.1) > 0.01) throw new Error('self-check: slit height at 1/1000');
+bind('s1', draw1); onRedraw(draw1);
+draggable('c1', x => { if (x > 410) { const t = C1.speeds[+$('s1').value]; C1.tau = clamp((x - 410) / 440 * (C1.T + t) * 1.06, 0, C1.T + t); if (C1._raf) cancelAnimationFrame(C1._raf); draw1(); } });
+$('p1').addEventListener('click', () => { const t = C1.speeds[+$('s1').value]; playLin(C1, 'tau', 0, C1.T + t, 2600, draw1); });
+
+// ---------- 2. rolling shutter skew ----------
+const C2 = { carX: 0.8, a0: 0.3, Wm: 6 };                 // scene 6 m wide
+const C2P = { lx: 20, rx: 450, y: 40, w: 410, h: 290 };
+const sceneHm = C2.Wm * C2P.h / C2P.w;                    // ≈ 4.24 m
+function rsScene(ctx, time, v, rps) {
+  const k = C2P.w / C2.Wm;                                // px per metre
+  const g = ctx.createLinearGradient(0, 0, 0, C2P.h); g.addColorStop(0, '#9cc3e4'); g.addColorStop(1, '#e8eef2');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, C2P.w, C2P.h);
+  ctx.fillStyle = '#7d8a73'; ctx.fillRect(0, 3.85 * k, C2P.w, C2P.h);
+  ctx.fillStyle = '#55595f'; ctx.fillRect(0, 3.7 * k, C2P.w, 0.35 * k);
+  ctx.fillStyle = '#3d4249'; ctx.fillRect(4.9 * k, 0.6 * k, 0.09 * k, 3.2 * k);   // lamp post (still)
+  ctx.fillRect(4.75 * k, 0.6 * k, 0.4 * k, 0.07 * k);
+  // propeller
+  const cx = 1.7 * k, cy = 1.45 * k, R = 1.05 * k, ang = C2.a0 + 2 * Math.PI * rps * time;
+  ctx.fillStyle = '#5a5f66'; ctx.fillRect(cx - 4, cy, 8, 3.7 * k - cy);
+  ctx.fillStyle = '#c2462e';
+  for (let b = 0; b < 3; b++) { const a = ang + b * 2 * Math.PI / 3;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(R / 2, 0, R / 2, 0.11 * k, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  dot(ctx, cx, cy, 0.12 * k, '#2c2f35');
+  // car
+  const span = C2.Wm + 3.2, x = (((C2.carX * C2.Wm + v * time) % span) + span) % span - 2.8;
+  const cxp = x * k, top = 2.95 * k;
+  ctx.fillStyle = '#2f6fb0'; ctx.fillRect(cxp, top + 0.35 * k, 2.8 * k, 0.45 * k);
+  ctx.beginPath(); ctx.moveTo(cxp + 0.5 * k, top + 0.36 * k); ctx.lineTo(cxp + 0.9 * k, top); ctx.lineTo(cxp + 1.9 * k, top); ctx.lineTo(cxp + 2.3 * k, top + 0.36 * k); ctx.fill();
+  ctx.fillStyle = '#cfe3f2'; ctx.fillRect(cxp + 0.95 * k, top + 0.06 * k, 0.4 * k, 0.26 * k); ctx.fillRect(cxp + 1.45 * k, top + 0.06 * k, 0.4 * k, 0.26 * k);
+  ctx.fillStyle = '#1d1f23'; dot(ctx, cxp + 0.6 * k, top + 0.8 * k, 0.2 * k, '#1d1f23'); dot(ctx, cxp + 2.2 * k, top + 0.8 * k, 0.2 * k, '#1d1f23');
+  return cxp;
+}
+function draw2() {
+  const T = +$('s2m').value, kmh = +$('s2v').value, v = kmh / 3.6, rpm = +$('s2r').value, rps = rpm / 60;
+  out('s2vo', `${kmh} km/h`); out('s2ro', `${rpm} rpm`);
+  const { ctx } = prep('c2'), ink = tok('--ink'), mu = tok('--muted'), P = C2P;
+  text(ctx, 'The scene when the top row is read', P.lx, 28, ink, 'left', '600 13px system-ui, sans-serif');
+  text(ctx, 'The photo, assembled row by row', P.rx, 28, ink, 'left', '600 13px system-ui, sans-serif');
+  ctx.save(); ctx.beginPath(); ctx.rect(P.lx, P.y, P.w, P.h); ctx.clip(); ctx.translate(P.lx, P.y);
+  rsScene(ctx, 0, v, rps);
+  if (T > 0 && v > 0) {                                     // ghost: car position at end of readout
+    const k = P.w / C2.Wm, span = C2.Wm + 3.2, x = (((C2.carX * C2.Wm + v * T) % span) + span) % span - 2.8;
+    ctx.strokeStyle = '#ffffff'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeRect(x * k, 2.95 * k, 2.8 * k, 0.8 * k); ctx.setLineDash([]);
+  }
+  ctx.restore();
+  const rows = 145, bh = P.h / rows;
+  for (let i = 0; i < rows; i++) {
+    ctx.save(); ctx.beginPath(); ctx.rect(P.rx, P.y + i * bh, P.w, bh + 0.6); ctx.clip(); ctx.translate(P.rx, P.y);
+    rsScene(ctx, T * (i + 0.5) / rows, v, rps); ctx.restore();
+  }
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.strokeRect(P.lx, P.y, P.w, P.h); ctx.strokeRect(P.rx, P.y, P.w, P.h);
+  arrow(ctx, P.rx + P.w + 12, P.y + 10, P.rx + P.w + 12, P.y + P.h - 10, mu, 1.5);
+  text(ctx, `read over ${T ? ms(T) : '0 ms'}`, P.rx + P.w, P.y + P.h + 16, mu, 'right', '12px system-ui, sans-serif');
+  text(ctx, 'drag: propeller or car', P.lx, P.y + P.h + 16, mu, 'left', '12px system-ui, sans-serif');
+  const dx = v * T, lean = Math.atan(dx / sceneHm) * 180 / Math.PI;
+  setV('r2a', dx < 0.005 ? '0 cm' : dx < 1 ? `${Math.round(dx * 100)} cm` : `${dx.toFixed(2)} m`);
+  setV('r2b', `${lean.toFixed(1)}°`, lean < 1 ? 'ok' : lean < 5 ? 'warn' : 'bad');
+  const turns = rps * T; setV('r2c', `${turns.toFixed(2)} turn${turns === 1 ? '' : 's'}`, turns < 0.02 ? 'ok' : turns < 0.15 ? 'warn' : 'bad');
+}
+if (Math.abs(Math.atan(50 / 3.6 * 0.064 / sceneHm) * 180 / Math.PI - 11.8) > 0.3) throw new Error('self-check: rolling-shutter lean');
+bind(['s2m', 's2v', 's2r'], draw2); onRedraw(draw2);
+draggable('c2', (x, y) => {
+  if (x < C2P.lx || x > C2P.lx + C2P.w) return;
+  const k = C2P.w / C2.Wm, px = x - C2P.lx - 1.7 * k, py = y - C2P.y - 1.45 * k;
+  if (Math.hypot(px, py) < 1.15 * k) C2.a0 = Math.atan2(py, px); else C2.carX = clamp((x - C2P.lx) / C2P.w - 0.2, -0.3, 1);
+  draw2();
+});
+
+// ---------- 3. flicker banding ----------
+const C3 = { speeds: [1/50, 1/60, 1/100, 1/120, 1/125, 1/250, 1/500, 1/1000, 1/2000, 1/4000], phase: 0.0012 };
+// Row brightness relative to the lamp's mean, for an exposure [s, s+t] of I(τ) = 1 − m cos(ωτ).
+const rowB = (s, t, m, w) => 1 - m * (Math.sin(w * (s + t)) - Math.sin(w * s)) / (w * t);
+if (Math.abs(rowB(0.0013, 1 / 100, 0.8, 2 * Math.PI * 100) - 1) > 1e-9) throw new Error('self-check: whole-cycle exposure must be flat');
+function draw3() {
+  const fm = +$('s3f').value, ff = 2 * fm, w = 2 * Math.PI * ff, t = C3.speeds[+$('s3t').value], T = +$('s3m').value, m = +$('s3d').value / 100;
+  out('s3to', fmtT(t)); out('s3do', `${Math.round(m * 100)}%`);
+  const { ctx } = prep('c3'), ink = tok('--ink'), mu = tok('--muted');
+  // waveform
+  const gx = 50, gy = 46, gw = 380, gh = 120, span = Math.max(3 / ff, T + t) * 1.05 + C3.phase, X = s => gx + gw * s / span;
+  text(ctx, `Lamp brightness over time (${ff} Hz flicker)`, gx, 28, ink, 'left', '600 13px system-ui, sans-serif');
+  ctx.fillStyle = tok('--panel2') || tok('--panel'); ctx.fillRect(gx, gy, gw, gh);
+  const Y = I => gy + gh - (I / 2) * gh * 0.95;
+  const pts = []; for (let i = 0; i <= 400; i++) { const s = span * i / 400; pts.push([X(s), Y(1 - m * Math.cos(w * s))]); }
+  ctx.fillStyle = '#ffd27a55'; ctx.beginPath(); ctx.moveTo(gx, gy + gh); pts.forEach(p => ctx.lineTo(p[0], p[1])); ctx.lineTo(gx + gw, gy + gh); ctx.fill();
+  line(ctx, pts, tok('--accent'), 2);
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(gx, gy, gw, gh);
+  text(ctx, 'bright', gx - 6, gy + 12, mu, 'right', '12px system-ui, sans-serif'); text(ctx, 'dark', gx - 6, gy + gh, mu, 'right', '12px system-ui, sans-serif');
+  for (let s = 0; s <= span + 1e-9; s += 0.01) { line(ctx, [[X(s), gy + gh], [X(s), gy + gh + 4]], mu, 1); text(ctx, `${Math.round(s * 1000)}`, X(s), gy + gh + 16, mu, 'center', '12px ui-monospace, Menlo, monospace'); }
+  text(ctx, 'time (ms)', gx + gw, gy + gh + 30, mu, 'right', '12px system-ui, sans-serif');
+  // three rows' windows
+  const rowsShow = [['top row', 0], ['middle row', 0.5], ['bottom row', 1]], all = [];
+  rowsShow.forEach(([name, fr], i) => {
+    const s = C3.phase + T * fr, b = rowB(s, t, m, w), y = gy + gh + 48 + i * 26;
+    ctx.fillStyle = tok('--ray') + '33'; ctx.fillRect(X(s), gy, Math.max(1.5, X(s + t) - X(s)), gh);
+    ctx.fillStyle = tok('--ray'); ctx.fillRect(X(s), y - 9, Math.max(2, X(s + t) - X(s)), 10);
+    text(ctx, `${name}: ${(b * 100).toFixed(0)}%`, gx + gw + 8, y, ink, 'left', '12px ui-monospace, Menlo, monospace');
+    text(ctx, name.split(' ')[0], gx - 6, y, mu, 'right', '12px system-ui, sans-serif');
+  });
+  // frame of a white wall
+  const fx = 610, fy = 46, fw = 250, fh = 260, R = 130;
+  text(ctx, 'Photo of a white wall', fx, 28, ink, 'left', '600 13px system-ui, sans-serif');
+  let lo = 9, hi = -9;
+  for (let i = 0; i < R; i++) { const b = rowB(C3.phase + T * (i + 0.5) / R, t, m, w); lo = Math.min(lo, b); hi = Math.max(hi, b);
+    const g = Math.round(clamp(toSRGB(0.42 * b), 0, 255)); ctx.fillStyle = `rgb(${g},${Math.round(g * 0.97)},${Math.round(g * 0.9)})`; ctx.fillRect(fx, fy + i * fh / R, fw, fh / R + 0.6); }
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(fx, fy, fw, fh);
+  const cyc = t * ff, bands = ff * T, contrast = (hi - lo) / (hi + lo);   // Michelson contrast
+  setV('r3a', `${ff} Hz`);
+  const whole = Math.abs(cyc - Math.round(cyc)) < 0.02 && Math.round(cyc) >= 1;
+  setV('r3b', `${cyc.toFixed(2)}${whole ? ' (whole)' : ''}`, whole ? 'ok' : 'warn');
+  setV('r3c', bands < 0.6 ? `${bands.toFixed(1)} (brightness shift)` : `≈ ${bands.toFixed(1)}`);
+  setV('r3d', `${(contrast * 100).toFixed(0)}%`, contrast < 0.03 ? 'ok' : contrast < 0.15 ? 'warn' : 'bad');
+}
+bind(['s3f', 's3t', 's3m', 's3d'], draw3); onRedraw(draw3);
+draggable('c3', x => { if (x < 50 || x > 430) return; const ff = 2 * +$('s3f').value; C3.phase = clamp((x - 50) / 380, 0, 1) * 2 / ff; draw3(); });
+
+// ---------- 4. subject motion vs shake ----------
+const SUBJ = [{ v: 1.4, h: 1.7, car: 0 }, { v: 4, h: 1.7, car: 0 }, { v: 6, h: 1.8, car: 0 }, { v: 50 / 3.6, h: 1.5, car: 1 }];
+const C4speeds = [1/4, 1/8, 1/15, 1/30, 1/60, 1/80, 1/125, 1/250, 1/500, 1/1000, 1/2000, 1/4000, 1/8000];
+const OMEGA = 0.03;                                      // rad/s, illustrative hand-shake rate
+const dMap4 = logMap(1, 30);
+const blurSubject = (v, t, f, sMm) => v * 1000 * t * f / (sMm - f);   // mm on sensor
+if (Math.abs(blurSubject(1.4, 1 / 60, 50, 5000) / PX - 63) > 1.5) throw new Error('self-check: walker blur px');
+if (Math.abs(50 * OMEGA / (1.5 * 50) - COC) > 1e-3) throw new Error('self-check: shake model vs reciprocal rule');
+const sprite4 = document.createElement('canvas'), blur4 = document.createElement('canvas');
+function subjectSprite(car) {
+  const W = 260, H = 240; sprite4.width = W; sprite4.height = H; const x = sprite4.getContext('2d'); x.clearRect(0, 0, W, H);
+  if (car) { x.fillStyle = '#2f6fb0'; x.fillRect(10, 120, 240, 60); x.beginPath(); x.moveTo(50, 121); x.lineTo(85, 70); x.lineTo(175, 70); x.lineTo(210, 121); x.fill();
+    x.fillStyle = '#cfe3f2'; x.fillRect(90, 78, 38, 38); x.fillRect(134, 78, 38, 38); x.fillStyle = '#1b1d21'; x.beginPath(); x.arc(60, 182, 24, 0, 7); x.arc(200, 182, 24, 0, 7); x.fill(); }
+  else drawPerson(x, W / 2, 132, 0.95);
+}
+function draw4() {
+  const S = SUBJ[+$('s4s').value], t = C4speeds[+$('s4t').value], f = +$('s4f').value, s = dMap4.val(+$('s4d').value), ibis = $('s4i').value === '1';
+  out('s4to', fmtT(t)); out('s4fo', `${f} mm`); out('s4do', fmtM(s));
+  const bS = blurSubject(S.v, t, f, s * 1000), om = OMEGA / (ibis ? 8 : 1), bK = f * om * t;
+  const { ctx } = prep('c4'), ink = tok('--ink'), mu = tok('--muted');
+  // map
+  const mx = d => 110 + 720 * Math.log(d) / Math.log(30), my = 74;
+  text(ctx, 'Bird\'s-eye view (distance on a log scale)', 30, 22, ink, 'left', '600 13px system-ui, sans-serif');
+  line(ctx, [[mx(1), my], [mx(30), my]], tok('--line'), 2);
+  [1, 2, 3, 5, 10, 20, 30].forEach(d => { line(ctx, [[mx(d), my - 4], [mx(d), my + 4]], mu, 1); text(ctx, `${d} m`, mx(d), my + 20, mu, 'center', '12px ui-monospace, Menlo, monospace'); });
+  ctx.fillStyle = tok('--ink'); ctx.fillRect(40, my - 12, 34, 24); ctx.fillRect(74, my - 7, 14, 14);
+  text(ctx, 'camera', 57, my + 28, mu, 'center', '12px system-ui, sans-serif');
+  dot(ctx, mx(s), my, 11, tok('--accent'));
+  arrow(ctx, mx(s), my - 14, mx(s), my - 44, tok('--rose'), 2);
+  text(ctx, `${S.v.toFixed(1)} m/s across the frame`, mx(s) + (mx(s) > 640 ? -10 : 10), my - 30, tok('--rose'), mx(s) > 640 ? 'right' : 'left', '12px system-ui, sans-serif');
+  // recorded image at 100% (one canvas pixel = one sensor pixel)
+  const px0 = 30, py0 = 118, pw = 820, ph = 270, kpx = 1 / PX;          // display px per sensor mm
+  ctx.save(); ctx.beginPath(); ctx.rect(px0, py0, pw, ph); ctx.clip();
+  ctx.fillStyle = '#dfe4e2'; ctx.fillRect(px0, py0, pw, ph);
+  const imgH = S.h * 1000 * f / (s * 1000 - f);                          // subject height on sensor, mm
+  const shakeD = Math.min(800, bK * kpx);
+  const n = 40;
+  ctx.fillStyle = '#4a4f57'; ctx.globalAlpha = Math.min(1, 1.6 / n);   // background poles, smeared by shake only
+  for (let p = 60; p < pw; p += 110) for (let i = 0; i < n; i++) ctx.fillRect(px0 + p - shakeD / 2 + shakeD * i / (n - 1), py0, 10, ph);
+  ctx.globalAlpha = 1;
+  subjectSprite(S.car);
+  const bottom = S.car ? 206 : 222, sc = imgH * kpx / bottom;            // display px per sprite px
+  const subjS = Math.min(3000, (bS + bK) * kpx / sc);                    // smear in sprite px
+  blur4.width = Math.ceil(sprite4.width + subjS + 2); blur4.height = sprite4.height; const b = blur4.getContext('2d');
+  b.clearRect(0, 0, blur4.width, blur4.height); b.globalCompositeOperation = 'lighter'; b.globalAlpha = 1 / n;
+  for (let i = 0; i < n; i++) b.drawImage(sprite4, subjS * i / (n - 1), 0);
+  const [ax, ay] = S.car ? [130 + subjS / 2, 140] : [130 + subjS / 2, 24];   // anchor: head of a person, centre of a car
+  const dx = px0 + pw / 2 - ax * sc, dy = S.car ? py0 + ph / 2 - ay * sc : py0 + Math.max(60, Math.min(ph / 2, 40 + 12 * sc)) - ay * sc;
+  ctx.drawImage(blur4, dx, dy, blur4.width * sc, blur4.height * sc);
+  ctx.restore();
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(px0, py0, pw, ph);
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(px0, py0, 330, 24);
+  text(ctx, '100% view: one screen pixel = one sensor pixel', px0 + 8, py0 + 17, '#2a2f36', 'left', '12px system-ui, sans-serif');
+  const sP = bS / PX, kP = bK / PX, tHand = 1 / (1.5 * f) * (ibis ? 8 : 1);
+  setV('r4a', `${fmtPx(sP)} (${Math.round(bS * 1000)} µm)`, bS < COC ? 'ok' : bS < 3 * COC ? 'warn' : 'bad');
+  setV('r4b', fmtPx(kP), bK < COC * 1.01 ? 'ok' : bK < 3 * COC ? 'warn' : 'bad');
+  setV('r4c', `${fmtT(tHand)}${ibis ? ' (IBIS)' : ''}`);
+  const worst = Math.max(bS, bK);
+  setV('r4d', worst < COC ? 'Sharp' : bS >= bK ? 'Subject motion' : 'Camera shake', worst < COC ? 'ok' : 'bad');
+}
+bind(['s4s', 's4t', 's4f', 's4d', 's4i'], draw4); onRedraw(draw4);
+draggable('c4', (x, y) => { if (y > 110) return; const d = Math.exp((x - 110) / 720 * Math.log(30)); $('s4d').value = dMap4.pos(clamp(d, 1, 30)); draw4(); });
+
+// ---------- 5. IBIS ----------
+const C5 = { speeds: [1/250, 1/125, 1/60, 1/30, 1/15, 1/8, 1/4, 1/2, 1], t0: performance.now(), nudge: 0, paused: false, frozen: 2.3 };
+const wob = [[0.0014, 1.3, 0.2], [0.0010, 2.9, 1.7], [0.0007, 5.3, 4.1], [0.0003, 8.7, 2.6]];   // rad, Hz, phase (illustrative)
+const theta = s => wob.reduce((a, [A, fr, ph]) => a + A * Math.sin(2 * Math.PI * fr * s + ph), 0);
+const RESID = 1 / 8;                                     // 3-stop conservative residual
+function smear(fn, a, b) { let lo = 1e9, hi = -1e9; for (let i = 0; i <= 200; i++) { const v = fn(a + (b - a) * i / 200); lo = Math.min(lo, v); hi = Math.max(hi, v); } return hi - lo; }
+function draw5() {
+  const now = C5.paused || reduceMotion ? C5.frozen : (performance.now() - C5.t0) / 1000;
+  const ibis = $('s5i').value === '1', f = +$('s5f').value, t = C5.speeds[+$('s5t').value], vs = +$('s5v').value / 10;
+  out('s5fo', `${f} mm`); out('s5to', fmtT(t)); out('s5vo', `${vs.toFixed(1)} m/s`);
+  C5.nudge *= 0.9;
+  const th = s => theta(s) + C5.nudge;
+  const raw = s => f * th(s), subj = s => vs * 1000 * s * f / (3000 - f);   // mm on sensor
+  const withI = s => (ibis ? raw(s) * RESID : raw(s));
+  const { ctx } = prep('c5'), ink = tok('--ink'), mu = tok('--muted');
+  // side view
+  const ang = th(now) * 25, cx = 190, cy = 180;          // exaggerate tilt ×25 for visibility
+  text(ctx, 'Side view (tilt exaggerated)', 20, 26, ink, 'left', '600 13px system-ui, sans-serif');
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-ang);
+  ctx.fillStyle = tok('--muted') + '55'; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+  ctx.fillRect(-110, -70, 120, 140); ctx.strokeRect(-110, -70, 120, 140);       // body
+  ctx.fillRect(10, -45, 30 + f * 1.6, 90); ctx.strokeRect(10, -45, 30 + f * 1.6, 90);  // lens
+  const shift = ibis ? -(raw(now) - withI(now)) / f * 25 * 120 : 0;            // sensor offset drawn (scaled)
+  ctx.fillStyle = '#e0a040'; ctx.fillRect(-70, -40 + clamp(shift, -25, 25), 10, 80);
+  line(ctx, [[-60, 0], [300, 0]], tok('--ray') + '88', 1, [5, 4]);
+  ctx.restore();
+  text(ctx, 'sensor', cx - 75, cy + 92, '#c07a20', 'center', '12px system-ui, sans-serif');
+  text(ctx, ibis ? 'IBIS on: sensor follows the image' : 'IBIS off: sensor fixed', 20, 318, mu, 'left', '12px system-ui, sans-serif');
+  // trace
+  const gx = 420, gy = 40, gw = 430, gh = 250, win = 1, Y = mm => gy + gh / 2 - mm / 0.3 * (gh / 2);
+  text(ctx, 'Image position on the sensor, last 1 s', gx, 26, ink, 'left', '600 13px system-ui, sans-serif');
+  ctx.fillStyle = tok('--panel2') || tok('--panel'); ctx.fillRect(gx, gy, gw, gh);
+  const X = s => gx + gw * (1 - (now - s) / win);
+  ctx.fillStyle = tok('--accent') + '33'; ctx.fillRect(X(now - t), gy, Math.max(2, X(now) - X(now - t)), gh);
+  const tr = fn => { const p = []; for (let i = 0; i <= 240; i++) { const s = now - win + win * i / 240; p.push([X(s), clamp(Y(fn(s) - fn(now - t)), gy, gy + gh)]); } return p; };
+  line(ctx, tr(s => raw(s) + subj(s)), tok('--rose'), 2);
+  if (ibis) line(ctx, tr(s => withI(s) + subj(s)), tok('--ray'), 2.5);
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.strokeRect(gx, gy, gw, gh);
+  [-0.2, 0, 0.2].forEach(v => text(ctx, `${v > 0 ? '+' : ''}${Math.round(v * 1000)} µm`, gx - 6, Y(v) + 4, mu, 'right', '12px ui-monospace, Menlo, monospace'));
+  text(ctx, 'exposure', X(now) - 4, gy + gh - 8, tok('--accent'), 'right', '12px system-ui, sans-serif');
+  text(ctx, 'rose: IBIS off', gx + 8, gy + 16, tok('--rose'), 'left', '12px system-ui, sans-serif');
+  if (ibis) text(ctx, 'blue: IBIS on', gx + 110, gy + 16, tok('--ray'), 'left', '12px system-ui, sans-serif');
+  const a = now - t, b = now, sR = smear(raw, a, b), sI = smear(withI, a, b), sS = subj(t) - subj(0);
+  setV('r5a', fmtPx(sR / PX), sR < COC ? 'ok' : 'bad');
+  setV('r5b', fmtPx(sI / PX), sI < COC ? 'ok' : sI < 2 * COC ? 'warn' : 'bad');
+  setV('r5c', fmtPx(sS / PX), sS < COC ? 'ok' : 'bad');
+  setV('r5d', `${fmtT(1 / (1.5 * f) * (ibis ? 8 : 1))}${ibis ? ' (3 stops)' : ''}`);
+}
+if (Math.abs(1 / (1.5 * 50) * 32 - 0.4267) > 1e-3) throw new Error('self-check: 5-stop IBIS at 50 mm');
+function loop5() { draw5(); if (!C5.paused && !reduceMotion) requestAnimationFrame(loop5); }
+bind(['s5i', 's5f', 's5t', 's5v'], draw5); onRedraw(draw5); loop5();
+$('p5').addEventListener('click', () => {
+  C5.paused = !C5.paused; $('p5').setAttribute('aria-pressed', C5.paused); $('p5').textContent = C5.paused ? 'Resume' : 'Pause';
+  if (C5.paused) C5.frozen = (performance.now() - C5.t0) / 1000; else { C5.t0 = performance.now() - C5.frozen * 1000; loop5(); }
+});
+draggable('c5', (x, y) => { if (x < 400) { C5.nudge = clamp((180 - y) / 90, -1, 1) * 0.0015; if (C5.paused || reduceMotion) draw5(); } });
+
+initChapter();
+</script>
+</body>
+</html>

@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>16 · Field guide · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+.sitbtns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.8rem; }
+.card { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 0.8rem 1rem; margin-top: 0.8rem; font-size: 0.93rem; }
+.card dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.9rem; margin: 0.4rem 0 0; }
+.card dt { font: 600 0.72rem var(--f-mono); text-transform: uppercase; color: var(--muted); padding-top: 0.2rem; }
+.card dd { margin: 0; }
+.card .why { margin: 0.6rem 0 0; color: var(--muted); }
+.qbtns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.assign { display: grid; gap: 0.6rem; margin-top: 0.8rem; }
+.assign details { background: var(--panel); margin: 0; }
+.assign summary { display: flex; gap: 0.6rem; align-items: baseline; }
+.assign summary .n { font: 600 0.85rem var(--f-mono); color: var(--accent); }
+.assign summary .chip { margin-left: auto; font: 600 0.7rem var(--f-mono); color: var(--muted); white-space: nowrap; }
+.assign ol { margin: 0.4rem 0; padding-left: 1.2rem; }
+.assign label.done { display: flex; gap: 0.4rem; align-items: center; font-weight: 600; font-size: 0.85rem; margin-top: 0.4rem; }
+.gloss { columns: 2 320px; column-gap: 1.6rem; margin-top: 0.8rem; }
+.gloss div { break-inside: avoid; padding: 0.3rem 0; border-bottom: 1px dashed var(--line); font-size: 0.9rem; }
+.gloss b { font-weight: 600; } .gloss a { font: 0.75rem var(--f-mono); margin-left: 0.3rem; }
+.gloss .letter { font: 700 1.2rem var(--f-display); color: var(--accent); border: 0; padding-top: 0.6rem; }
+input[type="search"] { font: inherit; width: 100%; padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.ja td:nth-child(2) { font-size: 1rem; } .ja td:last-child { white-space: nowrap; }
+</style>
+</head>
+<body data-chapter="16">
+<header class="ch">
+  <div class="eyebrow">Chapter 16 · Putting it together</div>
+  <h1>Field guide</h1>
+  <p class="lede">A compact reference to take outside: starting settings for common situations and why they work, a chooser for when you are unsure, ten exercises with the real camera, and a glossary of every term in the course.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>A reliable starting point for eight common situations</li>
+      <li>How to decide quickly what matters most in a shot</li>
+      <li>Ten hands-on exercises that make each chapter stick</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li>The whole course; each item links back to its chapter</li>
+      <li><a href="15-simulator.html">Chapter 15</a> to try settings before going out</li>
+      <li>Takes ~20 min to read, plus the exercises</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <section class="block">
+    <h2>Starting settings by situation</h2>
+    <div class="story">
+      <p>These are starting points, not rules. Each one fixes the setting that matters most for that situation and lets the camera choose the rest. The gauges show where each setting sits on its full range, and the readout checks the recipe against typical light for that situation using the exposure equation from <a href="13-exposure.html">Chapter 13</a>.</p>
+    </div>
+    <div class="sitbtns" id="sitBtns" role="group" aria-label="Situation"></div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="275" style="aspect-ratio:880/275"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1ev">Light level in your scene <output id="s1evo"></output></label><input type="range" id="s1ev" min="-2" max="16" value="10"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">ISO needed</div><div class="v" id="r1iso"></div></div>
+        <div class="metric"><div class="k">Verdict</div><div class="v" id="r1v"></div></div>
+        <div class="metric"><div class="k">Typical light here</div><div class="v" id="r1t"></div></div>
+      </div>
+      <p class="caption">ISO needed = 100 × N² / (t × 2<sup>EV</sup>). The amber bands are the recommended ranges; the dots are the specific values in the recipe card. Typical EV values are approximate.</p>
+    </div>
+    <div class="card" id="sitCard" aria-live="polite"></div>
+    <div class="try"><strong>Try this:</strong> pick "Indoor sports" and drag the light level down to EV 5. The ISO needed nears 25 000. That is the moment to accept a slower shutter, or a brighter venue.</div>
+  </section>
+
+  <section class="block">
+    <h2>When unsure: what matters most?</h2>
+    <div class="story">
+      <p>Every photograph trades three things: <b>motion</b> (freezing or blurring movement), <b>depth</b> (how much is sharp from front to back) and <b>noise</b> (how clean the image is). Light is limited, so you can rarely have all three. Answer two questions and the chooser gives a concrete setup.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="300" style="aspect-ratio:880/300"></canvas>
+      <p class="q" style="margin:0.8rem 0 0;font-weight:600">1. What matters most in this shot?</p>
+      <div class="qbtns" id="q1">
+        <button data-v="motion">Motion</button><button data-v="depth">Depth</button><button data-v="noise">Noise / low light</button>
+      </div>
+      <p class="q" style="margin:0.8rem 0 0;font-weight:600" id="q2t">2. …</p>
+      <div class="qbtns" id="q2"></div>
+      <div class="card" id="advice" aria-live="polite"></div>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> before your next shot, say the answer to question 1 out loud. Then set only the one control that answers it (shutter for motion, aperture for depth, light for noise) and leave the rest to the camera.</div>
+  </section>
+
+  <section class="block">
+    <h2>Ten exercises with the real camera</h2>
+    <div class="story">
+      <p>Each exercise takes 5–15 minutes and makes one chapter visible in your own pictures. Tick them off as you go; progress stays in this browser only. For exercise 2, use the predictor first, then measure.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c3" data-w="880" data-h="230" style="aspect-ratio:880/230"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s3f">Focal length <output id="s3fo"></output></label><input type="range" id="s3f" min="18" max="50" value="50"></div>
+        <div class="ctl"><label for="s3n">Aperture <output id="s3no"></output></label><input type="range" id="s3n" min="0" max="18" value="0"></div>
+        <div class="ctl"><label for="s3s">Focus distance <output id="s3so"></output></label><input type="range" id="s3s" min="30" max="300" value="100"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Near limit</div><div class="v" id="r3n"></div></div>
+        <div class="metric"><div class="k">Far limit</div><div class="v" id="r3f"></div></div>
+        <div class="metric"><div class="k">Total depth</div><div class="v" id="r3t"></div></div>
+        <div class="metric"><div class="k">Exercises done</div><div class="v" id="r3d"></div></div>
+      </div>
+      <p class="caption">Depth-of-field predictor for exercise 2 (circle of confusion 0.02 mm, <a href="06-focus.html">Chapter 6</a>). The ruler shows what should look sharp when you photograph a tape measure at an angle. Drag on the ruler to set the focus distance. The ring at the right counts finished exercises.</p>
+    </div>
+    <div class="assign" id="assign"></div>
+  </section>
+
+  <section class="block">
+    <h2>Glossary</h2>
+    <div class="story">
+      <p>Every term defined in the course, alphabetically, with the chapter where it is explained. Type to filter.</p>
+    </div>
+    <div class="sim">
+      <label for="gq" style="font-weight:600;font-size:0.85rem;color:var(--muted)">Filter terms</label>
+      <input type="search" id="gq" placeholder="e.g. focus, noise, shutter">
+      <div class="readout"><div class="metric"><div class="k">Terms shown</div><div class="v" id="gcount"></div></div></div>
+      <div class="gloss" id="gloss"></div>
+    </div>
+    <h3>Japanese menu names (Japanese-market α6700)</h3>
+    <div class="story">
+      <p>A camera bought in Japan may show its menus in Japanese. The names below are copied from Sony's Japanese help guide for the ILCE-6700; names that could not be checked there are left out. The filter above also searches this table.</p>
+    </div>
+    <div class="table-wrap"><table class="data ja" id="ja">
+      <thead><tr><th>English menu</th><th>Japanese menu</th><th>Options (Japanese)</th><th>Ch</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="note">Source: Sony ILCE-6700 Help Guide, Japanese edition (helpguide.sony.net/ilc/2320/v1/ja/). Menu wording can change with firmware updates.</p>
+  </section>
+
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">You photograph a child's football match on a sunny afternoon. What do you set first?</p>
+      <button data-why="Aperture controls depth. It matters less here than freezing the action.">Aperture f/8 for depth of field.</button>
+      <button data-ok data-why="Motion matters most. S mode at 1/1000 s or faster freezes running players; Auto ISO handles the light, and AF-C with tracking follows them.">Shutter speed 1/1000 s or faster, with AF-C.</button>
+      <button data-why="ISO 100 is a good result in sun, but setting it first does nothing for freezing motion. Let Auto ISO pick it.">ISO 100.</button>
+    </div>
+    <div class="quiz"><p class="q">In exercise 2 (50 mm, f/2.8, focused at 1 m) how deep should the sharp zone be?</p>
+      <button data-why="That is far too much for 50 mm f/2.8 at 1 m.">About 50 cm.</button>
+      <button data-ok data-why="dof(50, 2.8, 1000) gives about 97.9 cm to 102.2 cm: roughly 4.3 cm in total.">About 4–5 cm.</button>
+      <button data-why="Real depth of field is not zero. With a 0.02 mm circle of confusion it is a few centimetres here.">Under 5 mm.</button>
+    </div>
+    <div class="quiz"><p class="q">A Japanese-market α6700 shows 「コンティニュアスAF」. Which mode is that?</p>
+      <button data-why="AF-S is シングルAF.">AF-S</button>
+      <button data-ok data-why="コンティニュアスAF is Continuous AF (AF-C).">AF-C</button>
+      <button data-why="DMF is ダイレクトマニュアルフォーカス.">DMF</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Start every shot by naming what matters most: motion, depth or noise.</li>
+      <li>Fix that one control (S for motion, A for depth, more light or a slower shutter for noise) and let Auto ISO handle the rest.</li>
+      <li>Use AF-C with subject recognition for anything that moves; AF-S for still subjects.</li>
+      <li>Check a 100 % view before you leave the scene.</li>
+      <li>The ten exercises turn each chapter into something you have seen with your own camera.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+function check(name, got, want, tol) { if (!(Math.abs(got - want) <= tol)) throw new Error(`self-check: ${name} = ${got}, expected ${want}`); }
+const L = n => { const c = CHAPTERS.find(x => x.n === n); return `<a href="${c.file}">Ch ${n}</a>`; };
+
+// ---------- 1: situations ----------
+// N/t ranges are recommendations; ev = typical light (approx).
+const SIT = [
+  { name: 'Portrait, open shade', ev: 12, N: [2.8, 4], t: [1 / 250, 1 / 1000], n: 2.8, tt: 1 / 1000, mode: 'A', iso: 'AUTO (Min. SS: STD)', af: 'AF-C · Wide · Human recognition', wb: 'Auto (or Shade)', lens: 'Sigma at 50 mm, 1.5–3 m away',
+    why: `f/2.8 at 50 mm blurs the background (${L(7)}); a longer focal length and stepping back flatters faces (${L(5)}); eye AF keeps the near eye sharp (${L(14)}).` },
+  { name: 'Night street portrait', ev: 4, N: [2.8, 2.8], t: [1 / 125, 1 / 50], n: 2.8, tt: 1 / 75, mode: 'A', iso: 'AUTO, up to 6400', af: 'AF-S · Human recognition', wb: 'Auto (keep some warmth)', lens: 'Sigma at 50 mm',
+    why: `Wide open for light and big bokeh discs from street lamps (${L(7)}); IBIS lets the shutter stay near 1/(1.5 f) (${L(11)}); ISO 6400 is still clean enough at normal size (${L(9)}).` },
+  { name: 'Kids or pets running', ev: 13, N: [2.8, 4], t: [1 / 1000, 1 / 2000], n: 4, tt: 1 / 1000, mode: 'S', iso: 'AUTO', af: 'AF-C · Tracking: Wide · Human or Animal', wb: 'Auto', lens: 'Sigma at 35–50 mm',
+    why: `1/1000 s freezes a running child at a few metres (${L(11)}); AF-C predicts the approach (${L(14)}); continuous drive raises the odds of a peak moment.` },
+  { name: 'Indoor sports (LED)', ev: 7, N: [2.8, 2.8], t: [1 / 500, 1 / 1000], n: 2.8, tt: 1 / 1000, mode: 'M', iso: 'AUTO', af: 'AF-C · Tracking: Zone · Human', wb: 'Auto, or C.Temp. matched to the lights', lens: 'Sigma at 50 mm',
+    why: `M with Auto ISO locks the shutter and aperture you need (${L(13)}); mechanical shutter with Anti-flicker Shoot. avoids LED banding (${L(11)}).` },
+  { name: 'Landscape, front to back', ev: 15, N: [8, 11], t: [1 / 60, 1 / 500], n: 8, tt: 1 / 500, mode: 'A', iso: '100', af: 'MF at ≈2 m (hyperfocal at 18 mm f/8), or AF-S on something ⅓ into the scene', wb: 'Daylight', lens: 'Sigma at 18 mm',
+    why: `At 18 mm f/8 the hyperfocal distance is about 2 m, so everything from about 1 m to infinity is sharp (${L(6)}); beyond f/11 diffraction softens detail (${L(7)}).` },
+  { name: 'Indoors, still subject, dim', ev: 5, N: [2.8, 2.8], t: [1 / 30, 1 / 8], n: 2.8, tt: 1 / 15, mode: 'A', iso: 'AUTO (Min. SS: SLOW)', af: 'AF-S · Spot or Human recognition', wb: 'Auto, or Incandescent under bulbs', lens: 'Sigma at 18–24 mm',
+    why: `A wide focal length plus IBIS tolerates slow shutters (${L(11)}); every stop of shutter you gain is a stop less ISO and noise (${L(9)}).` },
+  { name: 'Birds and wildlife', ev: 13, N: [6.3, 8], t: [1 / 1000, 1 / 2000], n: 6.3, tt: 1 / 1000, mode: 'S', iso: 'AUTO', af: 'AF-C · Tracking: Spot M · Bird or Animal', wb: 'Auto', lens: '55–210 at 210 mm',
+    why: `At 210 mm both shake and subject motion are magnified, so start at 1/1000 s (${L(11)}); recognition stops AF grabbing twigs (${L(14)}).` },
+  { name: 'Street, daytime', ev: 14, N: [5.6, 8], t: [1 / 500, 1 / 250], n: 8, tt: 1 / 500, mode: 'A', iso: 'AUTO (Min. SS: FAST)', af: 'AF-C · Wide · Human', wb: 'Auto', lens: 'Sigma at 18–24 mm',
+    why: `f/8 at a wide focal length gives deep depth of field for unposed scenes (${L(6)}); a fast Min. SS keeps walkers sharp (${L(13)}).` },
+];
+let sit = 2;
+const NX = n => 200 + 640 * Math.log(n / 2.8) / Math.log(22 / 2.8), TX = t => 200 + 640 * Math.log(30 / t) / Math.log(30 * 8000), IX = i => 200 + 640 * Math.log(i / 100) / Math.log(320);
+function draw1() {
+  const s = SIT[sit], ev = +$('s1ev').value; out('s1evo', `EV ${ev}`);
+  const { ctx } = prep('c1'), mut = tok('--muted');
+  const iso = 100 * s.n * s.n / (s.tt * Math.pow(2, ev));
+  const rows = [['Aperture', NX, [2.8, 4, 5.6, 8, 11, 16, 22].map(n => [n, `f/${n}`]), s.N.map(NX), NX(s.n)],
+                ['Shutter', TX, [[1, '1 s'], [1 / 15, '1/15'], [1 / 125, '1/125'], [1 / 1000, '1/1000'], [1 / 8000, '1/8000']], s.t.map(TX), TX(s.tt)],
+                ['ISO needed', IX, [[100, '100'], [400, '400'], [1600, '1600'], [6400, '6400'], [32000, '32000']], [IX(100), IX(6400)], IX(clamp(iso, 100, 32000))]];
+  rows.forEach(([name, X, ticks, band, v], i) => {
+    const y = 50 + i * 75;
+    text(ctx, name, 180, y + 5, tok('--ink'), 'right', '600 13px ui-sans-serif, system-ui, sans-serif');
+    line(ctx, [[200, y], [840, y]], tok('--line'), 6);
+    ctx.fillStyle = (i === 2 ? tok('--ok') : tok('--accent')) + '66'; ctx.fillRect(Math.min(...band) - 4, y - 9, Math.abs(band[1] - band[0]) + 8, 18);
+    ticks.forEach(([val, lab]) => { line(ctx, [[X(val), y + 10], [X(val), y + 15]], mut); text(ctx, lab, X(val), y + 30, mut, 'center', '12px ui-monospace, Menlo, monospace'); });
+    dot(ctx, v, y, 8, i === 2 ? (iso > 32000 ? tok('--bad') : iso > 6400 ? tok('--warn') : tok('--ok')) : tok('--accent'));
+  });
+  text(ctx, 'green band: ISO 100–6400, clean on this sensor', 840, 266, mut, 'right');
+  setV('r1iso', iso < 90 ? `${Math.round(iso)} → 100 (too bright)` : iso > 32000 ? `${Math.round(iso)} (beyond 32000)` : String(Math.round(iso)), iso < 90 ? 'warn' : iso <= 6400 ? 'ok' : iso <= 32000 ? 'warn' : 'bad');
+  setV('r1v', iso < 90 ? 'Close the aperture or use a faster shutter' : iso <= 6400 ? 'Recipe works' : iso <= 32000 ? 'Works, with visible noise' : 'Too dark for this recipe', iso <= 6400 && iso >= 90 ? 'ok' : 'warn');
+  setV('r1t', `EV ${s.ev} (approx.)`);
+}
+function showSit(i) {
+  sit = i; const s = SIT[i];
+  $$('#sitBtns button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  $('sitCard').innerHTML = `<b>${s.name}</b><dl><dt>Mode</dt><dd>${s.mode}</dd><dt>Aperture</dt><dd>f/${s.N[0]}${s.N[1] !== s.N[0] ? `–f/${s.N[1]}` : ''}</dd><dt>Shutter</dt><dd>${fmtT(s.t[0])}${s.t[1] !== s.t[0] ? ` – ${fmtT(s.t[1])}` : ''}</dd><dt>ISO</dt><dd>${s.iso}</dd><dt>Focus</dt><dd>${s.af}</dd><dt>White balance</dt><dd>${s.wb}</dd><dt>Lens</dt><dd>${s.lens}</dd></dl><p class="why"><b>Why:</b> ${s.why}</p>`;
+  const from = +$('s1ev').value; animateValue('s1ev', glide(from, s.ev, 10), 22, draw1);
+}
+$('sitBtns').innerHTML = SIT.map((s, i) => `<button>${s.name}</button>`).join('');
+$$('#sitBtns button').forEach((b, i) => b.addEventListener('click', () => showSit(i)));
+bind('s1ev', draw1); onRedraw(draw1); showSit(2);
+check('sports ISO at EV7', 100 * 2.8 * 2.8 * 1000 / Math.pow(2, 7), 6125, 1);
+check('hyperfocal 18 f/8 (mm)', dof(18, 8).H, 2043, 1);
+
+// ---------- 2: decision chooser ----------
+const TREE = {
+  motion: { q: 'How fast is the subject?', opts: { fast: 'Fast: running, sport, flight', slow: 'Slow: walking, gestures, hand-held scene' } },
+  depth: { q: 'Which depth do you want?', opts: { shallow: 'Shallow: blurred background', deep: 'Deep: sharp front to back' } },
+  noise: { q: 'Can the subject and camera keep still?', opts: { still: 'Yes: still subject, steady hands or support', moving: 'No: people moving' } },
+};
+const ADVICE = {
+  'motion.fast': `<b>S mode, 1/1000 s or faster, Auto ISO.</b> AF-C with Tracking and subject recognition; continuous drive. Accept a higher ISO: noise is easier to live with than blur (${L(11)}, ${L(14)}).`,
+  'motion.slow': `<b>A mode at f/2.8–f/4, Auto ISO with ISO AUTO Min. SS set to FAST.</b> The camera keeps the shutter around 1/250 s and raises ISO only when needed (${L(13)}).`,
+  'depth.shallow': `<b>A mode at the widest aperture (f/2.8), longest focal length, subject close, background far.</b> Background blur grows with focal length squared and falls with distance (${L(7)}).`,
+  'depth.deep': `<b>A mode at f/8–f/11, short focal length (18 mm), focus near the hyperfocal distance</b> (about 2 m at 18 mm f/8). Avoid f/16–22, where diffraction softens detail (${L(6)}, ${L(7)}).`,
+  'noise.still': `<b>A mode wide open, IBIS on, ISO AUTO Min. SS set to SLOW</b> (or a tripod and ISO 100). Every stop of slower shutter is a stop less ISO (${L(9)}, ${L(11)}).`,
+  'noise.moving': `<b>Wide open, shutter near 1/125 s, accept ISO up to 6400–12800.</b> Expose as brightly as possible without clipping highlights; brightening a dark file later raises noise more (${L(12)}, ${L(13)}).`,
+};
+const st2 = { a: 'motion', b: null, glow: 0 };
+function draw2() {
+  const { ctx } = prep('c2'), mut = tok('--muted'), ink = tok('--ink'), acc = tok('--accent');
+  const root = [440, 40], L1 = { motion: [150, 140], depth: [440, 140], noise: [730, 140] };
+  const box = (x, y, w, lab, on) => {
+    ctx.fillStyle = on ? acc + '33' : tok('--panel2'); ctx.strokeStyle = on ? acc : tok('--line'); ctx.lineWidth = on ? 2 : 1;
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - 17, w, 34, 8); ctx.fill(); ctx.stroke();
+    text(ctx, lab, x, y + 5, on ? ink : mut, 'center', `${on ? 600 : 400} 13px ui-sans-serif, system-ui, sans-serif`);
+  };
+  Object.entries(L1).forEach(([k, [x, y]]) => {
+    line(ctx, [[root[0], root[1] + 17], [x, y - 17]], st2.a === k ? acc : tok('--line'), st2.a === k ? 2.5 : 1);
+    Object.keys(TREE[k].opts).forEach((o, j) => {
+      const lx = x + (j ? 70 : -70), ly = 240, on = st2.a === k && st2.b === o;
+      line(ctx, [[x, y + 17], [lx, ly - 17]], on ? acc : tok('--line'), on ? 2.5 : 1);
+      box(lx, ly, 130, TREE[k].opts[o].split(':')[0], on);
+    });
+    box(x, y, 170, { motion: 'Motion', depth: 'Depth', noise: 'Noise / low light' }[k], st2.a === k);
+  });
+  box(root[0], root[1], 220, 'What matters most?', true);
+  if (st2.b) { const [x] = L1[st2.a], lx = x + (Object.keys(TREE[st2.a].opts).indexOf(st2.b) ? 70 : -70); ctx.globalAlpha = 0.5 * (1 - st2.glow); dot(ctx, lx, 240, 30 + 30 * st2.glow, acc); ctx.globalAlpha = 1; }
+  text(ctx, 'click the buttons below, or the boxes', 870, 292, mut, 'right');
+}
+function setQ(a, b) {
+  st2.a = a; st2.b = b || null;
+  $$('#q1 button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === a));
+  $('q2t').textContent = `2. ${TREE[a].q}`;
+  $('q2').innerHTML = Object.entries(TREE[a].opts).map(([k, v]) => `<button data-v="${k}" aria-pressed="${k === st2.b}">${v}</button>`).join('');
+  $$('#q2 button').forEach(x => x.addEventListener('click', () => setQ(a, x.dataset.v)));
+  $('advice').innerHTML = st2.b ? ADVICE[`${a}.${st2.b}`] : 'Choose an answer to question 2.';
+  st2.glow = 0; tween(st2, { glow: 1 }, 600, draw2);
+}
+$$('#q1 button').forEach(x => x.addEventListener('click', () => setQ(x.dataset.v)));
+draggable('c2', (x, y) => {
+  const L1 = { motion: 150, depth: 440, noise: 730 };
+  if (y > 110 && y < 170) { const k = Object.keys(L1).find(k => Math.abs(x - L1[k]) < 90); if (k) setQ(k); }
+  if (y > 220 && y < 260) for (const k in L1) Object.keys(TREE[k].opts).forEach((o, j) => { if (Math.abs(x - (L1[k] + (j ? 70 : -70))) < 65) setQ(k, o); });
+});
+onRedraw(draw2); setQ('motion', 'fast');
+
+// ---------- 3: exercises + DoF predictor ----------
+const EX = [
+  { t: 'Count the seven blades', ch: 7, steps: ['Sigma at 50 mm, A mode, f/8.', 'Focus on something close (about 40 cm) with small bright lights far behind it (fairy lights, street lamps).', 'Shoot, then repeat at f/2.8.'], see: 'At f/8 each out-of-focus light is a heptagon: the Sigma has 7 aperture blades. At f/2.8 the rounded blades make the discs nearly circular, and bigger.' },
+  { t: 'Measure depth of field with a ruler', ch: 6, steps: ['Lay a tape measure on a table, pointing away from the camera.', 'Sigma at 50 mm, f/2.8, MF focused on the 1 m mark, camera about 1 m from it, looking down at a shallow angle.', 'Use the predictor above, then shoot and check at 100 %.'], see: 'The marks stay crisp over only a few centimetres, close to the predicted near and far limits. Repeat at f/8 and watch the zone grow.' },
+  { t: 'Bend a fan with the electronic shutter', ch: 11, steps: ['Point at a running desk fan.', 'Shutter Type: Electronic, S mode at 1/4000 s.', 'Repeat with Shutter Type: Mechanical.'], see: 'With the electronic shutter the blades look bent or detached, because rows are read at different moments. The mechanical shutter shows much less bending.' },
+  { t: 'Catch LED flicker', ch: 11, steps: ['Under LED or fluorescent room lights, Electronic shutter, 1/2000 s, shoot a plain wall.', 'Switch to Mechanical, turn on Anti-flicker Shoot., shoot again.', 'Then try Electronic at 1/100 s (50 Hz region) or 1/120 s (60 Hz region).'], see: 'Dark horizontal bands appear at fast electronic speeds. They fade when the exposure spans whole flicker cycles, or with the mechanical shutter plus Anti-flicker Shoot.' },
+  { t: 'Find your hand-held limit', ch: 11, steps: ['Sigma at 50 mm, S mode, IBIS off. Shoot a detailed poster at 1/250, 1/60, 1/15, 1/4 s, three frames each.', 'Repeat with IBIS on.', 'Compare at 100 %.'], see: 'Without IBIS, frames get soft around 1/60–1/75 s (the 1/(1.5 f) rule). With IBIS you keep sharp frames at several stops slower; the exact gain depends on your hands.' },
+  { t: 'Climb the ISO ladder', ch: 9, steps: ['Tripod or table, a scene with dark and bright areas, M mode.', 'Shoot at ISO 100, 800, 6400, 32000, adjusting the shutter to keep the same brightness.', 'Compare the shadows at 100 %.'], see: 'Noise grows as ISO rises because each pixel collected fewer photons. ISO 6400 is usable for most viewing; 32000 shows heavy grain and lost colour.' },
+  { t: 'Fix a tungsten cast', ch: 10, steps: ['In a room lit by warm bulbs, shoot a white sheet of paper.', 'White balance: Auto, then Daylight, then Incandescent.'], see: 'Daylight renders the paper orange; Incandescent renders it nearly white; Auto lands in between and keeps a little warmth.' },
+  { t: 'Same face, different perspective', ch: 5, steps: ['Frame a person head-and-shoulders at 18 mm from close up.', 'Step back and frame the same way at 50 mm.'], see: 'At 18 mm and close, the nose looks bigger and the background wider. At 50 mm from farther away, features look flatter and the background is larger and blurrier. Perspective depends on distance.' },
+  { t: 'AF-S versus AF-C', ch: 14, steps: ['Ask someone to walk toward you from 8 m.', 'AF-S, half-press once, keep holding, shoot a burst.', 'Repeat in AF-C with Human recognition.'], see: 'AF-S frames drift out of focus as the person approaches; AF-C frames stay sharp on the eyes.' },
+  { t: 'Fool the meter', ch: 13, steps: ['P mode, fill the frame with a white wall (or snow), shoot.', 'Fill the frame with something black, shoot.', 'Repeat both with +1.7 EV and −1.7 EV compensation respectively.'], see: 'The meter makes both a middle grey: white looks dull, black looks washed out. Compensation restores the real tones.' },
+];
+function doneSet() { try { return new Set(JSON.parse(localStorage.getItem('camcourse.fg.done') || '[]')); } catch { return new Set(); } }
+function saveDone(s) { try { localStorage.setItem('camcourse.fg.done', JSON.stringify([...s])); } catch {} }
+const ring = { k: 0 };
+$('assign').innerHTML = EX.map((e, i) => `<details><summary><span class="n">${String(i + 1).padStart(2, '0')}</span><span>${e.t}</span><span class="chip">Ch ${e.ch}</span></summary>
+  <ol>${e.steps.map(s => `<li>${s}</li>`).join('')}</ol><p><b>What to observe:</b> ${e.see}</p><p>Reinforces ${L(e.ch)}: ${CHAPTERS.find(c => c.n === e.ch).title}.</p>
+  <label class="done"><input type="checkbox" data-i="${i}"> Done</label></details>`).join('');
+const d0 = doneSet(); $$('#assign input').forEach(c => { c.checked = d0.has(+c.dataset.i); c.addEventListener('change', () => {
+  const s = doneSet(); c.checked ? s.add(+c.dataset.i) : s.delete(+c.dataset.i); saveDone(s); tween(ring, { k: s.size }, 500, draw3); }); });
+ring.k = d0.size;
+const NS = FSTOPS_THIRD;
+function draw3() {
+  const f = +$('s3f').value, N = NS[+$('s3n').value], s = +$('s3s').value * 10;   // mm
+  out('s3fo', `${f} mm`); out('s3no', `f/${N}`); out('s3so', fmtM(s / 1000));
+  const d = dof(f, N, s), { ctx } = prep('c3'), mut = tok('--muted');
+  const lo = s * 0.7, hi = s * 1.4, x0 = 40, x1 = 700, X = mm => x0 + (x1 - x0) * (mm - lo) / (hi - lo), y = 120;
+  ctx.fillStyle = '#e9dca8'; ctx.fillRect(x0, y - 22, x1 - x0, 44);
+  const nearX = clamp(X(d.near), x0, x1), farX = clamp(isFinite(d.far) ? X(d.far) : x1, x0, x1);
+  ctx.fillStyle = tok('--ok') + '55'; ctx.fillRect(nearX, y - 30, farX - nearX, 60);
+  const step = (hi - lo) > 2000 ? 100 : (hi - lo) > 600 ? 50 : 10;
+  for (let mm = Math.ceil(lo / step) * step; mm <= hi; mm += step) { const x = X(mm), maj = mm % (step * 5) === 0;
+    line(ctx, [[x, y - 22], [x, y - 22 + (maj ? 18 : 9)]], '#2a2a2a', 1); if (maj) text(ctx, `${(mm / 10).toFixed(0)}`, x, y + 14, '#2a2a2a', 'center'); }
+  line(ctx, [[X(s), y - 40], [X(s), y + 40]], tok('--accent'), 2); text(ctx, 'focus', X(s), y - 46, tok('--accent'), 'center');
+  text(ctx, 'tape measure (cm)', x0, y + 52, mut); text(ctx, 'sharp zone', (nearX + farX) / 2, y + 52, tok('--ok'), 'center');
+  // progress ring
+  const cx = 800, cy = 115, R = 52, k = ring.k / EX.length;
+  ctx.lineWidth = 10; ctx.strokeStyle = tok('--line'); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  ctx.strokeStyle = tok('--ok'); ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * k); ctx.stroke();
+  text(ctx, `${Math.round(ring.k)}/${EX.length}`, cx, cy + 6, tok('--ink'), 'center', '700 18px ui-monospace, Menlo, monospace');
+  text(ctx, 'exercises', cx, cy + R + 26, mut, 'center', '12px ui-monospace, Menlo, monospace');
+  setV('r3n', fmtM(d.near / 1000)); setV('r3f', isFinite(d.far) ? fmtM(d.far / 1000) : '∞'); setV('r3t', isFinite(d.far) ? `${((d.far - d.near) / 10).toFixed(1)} cm` : '∞');
+  setV('r3d', `${Math.round(ring.k)} of ${EX.length}`, ring.k >= EX.length ? 'ok' : '');
+}
+$('s3n').max = NS.length - 1;
+draggable('c3', x => { if (x > 720) return; const f = +$('s3f').value, N = NS[+$('s3n').value], s = +$('s3s').value * 10; const mm = s * 0.7 + (s * 0.7) * (clamp(x, 40, 700) - 40) / 660; $('s3s').value = clamp(Math.round(mm / 10), 30, 300); draw3(); });
+bind(['s3f', 's3n', 's3s'], draw3); onRedraw(draw3);
+check('exercise 2 near (mm)', dof(50, 2.8, 1000).near, 979.2, 0.5);
+check('exercise 2 far (mm)', dof(50, 2.8, 1000).far, 1021.7, 0.5);
+
+// ---------- 4: glossary + Japanese menu names ----------
+const GL = [
+  ['Aberration', 'A lens flaw that keeps rays from one point from meeting at one point (e.g. chromatic, spherical).', 8],
+  ['AF-A (Automatic AF)', 'Focus mode that starts like AF-S and switches to continuous when the subject moves.', 14],
+  ['AF-C (Continuous AF)', 'Focus mode that keeps refocusing while the shutter button is half-pressed.', 14],
+  ['AF-S (Single-shot AF)', 'Focus mode that focuses once and then locks.', 14],
+  ['AI processing unit', 'Dedicated chip in the α6700 that runs subject recognition.', 14],
+  ['Airy disk', 'The smallest spot a lens can form because of diffraction; diameter ≈ 2.44 λ N.', 7],
+  ['Anti-flicker Shoot.', 'α6700 option that times the mechanical shutter to the brightest part of a flickering light.', 11],
+  ['Aperture', 'The opening that lets light through the lens; set by the f-number.', 7],
+  ['Aperture priority (A)', 'Mode where you set the aperture and the camera sets the shutter (and ISO if Auto).', 13],
+  ['Auto ISO', 'The camera chooses ISO to reach a standard exposure.', 13],
+  ['Back focus', 'Focus landed behind the subject.', 14],
+  ['Bayer pattern', 'Mosaic of red, green and blue filters over the pixels; each pixel records one colour.', 10],
+  ['Blur circle', 'The disk an out-of-focus point spreads into on the sensor.', 6],
+  ['Bokeh', 'The look of out-of-focus areas, especially light sources.', 7],
+  ['Chromatic aberration', 'Colour fringes caused by different wavelengths focusing at different places.', 8],
+  ['Circle of confusion (CoC)', 'The largest blur circle that still looks sharp; 0.02 mm for APS-C in this course.', 6],
+  ['Clipping', 'Pixels that reached their maximum value; detail there is lost.', 12],
+  ['Colour temperature', 'Colour of light expressed in kelvin (K); low is warm/orange, high is cool/blue.', 10],
+  ['Contrast-detect AF', 'Autofocus that moves the lens to maximise image contrast; can hunt.', 14],
+  ['Crop factor', 'Ratio of full-frame to sensor diagonal; about 1.5 for the α6700.', 5],
+  ['Demosaicing', 'Reconstructing full colour at every pixel from the Bayer mosaic.', 10],
+  ['Depth of field (DoF)', 'The range of distances that looks acceptably sharp.', 6],
+  ['Diffraction', 'Spreading of light at the aperture edge; limits sharpness at small apertures.', 7],
+  ['DMF (Direct Manual Focus)', 'AF-S plus manual fine-tuning with the focus ring.', 14],
+  ['Dynamic range', 'The ratio between the brightest and darkest levels a sensor can record.', 12],
+  ['Electronic shutter', 'Exposure controlled by resetting and reading the sensor rows, with no moving curtain.', 11],
+  ['Exposure', 'The amount of light per area that reaches the sensor during a shot.', 13],
+  ['Exposure compensation', 'Telling the camera to make the picture brighter or darker than its meter suggests.', 13],
+  ['Exposure value (EV)', 'A light-level scale; one step doubles or halves the light.', 13],
+  ['Angle of view', 'The angle of the scene the camera captures; depends on focal length and sensor size.', 5],
+  ['Flicker', 'Rapid brightness pulsing of LED or fluorescent light, often 100 or 120 times a second.', 11],
+  ['f-number (N)', 'Focal length divided by the pupil diameter; f/2.8, f/4 …', 7],
+  ['Focal length (f)', 'The distance at which a lens focuses parallel light; sets magnification and field of view.', 4],
+  ['Focus area', 'Which part of the frame autofocus may use (Wide, Zone, Spot …).', 14],
+  ['Focus extension', 'How far the lens sits beyond its infinity position to focus closer.', 14],
+  ['Front focus', 'Focus landed in front of the subject.', 14],
+  ['Full well capacity', 'The most electrons a pixel can hold before it clips.', 9],
+  ['Hunting', 'Back-and-forth lens movement while contrast AF searches for the peak.', 14],
+  ['Hyperfocal distance', 'Focus distance that makes everything from half that distance to infinity acceptably sharp.', 6],
+  ['IBIS', 'In-body image stabilisation: the sensor moves to cancel camera shake.', 11],
+  ['Image distance (v)', 'Distance from the lens to where the image forms.', 6],
+  ['ISO', 'Amplification setting; higher ISO brightens the image but cannot add light.', 13],
+  ['Magnification', 'Image size divided by object size.', 4],
+  ['Manual (M)', 'Mode where you set aperture and shutter; ISO may still be Auto.', 13],
+  ['MF (Manual Focus)', 'Focus set only by the focus ring.', 14],
+  ['Mired', 'One million divided by colour temperature in kelvin; equal mired steps look like equal colour shifts.', 10],
+  ['Motion blur', 'Smear from the subject moving during the exposure.', 11],
+  ['Noise', 'Random variation in pixel values; mostly photon shot noise in normal light.', 9],
+  ['Phase-detect AF (PDAF)', 'Autofocus that compares images from the two halves of the lens to get direction and distance.', 14],
+  ['Photon', 'The smallest packet of light energy.', 1],
+  ['Pixel pitch', 'Distance between pixel centres; 3.76 µm on the α6700.', 9],
+  ['Predictive AF', 'AF-C that extrapolates a moving subject’s distance to the moment of exposure.', 14],
+  ['Program (P)', 'Mode where the camera chooses both aperture and shutter.', 13],
+  ['Pupil', 'The lens opening as seen through the lens; its diameter is f/N.', 7],
+  ['Quantum efficiency', 'Fraction of arriving photons that become electrons.', 9],
+  ['Raw file', 'The sensor data before demosaicing and processing.', 12],
+  ['Read noise', 'Noise added by the electronics when reading a pixel.', 9],
+  ['Recognition target', 'The subject type the camera looks for: Human, Animal/Bird, Animal, Bird, Insect, Car/Train, Airplane.', 14],
+  ['Refraction', 'Bending of light when it passes between materials at an angle.', 2],
+  ['Refractive index (n)', 'How much a material slows light; sets how strongly it bends.', 2],
+  ['Rolling shutter', 'Rows exposed or read one after another, so fast motion leans or bends.', 11],
+  ['Shot noise', 'Randomness in photon arrival; its size is the square root of the count.', 9],
+  ['Shutter priority (S)', 'Mode where you set the shutter speed and the camera sets the aperture.', 13],
+  ['Shutter speed (t)', 'How long the sensor collects light for one picture.', 11],
+  ['Signal-to-noise ratio (SNR)', 'Signal divided by noise; higher is cleaner.', 9],
+  ['Snell’s law', 'n₁ sin θ₁ = n₂ sin θ₂: the rule for how much light bends.', 2],
+  ['Stop', 'A factor of two in light.', 13],
+  ['Subject distance (s)', 'Distance from the lens to the subject.', 4],
+  ['Subject recognition', 'AF feature that finds a chosen subject type and its eye, head or body.', 14],
+  ['Thin lens equation', '1/f = 1/s + 1/v.', 4],
+  ['Tracking', 'Focus-area mode (in AF-C) where the frame follows the subject.', 14],
+  ['Vignetting', 'Darkening toward the corners of the frame.', 8],
+  ['Wavelength (λ)', 'Distance between wave crests; sets the colour of light.', 1],
+  ['White balance', 'Correction that makes white objects look white under a given light colour.', 10],
+  ['ADC (analogue-to-digital converter)', 'Circuit that turns each pixel’s voltage into a number.', 12],
+  ['APS-C', 'Sensor size class of the α6700, about 23.3 × 15.5 mm.', 5],
+  ['Bit depth', 'How many bits store each pixel value; 14 bits give 16 384 levels.', 12],
+  ['Critical angle', 'Angle beyond which light cannot leave a denser material and is totally reflected.', 2],
+  ['Curtain travel time', 'Time a mechanical shutter curtain takes to cross the sensor.', 11],
+  ['Dispersion', 'Refractive index changing with wavelength, so colours bend by different amounts.', 2],
+  ['Distortion', 'Straight lines rendered curved (barrel or pincushion).', 8],
+  ['Equivalent focal length', 'Focal length that would give the same angle of view on full frame (≈1.5 × on APS-C).', 5],
+  ['Expose to the right (ETTR)', 'Exposing as brightly as possible without clipping, for the best signal-to-noise ratio.', 12],
+  ['Exposure triangle', 'Aperture, shutter speed and ISO as three ways to reach the same image brightness.', 13],
+  ['Fast Hybrid AF', 'Sony name for combining phase-detect and contrast-detect AF on the sensor.', 14],
+  ['Flange distance', 'Distance from the lens mount to the sensor; 18 mm for E-mount.', 3],
+  ['Flare', 'Stray light bouncing inside the lens, causing ghosts or lowered contrast.', 8],
+  ['Full frame', 'Sensor size of 36 × 24 mm, the reference for crop factor.', 5],
+  ['Grey card', 'Neutral card used to set exposure or white balance.', 10],
+  ['Histogram', 'Graph of how many pixels have each brightness.', 12],
+  ['Inverse-square law', 'Light from a point source falls with the square of distance.', 1],
+  ['Latency', 'Delay between measuring focus and the exposure.', 14],
+  ['Light meter', 'The camera’s measurement of scene brightness, aimed at a middle tone.', 13],
+  ['Microlens', 'Tiny lens over each pixel that funnels light into it.', 9],
+  ['Minimum focus distance', 'The closest distance a lens can focus.', 6],
+  ['Moiré', 'False patterns when fine detail beats against the pixel or colour-filter grid.', 10],
+  ['Pinhole camera', 'A camera with a tiny hole instead of a lens.', 3],
+  ['Readout time', 'Time to read all sensor rows; sets rolling-shutter distortion.', 11],
+  ['Reciprocal rule', 'Hand-held shutter guideline: about 1/(equivalent focal length) seconds or faster.', 11],
+  ['Spherical aberration', 'Edge rays of a spherical surface focus closer than central rays.', 8],
+  ['Sunny 16 rule', 'In bright sun, f/16 at 1/ISO seconds gives a standard exposure.', 13],
+  ['Tone curve', 'Mapping from linear sensor values to the brightness shown in a JPEG.', 12],
+  ['Zebras', 'Stripes over areas near clipping in the viewfinder.', 12],
+];
+const JA = [
+  ['Focus Mode', 'フォーカスモード', 'シングルAF (AF-S) · AF制御自動切換 (AF-A) · コンティニュアスAF (AF-C) · ダイレクトマニュアルフォーカス (DMF) · マニュアルフォーカス (MF)', 14],
+  ['Focus Area', 'フォーカスエリア', 'ワイド · ゾーン · 中央固定 · スポット: S/M/L · 拡張スポット · トラッキング:ワイド / ゾーン / スポット S/M/L / 拡張スポット', 14],
+  ['Subject recognition in AF', 'AF時の被写体認識', '', 14],
+  ['Recognition Target', '認識対象', '人物 · 動物/鳥 · 動物 · 鳥 · 昆虫 · 車/列車 · 飛行機', 14],
+  ['ISO', 'ISO感度', '', 13],
+  ['ISO AUTO Min. SS', 'ISO AUTO低速限界', 'より低速 (SLOWER) · 低速 (SLOW) · 標準 (STD) · 高速 (FAST) · より高速 (FASTER)', 13],
+  ['Exposure Comp.', '露出補正', '', 13],
+  ['Metering Mode', '測光モード', '', 13],
+  ['White Balance', 'ホワイトバランス', '', 10],
+  ['Shutter Type', 'シャッター方式', 'メカシャッター · 電子シャッター', 11],
+  ['Anti-flicker Shoot.', 'フリッカーレス撮影', '', 11],
+  ['Var. Shutter', '高分解シャッター', '', 11],
+  ['Image stabilisation (stills)', '手ブレ補正（静止画）', '', 11],
+  ['Drive Mode', 'ドライブモード', '連続撮影 (continuous shooting)', 11],
+  ['Zebra Display', 'ゼブラ表示', '', 12],
+  ['Peaking Display', 'ピーキング表示', '', 14],
+];
+function drawGloss() {
+  const q = $('gq').value.trim().toLowerCase(), hit = s => !q || s.toLowerCase().includes(q);
+  const items = GL.filter(g => hit(g[0] + ' ' + g[1])).sort((a, b) => a[0].localeCompare(b[0]));
+  let html = '', letter = '';
+  items.forEach(([t, d, ch]) => { const l = t[0].toUpperCase(); if (l !== letter) { letter = l; html += `<div class="letter">${l}</div>`; } html += `<div><b>${t}</b>: ${d} ${L(ch)}</div>`; });
+  $('gloss').innerHTML = html || '<div>No term matches.</div>';
+  const rows = JA.filter(r => hit(r.join(' ')));
+  $('ja').querySelector('tbody').innerHTML = rows.map(([e, j, o, ch]) => `<tr><td>${e}</td><td lang="ja">${j}</td><td lang="ja">${o || '–'}</td><td>${L(ch)}</td></tr>`).join('') || '<tr><td colspan="4">No menu matches.</td></tr>';
+  setV('gcount', `${items.length} of ${GL.length} terms · ${rows.length} of ${JA.length} menus`);
+}
+$('gq').addEventListener('input', drawGloss); drawGloss();
+check('glossary has unique terms', new Set(GL.map(g => g[0])).size, GL.length, 0);
+
+initChapter();
+
+</script>
+</body>
+</html>

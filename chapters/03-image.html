@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>3 · Making an image · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="3">
+<header class="ch">
+  <div class="eyebrow">Chapter 3 · Light</div>
+  <h1>Making an image</h1>
+  <p class="lede">A sensor with nothing in front of it records only a grey wash. This chapter shows why, then builds an image two ways: with a pinhole, and with a lens. Along the way it explains why a pinhole is never quite sharp and why a lens is so much brighter.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>Why a bare sensor cannot form a picture</li>
+      <li>How a pinhole sorts light, and why it has a best size</li>
+      <li>How a lens gathers a whole cone of light into one point</li>
+      <li>Why every camera image starts upside down</li>
+    </ul></div>
+    <div><h3>You need</h3><ul><li><a href="01-light.html">Chapter 1</a>: rays, diffuse reflection, stops</li><li><a href="02-refraction.html">Chapter 2</a>: how glass bends light</li><li>Takes ~40 min</li></ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ================= 1. Bare sensor ================= -->
+  <section class="block">
+    <h2>A bare sensor sees only grey</h2>
+    <div class="story">
+      <p>The Sony α6700's sensor holds about 26 million pixels, each a tiny bucket that counts photons (Chapter 1). A pixel has no idea which direction a photon came from. It only counts.</p>
+      <p>Recall diffuse reflection: every point of a matte scene sends light out in nearly all directions. A lamp, a face and the pavement each spray light toward every pixel at once. So each pixel receives a blend of the whole scene, and every pixel receives nearly the same blend. The result is an even, featureless grey (or beige, or whatever the scene's average colour is).</p>
+      <p>An <dfn>image</dfn> exists only when each point of the scene sends its light to <em>one</em> place on the sensor, and different points go to different places. The simplest way to do that is to block most of the light. Put a wall in front of the sensor and make a hole in it. Now each pixel can only see the part of the scene that lines up with it through the hole.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cBare" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="A scene, a wall with an adjustable hole, and the resulting sensor image"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="hole">Hole size <output id="holeo"></output></label><input type="range" id="hole" min="0" max="1000" value="1000"></div>
+        <div class="row" role="group" aria-label="Presets"><button data-h="1000">No wall</button><button data-h="620">Big hole</button><button data-h="150">Small hole</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Image</div><div class="v" id="rImg"></div></div>
+        <div class="metric"><div class="k">Blur spot</div><div class="v" id="rBlur"></div></div>
+        <div class="metric"><div class="k">Light let through</div><div class="v" id="rLt"></div></div>
+      </div>
+      <p class="caption">Left: a scene of four colour bands (night sky, lamp, a person's coat, pavement). Right: the strip of sensor pixels. Each pixel shows the average colour it can see through the hole. Pixel brightness is auto-adjusted so you can compare colours; the readout shows how much light really gets through.</p>
+    </div>
+    <div class="story"><p>Each scene point lights up a patch on the sensor the size of the hole's shadow. By similar triangles, if the scene is at distance s from the hole and the sensor is L behind it, a hole of width d makes a patch of width:</p></div>
+    <div class="math">$$\text{blur patch} = d\,\frac{s + L}{s} \;\approx\; d \quad (\text{scene far away, } s \gg L)$$</div>
+    <div class="story"><p><strong>Worked example.</strong> In the drawing, the scene and the sensor are the same distance from the wall (s = L), so the patch is 2d wide. A hole half as tall as the sensor makes patches as tall as the whole sensor: no image. A hole one-fiftieth of the sensor height makes patches one-twenty-fifth of the height: a recognisable image, but now only about 2% of the light gets through.</p></div>
+    <div class="try"><strong>Try this:</strong> drag the hole size down slowly from "No wall". The sensor strip goes from one flat colour, to soft gradients, to four distinct bands. Notice the bands come out in reverse order: sky at the bottom, pavement at the top.</div>
+  </section>
+
+  <!-- ================= 2. Pinhole tradeoff ================= -->
+  <section class="block">
+    <h2>The pinhole camera, and why it has a best size</h2>
+    <div class="story">
+      <p>A <dfn>pinhole camera</dfn> is a dark box with a tiny hole in one side and a light-sensitive surface on the other. It needs no glass at all. On an α6700, a pinhole made in a body cap sits about 18 mm in front of the sensor, because 18 mm is the E-mount <dfn>flange distance</dfn> (the gap between the lens mount and the sensor).</p>
+      <p>Shrinking the hole sharpens the image only up to a point. Light passing through a very small opening spreads out, a wave effect called <dfn>diffraction</dfn>. The smaller the hole, the wider the spread. The sharpest spot it can make is a blurry disk (the <dfn>Airy disk</dfn>) whose width grows as the hole shrinks. So there are two blurs pulling in opposite directions:</p>
+      <ul>
+        <li><strong>Geometric blur:</strong> about as wide as the hole. Big hole, big blur.</li>
+        <li><strong>Diffraction blur:</strong> about 2.44 λ L / d wide. Tiny hole, big blur.</li>
+      </ul>
+      <p>The best hole is where the two are about equal. Chapter 7 returns to diffraction, because the same effect limits a lens stopped down to f/16 or f/22.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cPin" data-w="880" data-h="320" style="aspect-ratio:880/320" aria-label="Blur versus pinhole size, with a magnified view of the spot on the sensor"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="pd">Pinhole diameter d <output id="pdo"></output></label><input type="range" id="pd" min="0" max="1000" value="720"></div>
+        <div class="row"><button class="go" id="pinBest">Go to the best size</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">f-number L/d</div><div class="v" id="rN"></div></div>
+        <div class="metric"><div class="k">Geometric blur</div><div class="v" id="rGeo"></div></div>
+        <div class="metric"><div class="k">Diffraction blur</div><div class="v" id="rDif"></div></div>
+        <div class="metric"><div class="k">Total spot</div><div class="v" id="rTot"></div></div>
+        <div class="metric"><div class="k">Light vs f/2.8</div><div class="v" id="rLight"></div></div>
+        <div class="metric"><div class="k">1/100 s at f/2.8 becomes</div><div class="v" id="rTime"></div></div>
+      </div>
+      <p class="caption">L = 18 mm, green light (λ = 550 nm), distant scene. Left: the two blurs and their combination (combined here as √(geo² + diff²), a common approximation). Right: the spot one scene point makes, magnified, over a grid of α6700 pixels (each grid square is 10 × 10 pixels).</p>
+    </div>
+    <div class="story"><p>The <dfn>f-number</dfn> N is the distance to the sensor divided by the hole's diameter. It sets how bright the image is: light per pixel goes as 1/N². Chapter 7 treats it properly; here it lets you compare the pinhole with a lens.</p></div>
+    <div class="math">$$d_{\text{best}} \approx \sqrt{2.44\,\lambda\,L} \qquad N = \frac{L}{d} \qquad \text{light} \propto \frac{1}{N^{2}}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> λ = 0.00055 mm and L = 18 mm: d ≈ √(2.44 × 0.00055 × 18) ≈ √0.0242 ≈ <b>0.16 mm</b>. That is f/(18 / 0.155) ≈ <b>f/116</b>. Compared with the Sigma at f/2.8 it lets in (2.8 / 116)² ≈ 1/1700 of the light, about <b>10.7 stops</b> less. A scene that needs 1/100 s at f/2.8 needs about 17 seconds through the pinhole. And the spot is still about 0.22 mm wide, roughly 60 pixels across.</p></div>
+    <div class="try"><strong>Try this:</strong> drag the hole from large to tiny and watch the total curve. Going smaller helps at first, then diffraction takes over and the spot grows again. Click "Go to the best size" and compare the spot with the pixel grid: even the best pinhole blurs across dozens of pixels.</div>
+    <div class="camera"><strong>Try at home:</strong> on a sunny day, look at the round light spots on the ground under a leafy tree. Each gap between leaves acts as a pinhole, and each spot is an image of the Sun. During a partial solar eclipse those spots turn into crescents.</div>
+    <details><summary>Deep dive: other "best pinhole" rules</summary>
+      <p>The balance rule above treats both blurs as simple widths. Lord Rayleigh's often-quoted rule is d ≈ 1.9 √(λ L), which gives about 0.19 mm (f/95) for L = 18 mm. Different definitions of "sharpest" give slightly different constants, but every rule lands near f/100 for an 18 mm pinhole. The conclusions do not change: a pinhole is soft and about 10 stops darker than f/2.8.</p>
+    </details>
+  </section>
+
+  <!-- ================= 3. Lens gathers a cone ================= -->
+  <section class="block">
+    <h2>A lens catches a whole cone of light</h2>
+    <div class="story">
+      <p>A pinhole wastes almost all the light. From each scene point, it accepts a single thin pencil of rays and blocks the rest. A <dfn>lens</dfn> takes a different approach. It accepts a wide <dfn>cone</dfn> of rays from each point, as wide as the lens opening, and bends all of them (Chapter 2) so they meet again at one point behind it. That meeting point is the <dfn>image point</dfn>.</p>
+      <p>Bigger opening, more rays per point, brighter image, and still sharp. The catch: the rays only meet at one particular distance behind the lens. If the sensor is not there, each point spreads into a small disk instead. That is <dfn>defocus</dfn>, and the next chapters build the rules for it.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cCone" data-w="880" data-h="320" style="aspect-ratio:880/320" aria-label="A draggable scene point sending a cone of rays through a lens"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="ap">Lens opening <output id="apo"></output></label><input type="range" id="ap" min="0" max="1000" value="900"></div>
+        <div class="row" role="group" aria-label="Opening presets"><button data-ap="0">Pinhole size</button><button data-ap="1000">Wide open</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">f-number (drawing)</div><div class="v" id="rNc"></div></div>
+        <div class="metric"><div class="k">Light vs best pinhole</div><div class="v" id="rGain"></div></div>
+        <div class="metric"><div class="k">Spot on sensor</div><div class="v" id="rSpot"></div></div>
+      </div>
+      <p class="caption">Drag the amber point anywhere on the left. The lens is focused on the dashed plane: points on it form sharp image points on the sensor, while points nearer or farther form disks. Schematic, not to scale.</p>
+    </div>
+    <div class="story"><p>Light collected from a point grows with the area of the opening, so with the square of its diameter D. At a fixed distance behind the lens, that is the same as 1/N².</p></div>
+    <div class="math">$$\frac{\text{light through lens}}{\text{light through pinhole}} = \left(\frac{D_{\text{lens}}}{d_{\text{pin}}}\right)^{2} = \left(\frac{N_{\text{pin}}}{N_{\text{lens}}}\right)^{2}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> The Sigma 18–50mm F2.8 at 18 mm and f/2.8 has an opening (entrance pupil) of 18 / 2.8 ≈ 6.4 mm. The best pinhole is 0.155 mm. Area ratio: (6.4 / 0.155)² ≈ <b>1700</b>, the same answer as (116 / 2.8)². The lens gives 10.7 more stops of light and a far sharper image.</p></div>
+    <div class="try"><strong>Try this:</strong> drag the point along the dashed plane: the image stays a sharp dot. Now drag it toward the lens. The rays meet behind the sensor, and the sensor catches a disk. Then click "Pinhole size": the disk shrinks to a dot again, but the light falls away.</div>
+    <div class="camera"><strong>Try on your camera:</strong> switch to manual focus, focus on something 1 m away, and look at a light 10 m away. It becomes a soft disk. Turn the aperture from f/2.8 to f/16 and watch the disk shrink and the image darken: a smaller cone, closer to a pinhole.</div>
+  </section>
+
+  <!-- ================= 4. Inverted ================= -->
+  <section class="block">
+    <h2>Every camera image starts upside down</h2>
+    <div class="story">
+      <p>Follow two rays through the centre of a pinhole or lens. Light from the top of a person travels downward through the hole and lands low on the sensor. Light from the feet travels upward and lands high. The rays cross at the hole, so the image is <dfn>inverted</dfn>: upside down. Left and right swap too, so the image is rotated by a half turn. Your eye does the same thing; the image on the retina is inverted and the brain interprets it.</p>
+      <p>A camera simply reads its pixels out in the reverse order, so the screen and the file show the scene upright.</p>
+      <p>Pinhole images are very old knowledge. One of the earliest written descriptions is in the Chinese text known as the <i>Mozi</i>, from around the 4th century BCE. In the early 11th century, the scholar Ibn al-Haytham (also known as Alhazen) studied pinhole images in a darkened room, including the crescent image of the Sun during an eclipse, in his <i>Book of Optics</i>. A darkened room with a hole became known as a <dfn>camera obscura</dfn>, Latin for "dark room", and is where the word camera comes from.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cInv" data-w="880" data-h="320" style="aspect-ratio:880/320" aria-label="A person imaged upside down through a pinhole, with a sensor preview that can be flipped"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="ih">Subject height <output id="iho"></output></label><input type="range" id="ih" min="0.3" max="2" step="0.05" value="1.7"></div>
+        <div class="ctl"><label for="is">Subject distance <output id="iso"></output></label><input type="range" id="is" min="1" max="10" step="0.1" value="3"></div>
+        <div class="ctl"><label for="iL">Lens focal length <output id="iLo"></output></label><input type="range" id="iL" min="18" max="50" step="1" value="18"></div>
+        <div class="row"><button class="go" id="flip">Let the camera flip it</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Image height on sensor</div><div class="v" id="rHi"></div></div>
+        <div class="metric"><div class="k">Share of sensor height</div><div class="v" id="rShare"></div></div>
+        <div class="metric"><div class="k">Orientation</div><div class="v" id="rOri"></div></div>
+      </div>
+      <p class="caption">Drag the person left or right to change the distance. The ray diagram is schematic; the readouts use real sizes (α6700 sensor 15.5 mm tall). The panel on the right shows the raw sensor image and what the camera displays after flipping it.</p>
+    </div>
+    <div class="math">$$\frac{h_{\text{image}}}{h_{\text{subject}}} = -\frac{v}{s} \qquad (\text{minus sign: upside down})$$</div>
+    <div class="story"><p>Here s is the subject distance and v the distance from the lens to the image (for a distant subject, v is close to the focal length; Chapter 4 makes this exact). <strong>Worked example.</strong> A person 1.7 m tall stands 3 m away. With the Sigma at 18 mm, v ≈ 18.1 mm, so the image is 1.7 × 18.1 / 3000 m ≈ <b>10.3 mm</b> tall and upside down: it fits on the 15.5 mm sensor with room to spare. At 50 mm, v ≈ 50.8 mm, and the image would be about 28.8 mm tall. It no longer fits; only part of the person is in frame. Chapter 5 is about exactly this.</p></div>
+    <div class="try"><strong>Try this:</strong> drag the person closer until the image overflows the sensor, then reduce the focal length to fit them back in. Click "Let the camera flip it" to watch the half-turn the camera applies.</div>
+    <div class="camera"><strong>Try at home:</strong> in a room with one bright window, hold a magnifying glass between the window and a sheet of white paper. Move the paper until the window appears sharp on it. The window, and the world outside, are upside down.</div>
+  </section>
+
+  <!-- ================= Quiz ================= -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Why does a sensor with no lens or pinhole record only an even grey?</p>
+      <button data-why="The sensor counts photons perfectly well without a lens; the light reaches it.">No light reaches the sensor</button>
+      <button data-ok data-why="Every scene point sends light to every pixel, so every pixel gets the same mixture and there is no position information.">Every pixel receives light from every scene point, so all pixels get the same mix</button>
+      <button data-why="Colour is recorded fine; the problem is that every pixel sees the same blend of colours.">The sensor cannot record colour without a lens</button>
+      <button data-why="Diffraction only matters for tiny openings. With no barrier at all, the issue is mixing.">Diffraction spreads the light</button>
+    </div>
+    <div class="quiz"><p class="q">You make a pinhole far smaller than the best size. What happens?</p>
+      <button data-why="Smaller holes reduce geometric blur, but below the best size diffraction blur grows faster.">The image gets sharper and dimmer</button>
+      <button data-ok data-why="Diffraction blur grows as the hole shrinks (2.44 λ L / d), so the image gets blurrier, and dimmer too.">The image gets blurrier and dimmer</button>
+      <button data-why="Less hole area always means less light, never more.">The image gets brighter</button>
+      <button data-why="The image is still formed and still inverted; it just gets softer and darker.">The image disappears</button>
+    </div>
+    <div class="quiz"><p class="q">About how much darker is an 18 mm pinhole (about f/116) than the Sigma at f/2.8?</p>
+      <button data-why="116 / 2.8 ≈ 41 is the ratio of f-numbers. Light goes as the square of that.">About 41 times darker</button>
+      <button data-why="That is 5.4 stops, which uses the ratio of f-numbers without squaring it.">About 5 stops</button>
+      <button data-ok data-why="(116 / 2.8)² ≈ 1700, which is log₂(1700) ≈ 10.7 stops.">About 1700 times, or 10.7 stops</button>
+      <button data-why="Pinholes are dim but not that dim; (116 / 2.8)² ≈ 1700.">About a million times</button>
+    </div>
+    <div class="quiz"><p class="q">What does a lens do that a pinhole cannot?</p>
+      <button data-why="Both produce inverted images; rays cross at the opening in both.">It produces an upright image</button>
+      <button data-why="A pinhole is in focus at every distance; a lens focuses sharply at only one distance at a time.">It keeps everything in focus at once</button>
+      <button data-ok data-why="A lens accepts a wide cone from each point and bends it back to one point, so it is both bright and sharp.">It collects a wide cone of rays from each point and brings them back together</button>
+      <button data-why="Diffraction still exists with a lens, but a large opening makes it tiny.">It removes all blur forever</button>
+    </div>
+    <div class="quiz"><p class="q">A subject at 3 m makes a 10 mm image at 18 mm. Roughly how tall is the image at 36 mm?</p>
+      <button data-why="Image height grows with v, which is close to the focal length for distant subjects. Doubling f does not keep it the same.">10 mm</button>
+      <button data-ok data-why="v roughly doubles from about 18 to 36 mm, so the image roughly doubles to about 20 mm.">About 20 mm</button>
+      <button data-why="Magnification is about f/s, which is linear in f, not squared.">About 40 mm</button>
+      <button data-why="A longer focal length makes the image larger, not smaller.">About 5 mm</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>A bare sensor gets light from every scene point on every pixel, so it records no image.</li>
+      <li>A pinhole sorts light by blocking almost all of it. Its best size balances geometric blur against diffraction: d ≈ √(2.44 λ L) ≈ 0.16 mm for 18 mm, about f/116.</li>
+      <li>That pinhole is about 10.7 stops darker than f/2.8 and still blurs across dozens of pixels.</li>
+      <li>A lens collects a whole cone of rays from each point and refocuses it to one point: bright and sharp, but only at one distance at a time.</li>
+      <li>Rays cross at the opening, so the image is upside down and left-right swapped. The camera flips it back.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+// ---------- key numbers + self-checks ----------
+const L_PIN = GEAR.body.flange;                         // 18 mm
+const D_BEST = Math.sqrt(2.44 * LAMBDA * L_PIN);        // ≈ 0.155 mm
+const N_BEST = L_PIN / D_BEST;                          // ≈ 116
+const STOPS_BEST = stopsBetween(2.8, N_BEST);           // ≈ 10.7
+if (Math.abs(D_BEST - 0.1555) > 0.001) throw new Error('self-check: best pinhole ' + D_BEST);
+if (Math.abs(N_BEST - 115.8) > 0.5) throw new Error('self-check: pinhole N ' + N_BEST);
+if (Math.abs(STOPS_BEST - 10.74) > 0.03) throw new Error('self-check: pinhole stops ' + STOPS_BEST);
+if (Math.abs(airy(N_BEST) - D_BEST) > 1e-9) throw new Error('self-check: blur balance');
+if (Math.abs(0.01 * Math.pow(2, STOPS_BEST) - 17.1) > 0.3) throw new Error('self-check: 17 s');
+if (Math.abs(Math.pow(pupil(18, 2.8) / D_BEST, 2) - Math.pow(N_BEST / 2.8, 2)) > 1) throw new Error('self-check: area ratio');
+if (Math.abs(1700 * magnification(18, 3000) - 10.26) > 0.05 || Math.abs(1700 * magnification(50, 3000) - 28.8) > 0.1) throw new Error('self-check: image heights');
+
+// ---------- 1. bare sensor ----------
+const BAND = [[20, 80, [26, 40, 92]], [80, 122, [255, 178, 72]], [122, 205, [190, 70, 110]], [205, 280, [92, 112, 96]]];   // night sky, lamp, coat, pavement
+const OXs = 90, BXs = 440, SXs = 790, CY = 150, NPIX = 52, holeMap = logMap(1, 140);
+const bare = { h: 1000 };
+const bandAt = y => { for (const [a, b, c] of BAND) if (y >= a && y < b) return c; return null; };
+function avgColour(y0, y1) {   // linear-light average of scene over [y0, y1] (outside the scene is black)
+  const acc = [0, 0, 0]; let n = 0;
+  for (let y = y0; y <= y1; y += 0.5) { const c = bandAt(y); n++; if (c) c.forEach((v, i) => acc[i] += LIN[v]); }
+  return acc.map(v => v / n);
+}
+function drawBare() {
+  $('hole').value = bare.h; const a = bare.h >= 999 ? 999 : holeMap.val(bare.h);   // half-height of hole in px
+  const open = a >= 130;
+  out('holeo', open ? 'no wall' : `${Math.round(2 * a / 260 * 100)}% of sensor height`);
+  const { ctx } = prep('cBare'), ink = tok('--ink'), mut = tok('--muted');
+  BAND.forEach(([y0, y1, c]) => { ctx.fillStyle = `rgb(${c})`; ctx.fillRect(OXs - 34, y0, 34, y1 - y0); });
+  text(ctx, 'scene', OXs - 17, 296, mut, 'center');
+  // wall
+  if (!open) { ctx.fillStyle = ink; ctx.fillRect(BXs - 3, 14, 6, CY - a - 14); ctx.fillRect(BXs - 3, CY + a, 6, 286 - CY - a); text(ctx, 'wall with hole', BXs, 296, mut, 'center'); }
+  // ray cones from three scene points
+  [[100, BAND[1][2]], [163, BAND[2][2]], [242, BAND[3][2]]].forEach(([y, c]) => {
+    const f = (SXs - OXs) / (BXs - OXs);
+    const y0 = open ? 20 : clamp(y + (CY - a - y) * f, 20, 280), y1 = open ? 280 : clamp(y + (CY + a - y) * f, 20, 280);
+    ctx.fillStyle = `rgba(${c},${open ? 0.16 : 0.32})`; ctx.beginPath(); ctx.moveTo(OXs, y); ctx.lineTo(SXs, y0); ctx.lineTo(SXs, y1); ctx.closePath(); ctx.fill();
+    line(ctx, [[OXs, y], [SXs, y0]], `rgba(${c},0.8)`, 1); line(ctx, [[OXs, y], [SXs, y1]], `rgba(${c},0.8)`, 1);
+    dot(ctx, OXs, y, 4, `rgb(${c})`);
+  });
+  // sensor pixels
+  let s = [0, 0, 0];
+  for (let i = 0; i < NPIX; i++) {
+    const y0 = 20 + 260 * i / NPIX, yp = y0 + 130 / NPIX;
+    const c = avgColour(2 * (CY - Math.min(a, 140)) - yp, 2 * (CY + Math.min(a, 140)) - yp);
+    s = s.map((v, k) => v + c[k]); pixCache[i] = c;
+  }
+  const norm = Math.max(1e-6, ...pixCache.flat());
+  for (let i = 0; i < NPIX; i++) {
+    const c = pixCache[i].map(v => Math.round(toSRGB(v / norm * 0.9)));
+    ctx.fillStyle = `rgb(${c})`; ctx.fillRect(SXs + 4, 20 + 260 * i / NPIX, 40, 260 / NPIX - 0.6);
+  }
+  ctx.fillStyle = tok('--line'); ctx.fillRect(SXs, 20, 4, 260);
+  text(ctx, 'sensor', SXs + 24, 296, mut, 'center');
+  const blur = open ? 1 : clamp(4 * a / 260, 0, 1);
+  setV('rImg', open || blur > 0.8 ? 'none (one wash)' : blur > 0.25 ? 'soft blobs' : 'image, inverted', open || blur > 0.8 ? 'bad' : blur > 0.25 ? 'warn' : 'ok');
+  setV('rBlur', open ? 'whole sensor' : `${Math.round(blur * 100)}% of sensor height`);
+  setV('rLt', open ? '100%' : `${(Math.min(1, a / 140) * 100).toFixed(a < 14 ? 1 : 0)}%`);
+}
+const pixCache = [];
+bind('hole', () => { bare.h = +$('hole').value; drawBare(); });
+$$('[data-h]').forEach(b => b.addEventListener('click', () => tween(bare, { h: +b.dataset.h }, 800, drawBare)));
+onRedraw(drawBare);
+
+// ---------- 2. pinhole tradeoff ----------
+const pinMap = logMap(0.02, 1);
+const PL = { x0: 70, x1: 510, y0: 30, y1: 270 }, yMap = logMap(0.005, 2);
+const px_ = d => PL.x0 + pinMap.pos(d) / 1000 * (PL.x1 - PL.x0);
+const py_ = b => PL.y1 - yMap.pos(clamp(b, 0.005, 2)) / 1000 * (PL.y1 - PL.y0);
+const pin = { d: pinMap.val(720) };
+function blurs(d) { const g = d * (1 + 0) /* distant scene */, df = airy(L_PIN / d); return { g, df, tot: Math.hypot(g, df) }; }
+function drawPin() {
+  const d = pin.d; $('pd').value = pinMap.pos(d); out('pdo', fmtUm(d));
+  const { ctx } = prep('cPin'), ink = tok('--ink'), mut = tok('--muted');
+  // axes
+  line(ctx, [[PL.x0, PL.y0], [PL.x0, PL.y1], [PL.x1, PL.y1]], mut, 1);
+  [0.01, 0.1, 1].forEach(v => { const y = py_(v); line(ctx, [[PL.x0 - 4, y], [PL.x1, y]], tok('--line'), 1, [2, 4]); text(ctx, fmtUm(v), PL.x0 - 6, y + 4, mut, 'right'); });
+  [0.02, 0.05, 0.1, 0.2, 0.5, 1].forEach(v => { const x = px_(v); line(ctx, [[x, PL.y1], [x, PL.y1 + 4]], mut, 1); text(ctx, fmtUm(v), x, PL.y1 + 18, mut, 'center'); });
+  text(ctx, 'pinhole diameter →', PL.x1, PL.y1 + 34, mut, 'right'); text(ctx, 'blur width', PL.x0, PL.y0 - 12, mut);
+  const curve = (fn, col, w) => { const pts = []; for (let i = 0; i <= 200; i++) { const dd = pinMap.val(i * 5); pts.push([px_(dd), py_(fn(dd))]); } line(ctx, pts, col, w); };
+  curve(dd => blurs(dd).g, tok('--ray'), 1.5); curve(dd => blurs(dd).df, tok('--rose'), 1.5); curve(dd => blurs(dd).tot, ink, 2.5);
+  text(ctx, 'geometric ≈ d', px_(0.025), py_(0.025) + 18, tok('--ray'));
+  text(ctx, 'diffraction', px_(0.9), py_(blurs(0.9).df) + 18, tok('--rose'), 'right');
+  text(ctx, 'total', px_(0.03) + 4, py_(blurs(0.03).tot) - 8, ink);
+  line(ctx, [[px_(D_BEST), PL.y0], [px_(D_BEST), PL.y1]], tok('--ok'), 1, [4, 4]); text(ctx, 'best', px_(D_BEST) + 4, PL.y0 + 10, tok('--ok'));
+  const b = blurs(d); dot(ctx, px_(d), py_(b.tot), 6, tok('--accent'));
+  // spot view: box shows 0.8 mm of sensor
+  const SX = 560, SY = 30, SB = 260, MM = 0.8, sc = SB / MM;
+  ctx.save(); ctx.beginPath(); ctx.rect(SX, SY, SB, SB); ctx.clip();
+  ctx.fillStyle = '#000'; ctx.fillRect(SX, SY, SB, SB);
+  const cx = SX + SB / 2, cy = SY + SB / 2, rTot = b.tot / 2 * sc, rG = b.g / 2 * sc;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, rTot * 1.3));
+  g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(Math.min(0.95, rG / (rTot * 1.3) + 0.05), 'rgba(255,200,120,0.75)'); g.addColorStop(1, 'rgba(255,180,90,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, rTot * 1.3), 0, 7); ctx.fill();
+  const cell = SENSOR.px * 10 * sc;    // 10 × 10 pixel squares
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1;
+  for (let x = SX; x <= SX + SB; x += cell) { ctx.beginPath(); ctx.moveTo(x, SY); ctx.lineTo(x, SY + SB); ctx.stroke(); }
+  for (let y = SY; y <= SY + SB; y += cell) { ctx.beginPath(); ctx.moveTo(SX, y); ctx.lineTo(SX + SB, y); ctx.stroke(); }
+  ctx.restore();
+  text(ctx, 'spot on sensor (0.8 mm wide view)', SX, SY - 12, mut);
+  text(ctx, `≈ ${Math.round(b.tot / SENSOR.px)} pixels across`, SX, SY + SB + 18, ink);
+  const N = L_PIN / d, st = stopsBetween(2.8, N), t = 0.01 * Math.pow(2, st);
+  setV('rN', `f/${N < 20 ? N.toFixed(1) : Math.round(N)}`); setV('rGeo', fmtUm(b.g)); setV('rDif', fmtUm(b.df));
+  setV('rTot', fmtUm(b.tot), Math.abs(Math.log(d / D_BEST)) < 0.15 ? 'ok' : '');
+  setV('rLight', `1/${Math.round(Math.pow(2, st)).toLocaleString('en')} (−${st.toFixed(1)} stops)`, 'warn'); setV('rTime', fmtT(t));
+}
+bind('pd', () => { pin.d = pinMap.val(+$('pd').value); drawPin(); });
+$('pinBest').addEventListener('click', () => tween(pin, { d: D_BEST }, 900, drawPin));
+onRedraw(drawPin);
+
+// ---------- 3. lens cone ----------
+const LXc = 470, CYc = 160, FPX = 130, S0 = 300;                 // lens x, axis, focal length (px), focused distance (px)
+const SENSX = LXc + imgDist(FPX, S0);                             // sensor sits where the S0 plane focuses
+const cone = { x: 170, y: 90, ap: 900 };
+const apMap = logMap(FPX / N_BEST, 120);
+function drawCone() {
+  $('ap').value = cone.ap; const D = apMap.val(cone.ap), N = FPX / D; out('apo', `${D < 3 ? D.toFixed(1) : Math.round(D)} px`);
+  const { ctx } = prep('cCone'), ink = tok('--ink'), mut = tok('--muted'), amb = tok('--accent');
+  line(ctx, [[10, CYc], [870, CYc]], tok('--line'), 1, [4, 4]);
+  line(ctx, [[LXc - S0, 20], [LXc - S0, 300]], mut, 1, [6, 5]); text(ctx, 'in-focus plane', LXc - S0, 314, mut, 'center');
+  lensShape(ctx, LXc, CYc, 130, 14);
+  if (D < 260) { ctx.fillStyle = ink; ctx.fillRect(LXc - 2, CYc - 140, 4, 140 - D / 2); ctx.fillRect(LXc - 2, CYc + D / 2, 4, 140 - D / 2); }
+  ctx.fillStyle = tok('--line'); ctx.fillRect(SENSX, 30, 6, 260); text(ctx, 'sensor', SENSX + 3, 314, mut, 'center');
+  const s = LXc - cone.x, v = imgDist(FPX, s), ix = LXc + v, iy = CYc - (cone.y - CYc) * v / s;
+  // cone of rays: object → lens edge → image point, then on to the sensor plane
+  const n = 9;
+  ctx.globalAlpha = 0.18; ctx.fillStyle = amb; ctx.beginPath(); ctx.moveTo(cone.x, cone.y); ctx.lineTo(LXc, CYc - D / 2); ctx.lineTo(LXc, CYc + D / 2); ctx.fill(); ctx.globalAlpha = 1;
+  for (let i = 0; i < n; i++) {
+    const ly = CYc - D / 2 + D * i / (n - 1), k = (SENSX - LXc) / (ix - LXc);
+    line(ctx, [[cone.x, cone.y], [LXc, ly], [SENSX, ly + (iy - ly) * k]], amb, 1);
+    if (ix < SENSX) line(ctx, [[LXc, ly], [ix, iy]], amb, 1);
+  }
+  const spot = D * Math.abs(SENSX - ix) / (ix - LXc);
+  ctx.fillStyle = amb; ctx.globalAlpha = 0.85; ctx.fillRect(SENSX - 1, CYc - (cone.y - CYc) * (SENSX - LXc) / s - Math.max(2, spot) / 2, 8, Math.max(2, spot)); ctx.globalAlpha = 1;
+  dot(ctx, cone.x, cone.y, 7, amb); text(ctx, 'scene point (drag)', cone.x, cone.y - 14, ink, 'center');
+  if (ix > SENSX + 2 && ix < 870) { dot(ctx, ix, iy, 3, tok('--rose')); text(ctx, 'rays would meet here', ix, iy - 10, tok('--rose'), 'center'); }
+  const gain = Math.pow(N_BEST / N, 2);
+  setV('rNc', `f/${N < 10 ? N.toFixed(1) : Math.round(N)}`);
+  setV('rGain', gain < 1.5 ? '×1 (same)' : `×${Math.round(gain).toLocaleString('en')} (+${Math.log2(gain).toFixed(1)} stops)`, gain > 100 ? 'ok' : '');
+  setV('rSpot', spot < 3 ? 'sharp point' : `disk ${Math.round(spot)} px wide`, spot < 3 ? 'ok' : 'warn');
+}
+draggable('cCone', (x, y) => { if (x < LXc - FPX - 20) { cone.x = clamp(x, 30, LXc - FPX - 30); cone.y = clamp(y, 40, 280); drawCone(); } });
+bind('ap', () => { cone.ap = +$('ap').value; drawCone(); });
+$$('[data-ap]').forEach(b => b.addEventListener('click', () => tween(cone, { ap: +b.dataset.ap }, 800, drawCone)));
+onRedraw(drawCone);
+
+// ---------- 4. inverted image ----------
+const inv = { rot: Math.PI };       // rotation applied to the preview: π = raw sensor, 0 = flipped by camera
+const PXI = 440, AXI = 170;
+function figure(ctx, x, footY, hPx, flip) {   // simple person standing on footY; flip = upside down and mirrored
+  const s = flip ? -1 : 1, y = t => footY - s * hPx * t, w = hPx * 0.09;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#3c4658'; ctx.lineWidth = Math.max(1.5, w * 0.8);
+  ctx.beginPath(); ctx.moveTo(x - s * w * 0.6, y(0)); ctx.lineTo(x, y(0.45)); ctx.lineTo(x + s * w * 0.6, y(0)); ctx.stroke();   // legs
+  ctx.strokeStyle = '#4f6d95'; ctx.lineWidth = Math.max(2, w * 1.6);
+  ctx.beginPath(); ctx.moveTo(x, y(0.45)); ctx.lineTo(x, y(0.78)); ctx.stroke();                                                     // torso
+  ctx.fillStyle = '#c9a487'; ctx.beginPath(); ctx.arc(x, y(0.89), Math.max(2, hPx * 0.08), 0, 7); ctx.fill();                       // head
+  ctx.fillStyle = '#e0a040'; const bx = x - s * w * 2.2, by = y(0.5); ctx.fillRect(bx - w * 0.7, by - w * 0.7, w * 1.4, w * 1.4);   // bag on one side
+  ctx.lineCap = 'butt';
+}
+const SENS_HALF = 60;                      // drawn sensor half-height, stands for 7.75 mm
+const imgShare = (h, s, f) => h * 1000 * magnification(f, s * 1000) / SENSOR.h;
+function drawInvImg() {
+  const h = +$('ih').value, s = +$('is').value, f = +$('iL').value;
+  out('iho', `${h.toFixed(2)} m`); out('iso', `${s.toFixed(1)} m`); out('iLo', `${f} mm`);
+  const { ctx } = prep('cInv'), ink = tok('--ink'), mut = tok('--muted');
+  const share = imgShare(h, s, f), hPx = 40 + h * 55, sensX = PXI + 50 + (f - 18) / 32 * 140;
+  const ihPx = share * 2 * SENS_HALF;                          // image height in drawing units (sensor drawn to scale)
+  const ox = PXI - (sensX - PXI) * hPx / ihPx;                  // subject placed so the similar triangles are exact
+  line(ctx, [[10, AXI], [700, AXI]], tok('--line'), 1, [4, 4]);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 700, 320); ctx.clip();
+  ctx.fillStyle = tok('--line'); ctx.fillRect(sensX, AXI - SENS_HALF, 6, 2 * SENS_HALF);
+  figure(ctx, ox, AXI, hPx, false); text(ctx, 'subject (drag)', ox, AXI + 20, ink, 'center');
+  line(ctx, [[ox, AXI - hPx * 0.89], [sensX, AXI + ihPx * 0.89]], tok('--accent'), 1.4);
+  line(ctx, [[ox, AXI], [sensX, AXI]], tok('--ray'), 1.4);
+  figure(ctx, sensX - 4, AXI, ihPx, true);
+  ctx.restore();
+  ctx.fillStyle = ink; ctx.fillRect(PXI - 2, 16, 4, AXI - 20); ctx.fillRect(PXI - 2, AXI + 4, 4, 296 - AXI - 4);
+  text(ctx, 'opening', PXI, 312, mut, 'center');
+  text(ctx, 'sensor', sensX + 3, AXI - SENS_HALF - 8, mut, 'center');
+  if (share > 1) text(ctx, 'image overflows the sensor', sensX + 14, AXI + SENS_HALF + 20, tok('--bad'));
+  // preview panel
+  const PX0 = 715, PY0 = 60, PW = 150, PH = 100;
+  text(ctx, inv.rot > 1.5 ? 'raw sensor image' : inv.rot < 0.05 ? 'what the camera shows' : 'flipping…', PX0, PY0 - 12, mut);
+  ctx.save(); ctx.beginPath(); ctx.rect(PX0, PY0, PW, PH); ctx.clip();
+  ctx.fillStyle = '#20324f'; ctx.fillRect(PX0, PY0, PW, PH);
+  ctx.translate(PX0 + PW / 2, PY0 + PH / 2); ctx.rotate(inv.rot);
+  ctx.fillStyle = '#3a5a3a'; ctx.fillRect(-PW, PH * 0.25, 2 * PW, PH);
+  ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(PW * 0.3, -PH * 0.28, 10, 0, 7); ctx.fill();
+  figure(ctx, -PW * 0.12, PH * 0.4, share * PH, false);
+  ctx.restore();
+  ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.strokeRect(PX0, PY0, PW, PH);
+  setV('rHi', `${(share * SENSOR.h).toFixed(1)} mm`); setV('rShare', `${Math.round(share * 100)}%`, share > 1 ? 'bad' : share > 0.85 ? 'warn' : 'ok');
+  setV('rOri', inv.rot > 1.5 ? 'upside down + mirrored' : inv.rot < 0.05 ? 'upright (after flip)' : 'flipping…');
+}
+draggable('cInv', x => {
+  if (x > PXI - 20) return;
+  const h = +$('ih').value, f = +$('iL').value, hPx = 40 + h * 55, sensX = PXI + 50 + (f - 18) / 32 * 140;
+  const share = (sensX - PXI) * hPx / ((PXI - clamp(x, 20, PXI - 25)) * 2 * SENS_HALF), hi = share * SENSOR.h;   // invert the drawing geometry
+  $('is').value = clamp((h * 1000 * f / hi + f) / 1000, 1, 10); drawInvImg();
+});
+bind(['ih', 'is', 'iL'], drawInvImg);
+$('flip').addEventListener('click', () => { const to = inv.rot > 1.5 ? 0 : Math.PI; $('flip').textContent = to ? 'Let the camera flip it' : 'Show the raw sensor image'; tween(inv, { rot: to }, 1000, drawInvImg); });
+onRedraw(drawInvImg);
+
+initChapter();
+</script>
+</body>
+</html>

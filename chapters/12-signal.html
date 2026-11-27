@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>12 · From signal to file · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="12">
+<header class="ch">
+  <div class="eyebrow">Chapter 12 · The sensor</div>
+  <h1>From signal to file</h1>
+  <p class="lede">Each pixel ends an exposure holding some electrons. This chapter follows that charge as it becomes a number, a histogram, and finally a RAW, JPEG or HEIF file.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>How an analog signal becomes a number, and what "14-bit" means</li>
+      <li>What dynamic range is, and why highlights clip</li>
+      <li>How to read a histogram, zebras and clipping warnings</li>
+      <li>Why files use a gamma curve, and what RAW keeps that JPEG throws away</li>
+      <li>What "expose to the right" means, and when not to</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="09-sensor.html">Chapter 9</a>: photons, electrons and shot noise</li>
+      <li><a href="10-colour.html">Chapter 10</a>: white balance</li>
+      <li>Takes ~40 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ===================== 1. ADC ===================== -->
+  <section class="block">
+    <h2>1 · Turning charge into a number</h2>
+    <div class="story">
+      <p>After the exposure, each pixel holds a small electric charge: the electrons freed by the light it caught. The camera turns that charge into a voltage. A voltage can take any value in a range. It is an <dfn>analog</dfn> signal. A file can only store whole numbers. The part that converts one into the other is the <dfn>analog-to-digital converter</dfn> (<dfn>ADC</dfn>).</p>
+      <p>The ADC divides the range from "no light" to "full" into equal steps and reports which step the voltage falls in. The number of steps is set by the <dfn>bit depth</dfn>. A <dfn>bit</dfn> is a binary digit, a 0 or a 1. With <em>b</em> bits you can write 2<sup>b</sup> different numbers. Each number is called a <dfn>code</dfn> or <dfn>level</dfn>. Rounding a smooth value to the nearest step is called <dfn>quantisation</dfn>, and the rounding error is <dfn>quantisation error</dfn>.</p>
+      <p>The α6700 records RAW files at <strong>14 bits</strong> per pixel: 16,384 levels. Sony's manual lists the cases where it drops to <strong>12 bits</strong> (4,096 levels): when RAW File Type is set to Compressed and you shoot a continuous burst, or use the electronic shutter, or Silent Mode. "Lossless Compressed" RAW stays at 14 bits.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1">Bit depth <output id="s1o"></output></label><input type="range" id="s1" min="1" max="14" step="1" value="3"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Levels</div><div class="v" id="r1a"></div></div>
+        <div class="metric"><div class="k">One step</div><div class="v" id="r1b"></div></div>
+        <div class="metric"><div class="k">Probe: signal</div><div class="v" id="r1c"></div></div>
+        <div class="metric"><div class="k">Probe: code</div><div class="v" id="r1d"></div></div>
+      </div>
+      <p class="caption">Top: a smooth signal (blue) and the staircase the ADC records (amber). Bottom: the rounding error at each point. Drag across the chart to move the probe. Electron counts assume a full scale of 25,000 electrons, an illustrative value; Sony does not publish it for the α6700.</p>
+    </div>
+    <div class="math">$$\text{levels} = 2^{b},\qquad \Delta = \frac{\text{full scale}}{2^{b}},\qquad \text{code} = \left\lfloor \frac{V}{V_\text{full}}\,2^{b}\right\rfloor,\qquad |\text{error}| \le \tfrac{\Delta}{2}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> Take a full scale of 25,000 electrons. At 14 bits one step is 25,000 / 16,384 ≈ 1.5 electrons. At 12 bits it is ≈ 6.1 electrons, and at 8 bits (a JPEG) ≈ 98 electrons. Shot noise on a mid-grey pixel with 5,000 electrons is √5000 ≈ 71 electrons. So at 12 or 14 bits the steps are far smaller than the noise, and you will rarely see a difference in a single well-exposed frame. The steps start to matter when you brighten deep shadows a lot (section 5).</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> start at 1 bit: the signal becomes pure black or white. Step up to 3, 5 and 8 bits and watch the staircase hug the curve. By 8 bits the error is under half a percent; by 14 bits the steps are too small to draw.</div>
+    <div class="camera"><strong>Try on your camera:</strong> open the menu and find RAW File Type. Note whether it is set to Lossless Compressed or Compressed. If you shoot bursts or use the electronic shutter, Lossless Compressed keeps the full 14 bits, at the cost of bigger files.</div>
+  </section>
+
+  <!-- ===================== 2. Dynamic range ===================== -->
+  <section class="block">
+    <h2>2 · Dynamic range: from the noise floor to the brim</h2>
+    <div class="story">
+      <p>Think of each pixel as a bucket for electrons. The bucket has a size, the <dfn>full-well capacity</dfn>. Once it is full, more light adds nothing: the pixel reads "maximum" whatever the true brightness. That is <dfn>clipping</dfn>, and clipped highlights are pure white with no detail.</p>
+      <p>At the other end, even a pixel that caught no light reads a little random signal from the electronics. This is <dfn>read noise</dfn>, measured in electrons. Tones darker than the read noise drown in it.</p>
+      <p>The ratio between the two is the sensor's <dfn>dynamic range</dfn>. Photographers count it in <dfn>stops</dfn>: one stop is a factor of 2 in light. A sensor with 12 stops of dynamic range spans a ratio of 2¹² = 4,096 from its noise floor to its clipping point. Real scenes can span more: a sunlit street with deep shade can exceed 14 stops. When the scene is wider than the sensor, something has to give at one end or the other.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="330" style="aspect-ratio:880/330"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2w">Full-well capacity <output id="s2wo"></output></label><input type="range" id="s2w" min="5000" max="80000" step="1000" value="25000"></div>
+        <div class="ctl"><label for="s2n">Read noise <output id="s2no"></output></label><input type="range" id="s2n" min="1" max="12" step="0.5" value="3"></div>
+        <div class="ctl"><label for="s2s">Scene range <output id="s2so"></output></label><input type="range" id="s2s" min="5" max="18" step="1" value="14"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Sensor dynamic range</div><div class="v" id="r2a"></div></div>
+        <div class="metric"><div class="k">Highlights clipped</div><div class="v" id="r2b"></div></div>
+        <div class="metric"><div class="k">Shadows lost in noise</div><div class="v" id="r2c"></div></div>
+      </div>
+      <p class="caption">Top: a ladder of stops. The amber window is what the sensor can record. The bar above it is the scene, from its darkest to its brightest tone; drag it left or right to change the exposure. Bottom: the scene as recorded, brightened for display. The 25,000-electron full well and 3-electron read noise are illustrative values for a modern APS-C pixel, not α6700 measurements.</p>
+    </div>
+    <div class="math">$$\text{DR (stops)} = \log_2\frac{\text{full well}}{\text{read noise}}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> 25,000 electrons of full well over 3 electrons of read noise gives log₂(25,000 / 3) = log₂(8,333) ≈ 13.0 stops. That is an engineering figure. Useful, clean-looking range is smaller, because tones just above the noise floor are still very noisy. Note the link with bit depth: a 14-bit file has room for 2¹⁴ levels, so a 14-bit ADC can describe a 13-stop sensor without wasting much. A 12-bit file tops out at 12 stops.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> set the scene range to 16 stops. Drag the scene bar right until nothing clips: the shade falls into the noise. Drag it left: the sky clips. No position saves both. Now shrink the scene to 9 stops (an overcast day): it fits with room to spare.</div>
+    <div class="camera"><strong>Try on your camera:</strong> stand in a dim room and photograph a bright window. Take one shot exposed for the room and one for the view outside. Neither will show both well. That is the scene range beating the sensor range.</div>
+  </section>
+
+  <!-- ===================== 3. Histogram ===================== -->
+  <section class="block">
+    <h2>3 · The histogram, zebras and clipping warnings</h2>
+    <div class="story">
+      <p>A <dfn>histogram</dfn> is a bar chart of how many pixels have each brightness. Dark tones are on the left, bright tones on the right. It has no "correct" shape: a night scene sits left, a snow scene sits right. What it reveals is <em>clipping</em>. A tall spike against the right wall means pixels hit the maximum and lost detail. A spike against the left wall means pixels went to pure black.</p>
+      <p>Two on-screen helpers show the same thing on the picture itself. <dfn>Zebras</dfn> draw moving stripes over areas brighter than a level you choose. The α6700 offers levels from 70 to 100 and "100+" (only areas above 100%, which means clipped). A <dfn>highlight warning</dfn> (often called "blinkies") flashes clipped areas during playback.</p>
+      <p>These displays are based on the processed image the camera shows you, so they are an estimate of what the RAW data holds. They tend to warn a little early.</p>
+    </div>
+    <div class="sim">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0.8rem">
+        <canvas id="c3i" width="480" height="322" style="aspect-ratio:480/322"></canvas>
+        <canvas id="c3h" data-w="440" data-h="322" style="aspect-ratio:440/322"></canvas>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label for="s3e">Exposure <output id="s3eo"></output></label><input type="range" id="s3e" min="-9" max="9" step="1" value="0"></div>
+        <div class="ctl"><label for="s3z">Zebra level</label>
+          <select id="s3z"><option value="0">Off</option><option value="256" selected>100+ (clipped only)</option><option value="242">95</option><option value="230">90</option><option value="179">70</option></select></div>
+        <div class="ctl"><label for="s3b">Highlight warning (blink)</label><select id="s3b"><option value="0">Off</option><option value="1">On</option></select></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Clipped highlights</div><div class="v" id="r3a"></div></div>
+        <div class="metric"><div class="k">Pure black</div><div class="v" id="r3b"></div></div>
+        <div class="metric"><div class="k">Average level</div><div class="v" id="r3c"></div></div>
+        <div class="metric"><div class="k">Verdict</div><div class="v" id="r3d"></div></div>
+      </div>
+      <p class="caption">Left: a dusk street scene at the chosen exposure. Right: its brightness histogram (0 = black, 255 = white), with red marking the clipped ends. Drag the histogram left or right to change the exposure. The scene is a drawing, so its lamp centres start already at maximum.</p>
+    </div>
+    <div class="math">$$\text{clipped fraction} = \frac{\#\{\text{pixels with any channel} = 255\}}{\#\{\text{all pixels}\}},\qquad +1\text{ stop} \Rightarrow \text{every linear value} \times 2$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> A pixel with linear value 0.30 (on a 0–1 scale) encodes to 255 × 0.30<sup>1/2.2</sup> ≈ 147. At +1 stop its linear value is 0.60 and its code ≈ 202. At +2 stops the linear value would be 1.20, beyond the maximum, so it clips at 255. A whole stop of brightness moves this mid-tone about 55 codes, but the brightest tones run out of room first.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> drag the histogram right. The sky and lit windows reach the right wall first; the zebra stripes appear on them. Set zebra to 70 and see how much more gets striped. Then drag left until the street goes pure black and the left spike grows.</div>
+    <div class="camera"><strong>Try on your camera:</strong> turn on Zebra Display with Zebra Level 100+, and the histogram in the DISP view. Point at a bright sky and raise exposure compensation until stripes appear. Back off one step. That is a handy "brightest safe" exposure.</div>
+  </section>
+
+  <!-- ===================== 4. Gamma ===================== -->
+  <section class="block">
+    <h2>4 · Gamma: spending codes where the eye can see them</h2>
+    <div class="story">
+      <p>The sensor is <dfn>linear</dfn>: twice the light gives twice the electrons and twice the number. Human vision is not. The eye sees each halving of light as roughly the same step darker. So it cares about stops, which are ratios.</p>
+      <p>Store linear numbers in an 8-bit file and something wasteful happens. The brightest stop (from half to full) takes half of all codes: 128 of 256. The next stop gets 64, then 32, 16, 8, 4… By the sixth stop down only 4 codes remain to describe a range the eye sees as clearly as the top one. Smooth shadows would turn into visible steps.</p>
+      <p>The fix is a <dfn>tone curve</dfn>, also called a <dfn>gamma curve</dfn>: before rounding to 8 bits, the camera raises each linear value to a power less than 1 (about 1/2.2). This lifts dark values and squeezes bright ones, so codes are shared more evenly across the stops. The screen applies the reverse curve when it shows the image. JPEG and HEIF files are stored this way. Cameras also add some contrast, an S-shaped curve, for a pleasing look.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c4" data-w="880" data-h="370" style="aspect-ratio:880/370"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s4">Gamma γ <output id="s4o"></output></label><input type="range" id="s4" min="1" max="2.8" step="0.05" value="2.2"></div>
+        <div class="ctl"><label>Presets</label><div class="row" style="margin:0"><button id="b4a">Linear (γ = 1)</button><button id="b4b" class="go">Display (γ = 2.2)</button></div></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Codes in brightest stop</div><div class="v" id="r4a"></div></div>
+        <div class="metric"><div class="k">Codes in 6th stop down</div><div class="v" id="r4b"></div></div>
+        <div class="metric"><div class="k">18% grey becomes code</div><div class="v" id="r4c"></div></div>
+      </div>
+      <p class="caption">Left: the curve from linear light (across) to 8-bit code (up). Drag the dot on the curve to bend it. Right: how many of the 256 codes each stop receives (grey bars: linear; amber bars: the current curve). Bottom: nine patches, one stop apart, stored with the current curve and shown on your screen.</p>
+    </div>
+    <div class="math">$$V = 255\cdot L^{1/\gamma},\qquad \text{codes in stop } k = 255\left(2^{-(k-1)/\gamma} - 2^{-k/\gamma}\right)$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> With γ = 1 (linear), the sixth stop down (from 1/64 to 1/32 of full) gets 255 × (1/32 − 1/64) ≈ 4 codes. With γ = 2.2 it gets 255 × (0.207 − 0.151) ≈ 14 codes, more than three times as many. A mid-grey surface reflecting 18% lands at 255 × 0.18<sup>1/2.2</sup> ≈ 117, close to the middle of the range. Linear would put it at 46.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> press "Linear". The patch strip crowds into black on the left, and the bar chart shows a huge top bar and almost nothing below. Press "Display (γ = 2.2)": the patches step evenly and the bars even out.</div>
+  </section>
+
+  <!-- ===================== 5. RAW vs JPEG ===================== -->
+  <section class="block">
+    <h2>5 · RAW, JPEG, HEIF, and exposing to the right</h2>
+    <div class="story">
+      <p>A <dfn>RAW</dfn> file keeps the sensor's linear numbers at full bit depth, before white balance, colour processing or tone curve. You do those steps later on a computer. A <dfn>JPEG</dfn> is the camera's finished picture: white balance, tone curve, sharpening and noise reduction applied, then stored with 8 bits per colour. <dfn>HEIF</dfn> is a newer format; on the α6700 it stores 10 bits per colour (1,024 levels) in 4:2:2 or 4:2:0 colour sampling, in a smaller file than a JPEG of similar quality.</p>
+      <p>The difference shows when you edit. White balance in a JPEG is baked in: changing it later stretches already-rounded numbers. In a RAW file it is only a tag, applied fresh. The same goes for brightening shadows: a JPEG has few codes there, so pushing them up spreads a handful of levels across a wide range of tones. That shows up as <dfn>banding</dfn>, visible steps in what should be a smooth gradient.</p>
+      <p><dfn>Expose to the right</dfn> (<dfn>ETTR</dfn>) means: give the sensor as much light as you can without clipping highlights that matter, then darken in editing if needed. More light means more photons, and shot noise grows only as the square root of the signal, so the picture is cleaner (see <a href="09-sensor.html">chapter 9</a>). It works with RAW. The caveats: it needs editing afterwards; the histogram and zebras are estimates; you must not give up a shutter speed you need for motion; and raising ISO is not ETTR, because ISO adds no light.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c5" data-w="880" data-h="380" style="aspect-ratio:880/380"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s5u">Underexposure, pushed back later <output id="s5uo"></output></label><input type="range" id="s5u" min="0" max="7" step="1" value="5"></div>
+        <div class="ctl"><label for="s5r">RAW bit depth</label><select id="s5r"><option value="14" selected>14-bit RAW</option><option value="12">12-bit RAW</option></select></div>
+        <div class="ctl"><label for="s5f">Processed file</label><select id="s5f"><option value="8" selected>JPEG, 8-bit</option><option value="10">HEIF, 10-bit</option></select></div>
+        <div class="ctl"><label for="s5n">Sensor noise</label><select id="s5n"><option value="0" selected>Off (show rounding only)</option><option value="1">On (shot + read noise)</option></select></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Distinct levels in RAW ramp</div><div class="v" id="r5a"></div></div>
+        <div class="metric"><div class="k">Distinct levels in file ramp</div><div class="v" id="r5b"></div></div>
+        <div class="metric"><div class="k">SNR at darkest point</div><div class="v" id="r5c"></div></div>
+      </div>
+      <p class="caption">A smooth shadow gradient, captured too dark by the chosen number of stops and then brightened back in editing. Top strip: from RAW. Middle strip: from the processed file. Bottom: the brightness profile of each strip without noise, so the steps are visible. The model uses a plain 2.2 gamma and an illustrative 25,000-electron full well with 3 electrons of read noise; a real JPEG engine also applies noise reduction and an S-curve. Drag across the chart to change the underexposure.</p>
+    </div>
+    <div class="math">$$\text{codes available} \approx 2^{b}\cdot\left(L_\text{max}2^{-u}\right)^{1/\gamma}\ (\text{file}),\qquad 2^{b}\cdot L_\text{max}2^{-u}\ (\text{RAW}),\qquad \text{SNR} = \sqrt{N_e}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> The ramp's brightest point is 0.32 of full scale. Underexposed by 5 stops it reaches 0.32 / 32 = 0.01. In a 14-bit RAW file the ramp runs from code 0.000625 × 16,384 ≈ 10 up to 0.01 × 16,384 ≈ 164: about 154 levels, plenty. In an 8-bit JPEG the ramp's top encodes to 255 × 0.01<sup>1/2.2</sup> ≈ 31 and its bottom to about 9, so the whole ramp has only about 23 codes. Pushed back up, those few levels stretch across a wide range of tones: visible bands. For noise, the darkest point holds 0.02 × 25,000 / 32 ≈ 16 electrons, so SNR ≈ √16 = 4 (read noise makes it a little worse). Exposed 5 stops brighter, the same point holds 500 electrons and SNR ≈ 22.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> at 5 stops under, compare the two strips: the JPEG one is banded, the RAW one smooth. Switch the file to HEIF 10-bit: the bands get much finer. Now set noise On and slide the underexposure from 7 to 0. The grain fades as you approach "to the right". That is ETTR.</div>
+    <div class="camera"><strong>Try on your camera:</strong> set the file format to RAW &amp; JPEG. Photograph a dim corner at −3 EV of exposure compensation. On a computer, brighten both files by 3 stops and compare a smooth wall or sky. Then repeat at 0 EV and compare the noise.</div>
+  </section>
+
+  <!-- ===================== Quiz ===================== -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">How many levels can a 14-bit RAW file store per pixel?</p>
+      <button data-why="14 × 1,000 confuses bits with a linear count. Each extra bit doubles the number of levels.">14,000</button>
+      <button data-ok data-why="2 to the power 14 is 16,384. Each extra bit doubles the count: 12 bits give 4,096.">16,384</button>
+      <button data-why="256 is 8 bits, the depth of a JPEG.">256</button>
+    </div>
+    <div class="quiz"><p class="q">The histogram shows a tall spike pressed against the right edge. What does it mean?</p>
+      <button data-why="A histogram has no correct shape. A bright scene can sit right without any problem, as long as nothing piles against the wall.">The picture is too bright overall</button>
+      <button data-ok data-why="Pixels at the maximum value are clipped: the true brightness was higher, and the detail is gone. Lower the exposure if those areas matter.">Many pixels are clipped at the maximum and have lost detail</button>
+      <button data-why="Noise shows as grain, mostly in dark areas. It does not create a spike at the right wall.">The picture is noisy</button>
+    </div>
+    <div class="quiz"><p class="q">Why do JPEG files store brightness through a gamma curve?</p>
+      <button data-why="The curve does not make the picture brighter on screen: the screen reverses it.">To make pictures look brighter</button>
+      <button data-why="RAW files are linear and need no curve. Sensors are linear by nature.">Because the sensor responds that way</button>
+      <button data-ok data-why="Linear storage spends half of all 256 codes on the brightest stop and leaves only a few for the shadows. The curve shares the codes more evenly across stops, the way the eye sees them.">To share the 256 codes more evenly across stops, the way the eye sees them</button>
+    </div>
+    <div class="quiz"><p class="q">You brighten the shadows of a JPEG by 4 stops and see bands in a smooth wall. What caused them?</p>
+      <button data-ok data-why="The shadows had only a few dozen codes. Stretching them across a wide range of tones leaves visible gaps between neighbouring levels.">The file had too few codes in the shadows</button>
+      <button data-why="Lens flaws do not produce evenly spaced steps in brightness.">The lens</button>
+      <button data-why="White balance changes colour, not the number of brightness levels. It can make banding worse in a JPEG but it is not the cause here.">The white balance</button>
+    </div>
+    <div class="quiz"><p class="q">What does "expose to the right" actually improve?</p>
+      <button data-why="Raising ISO adds no light, so it does not improve the photon count. ETTR is about collecting more light.">It raises ISO to use the full histogram</button>
+      <button data-ok data-why="More light means more photons per pixel. Shot noise grows only as the square root, so the signal-to-noise ratio improves. The image is darkened later in editing.">More light reaches the sensor, so the signal-to-noise ratio is higher</button>
+      <button data-why="ETTR deliberately places the brightest important tones near the right edge without clipping them. Clipping destroys detail.">It clips highlights on purpose for drama</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>The ADC rounds each pixel's signal to one of 2<sup>b</sup> levels. The α6700 records 14-bit RAW, or 12-bit with Compressed RAW during bursts, electronic shutter or Silent Mode.</li>
+      <li>Dynamic range in stops is log₂(full well ÷ read noise). Brighter tones clip; darker ones drown in noise.</li>
+      <li>The histogram is for spotting clipping, not for matching an ideal shape. Zebra 100+ marks what is clipped.</li>
+      <li>Files use a gamma curve so that 8 or 10 bits are spread across stops the way the eye sees them.</li>
+      <li>RAW keeps linear 12–14-bit data and adjustable white balance: much more room to edit. JPEG is 8-bit; HEIF on the α6700 is 10-bit.</li>
+      <li>Expose to the right for cleaner RAW files, but never at the cost of clipped highlights that matter or a shutter speed you need.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/scene.js"></script>
+<script>
+// ---------- chapter helpers ----------
+const FW = 25000, RN = 3;                                  // illustrative pixel: full well, read noise (electrons)
+const GAUSS = (() => { const r = rng(1234), n = new Float32Array(1 << 16);
+  for (let i = 0; i < n.length; i++) n[i] = Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(2 * Math.PI * r()); return n; })();
+const fmtN = n => n.toLocaleString('en-US');
+const F13 = '12px system-ui, sans-serif', MONO = '12px ui-monospace, Menlo, monospace';
+
+// ---------- 1. quantisation ----------
+const C1 = { probe: 0.37 };
+const sig1 = x => clamp(0.5 + 0.36 * Math.sin(2 * Math.PI * 1.15 * x - 0.6) + 0.08 * Math.sin(2 * Math.PI * 4.3 * x + 1), 0, 0.999);
+const quant = (v, b) => Math.min(2 ** b - 1, Math.floor(v * 2 ** b));
+if (Math.abs(FW / 2 ** 14 - 1.526) > 0.01 || Math.abs(FW / 2 ** 8 - 97.66) > 0.01) throw new Error('self-check: ADC step sizes');
+function draw1() {
+  const b = +$('s1').value, L = 2 ** b; out('s1o', `${b} bit${b > 1 ? 's' : ''}`);
+  const { ctx } = prep('c1'), ink = tok('--ink'), mu = tok('--muted');
+  const gx = 70, gy = 24, gw = 780, gh = 200, X = x => gx + gw * x, Y = v => gy + gh - gh * v;
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(gx, gy, gw, gh);
+  if (L <= 64) for (let k = 1; k < L; k++) line(ctx, [[gx, Y(k / L)], [gx + gw, Y(k / L)]], tok('--line'), 1);
+  const N = 780, smooth = [], stair = [], err = [];
+  for (let i = 0; i <= N; i++) { const x = i / N, v = sig1(x), q = (quant(v, b) + 0.5) / L; smooth.push([X(x), Y(v)]); stair.push([X(x), Y(q)]); err.push([X(x), 290 - (v - q) * L * 2 * 26]); }
+  line(ctx, stair, tok('--accent'), 3); line(ctx, smooth, tok('--ray'), 2);
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.strokeRect(gx, gy, gw, gh);
+  text(ctx, 'full', gx - 8, gy + 10, mu, 'right', F13); text(ctx, '0', gx - 8, gy + gh, mu, 'right', F13);
+  // error strip: scaled so ±half a step fills the band
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(gx, 262, gw, 56);
+  line(ctx, [[gx, 290], [gx + gw, 290]], tok('--line'), 1); line(ctx, err, tok('--rose'), 1.5);
+  text(ctx, 'error', gx - 8, 294, mu, 'right', F13);
+  text(ctx, '±½ step', gx - 8, 312, mu, 'right', F13);
+  // probe
+  const px = C1.probe, pv = sig1(px), pq = quant(pv, b);
+  line(ctx, [[X(px), gy], [X(px), 318]], ink, 1.2, [4, 3]);
+  dot(ctx, X(px), Y(pv), 5, tok('--ray')); dot(ctx, X(px), Y((pq + 0.5) / L), 5, tok('--accent'));
+  text(ctx, `code ${fmtN(pq)}`, X(px) + (px > 0.8 ? -8 : 8), Y((pq + 0.5) / L) - 8, ink, px > 0.8 ? 'right' : 'left', '600 12px ui-monospace, Menlo, monospace');
+  line(ctx, [[gx + 6, 246], [gx + 26, 246]], tok('--ray'), 2); text(ctx, 'analog signal', gx + 32, 250, mu, 'left', F13);
+  line(ctx, [[gx + 150, 246], [gx + 170, 246]], tok('--accent'), 3); text(ctx, `recorded (${fmtN(L)} levels)`, gx + 176, 250, mu, 'left', F13);
+  setV('r1a', fmtN(L)); const st = FW / L;
+  setV('r1b', `${(100 / L).toPrecision(2)}% ≈ ${st >= 10 ? fmtN(Math.round(st)) : st.toFixed(1)} e⁻`);
+  setV('r1c', `${(pv * 100).toFixed(2)}% ≈ ${fmtN(Math.round(pv * FW))} e⁻`);
+  setV('r1d', `${fmtN(pq)} of ${fmtN(L - 1)}`);
+}
+bind('s1', draw1); onRedraw(draw1);
+draggable('c1', x => { C1.probe = clamp((x - 70) / 780, 0, 1); draw1(); });
+
+// ---------- 2. dynamic range ----------
+const C2 = { off: -1.5 };                                   // scene's brightest tone, stops relative to full well
+function draw2() {
+  const fw = +$('s2w').value, rn = +$('s2n').value, sr = +$('s2s').value;
+  out('s2wo', `${fmtN(fw)} e⁻`); out('s2no', `${rn} e⁻`); out('s2so', `${sr} stops`);
+  const dr = Math.log2(fw / rn), { ctx } = prep('c2'), ink = tok('--ink'), mu = tok('--muted');
+  const lo = -18, hi = 3, gx = 40, gw = 800, X = s => gx + gw * (s - lo) / (hi - lo);
+  C2.off = clamp(C2.off, lo + sr, hi);
+  // ladder
+  for (let s = lo; s <= hi; s++) { line(ctx, [[X(s), 92], [X(s), 100]], mu, 1); if (s % 2 === 0) text(ctx, `${s}`, X(s), 116, mu, 'center', MONO); }
+  text(ctx, 'stops relative to full well', X(hi), 132, mu, 'right', F13);
+  ctx.fillStyle = tok('--accent') + '33'; ctx.fillRect(X(-dr), 66, X(0) - X(-dr), 34);
+  ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 2; ctx.strokeRect(X(-dr), 66, X(0) - X(-dr), 34);
+  text(ctx, `sensor records ${dr.toFixed(1)} stops`, (X(-dr) + X(0)) / 2, 88, ink, 'center', '600 12px system-ui, sans-serif');
+  text(ctx, 'read-noise floor', X(-dr), 60, mu, 'center', F13); text(ctx, 'full well', X(0), 60, mu, 'center', F13);
+  // scene bar
+  const s0 = C2.off - sr, s1 = C2.off, g = ctx.createLinearGradient(X(s0), 0, X(s1), 0);
+  g.addColorStop(0, '#0b0d12'); g.addColorStop(1, '#fafaf5');
+  ctx.fillStyle = g; ctx.fillRect(X(s0), 20, X(s1) - X(s0), 26); ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.strokeRect(X(s0), 20, X(s1) - X(s0), 26);
+  text(ctx, 'scene: shade', X(s0) - 6, 38, mu, 'right', F13); text(ctx, 'sky', X(s1) + 6, 38, mu, 'left', F13);
+  // recorded strip with noise, displayed with a 2.2 gamma after mapping the scene's range to the display
+  const ry = 150, rh = 120, cols = 400, rows = 60;
+  const off = draw2.off || (draw2.off = document.createElement('canvas')); off.width = cols; off.height = rows;
+  const ox = off.getContext('2d'), id = ox.createImageData(cols, rows), d = id.data;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const st = s0 + sr * (x + 0.5) / cols, e = fw * 2 ** st;                        // electrons
+    const meas = Math.min(fw, Math.max(0, e + GAUSS[(y * cols + x) & 65535] * Math.sqrt(Math.min(e, fw) + rn * rn)));
+    const disp = toSRGB(Math.pow(meas / fw, 0.5) * 1.0);                             // compress range for viewing
+    const j = (y * cols + x) * 4; d[j] = d[j + 1] = d[j + 2] = disp; d[j + 3] = 255;
+  }
+  ox.putImageData(id, 0, 0);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(off, X(s0), ry, X(s1) - X(s0), rh); ctx.imageSmoothingEnabled = true;
+  // marks for clipped / buried regions
+  const clipS = Math.max(0, s1 - 0), lostS = Math.max(0, -dr - s0);
+  if (clipS > 0) { ctx.fillStyle = tok('--bad') + '55'; ctx.fillRect(X(0), ry, X(s1) - X(0), rh); text(ctx, 'clipped', (X(0) + X(s1)) / 2, ry + rh + 18, tok('--bad'), 'center', F13); }
+  if (lostS > 0) { ctx.fillStyle = tok('--ray') + '30'; ctx.fillRect(X(s0), ry, X(-dr) - X(s0), rh); text(ctx, 'below noise floor', (X(s0) + X(Math.min(-dr, s1))) / 2, ry + rh + 18, tok('--ray'), 'center', F13); }
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(X(s0), ry, X(s1) - X(s0), rh);
+  text(ctx, 'recorded', gx, ry - 6, mu, 'left', F13);
+  setV('r2a', `${dr.toFixed(1)} stops`);
+  setV('r2b', clipS > 0.05 ? `${clipS.toFixed(1)} stops` : 'none', clipS > 0.05 ? 'bad' : 'ok');
+  setV('r2c', lostS > 0.05 ? `${lostS.toFixed(1)} stops` : 'none', lostS > 0.05 ? 'warn' : 'ok');
+}
+if (Math.abs(Math.log2(25000 / 3) - 13.03) > 0.05) throw new Error('self-check: DR 25000/3');
+bind(['s2w', 's2n', 's2s'], draw2); onRedraw(draw2);
+{ let grab = null; draggable('c2', x => { const s = -18 + 21 * (x - 40) / 800; if (grab === null || !draw2._drag) grab = s - C2.off; C2.off = s - grab; draw2._drag = true; draw2(); });
+  $('c2').addEventListener('pointerup', () => { draw2._drag = false; grab = null; }); }
+
+// ---------- 3. histogram ----------
+const C3 = { W: 480, H: 322, lin: null, blink: false };
+(() => { const o = document.createElement('canvas'); o.width = C3.W; o.height = C3.H; const x = o.getContext('2d');
+  x.drawImage(SCENE.c, 0, 0, SCENE.W, SCENE.H, 0, 0, C3.W, C3.H); const s = x.getImageData(0, 0, C3.W, C3.H).data;
+  C3.lin = new Float32Array(C3.W * C3.H * 3); for (let i = 0, j = 0; i < C3.W * C3.H; i++, j += 4) { C3.lin[i * 3] = LIN[s[j]]; C3.lin[i * 3 + 1] = LIN[s[j + 1]]; C3.lin[i * 3 + 2] = LIN[s[j + 2]]; } })();
+function draw3() {
+  const ev = +$('s3e').value / 3, gain = 2 ** ev, zeb = +$('s3z').value, bl = $('s3b').value === '1';
+  out('s3eo', `${ev >= 0 ? '+' : '−'}${Math.abs(ev).toFixed(1)} EV`);
+  const cv = $('c3i'), c = cv.getContext('2d'), im = c.createImageData(C3.W, C3.H), o = im.data, hist = new Uint32Array(256);
+  let clip = 0, black = 0, sum = 0; const n = C3.W * C3.H;
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const r = Math.round(toSRGB(C3.lin[i * 3] * gain)), g = Math.round(toSRGB(C3.lin[i * 3 + 1] * gain)), b = Math.round(toSRGB(C3.lin[i * 3 + 2] * gain));
+    const yv = Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b), isClip = r >= 255 || g >= 255 || b >= 255;
+    hist[yv]++; sum += yv; if (isClip) clip++; if (yv <= 2) black++;
+    o[j] = r; o[j + 1] = g; o[j + 2] = b; o[j + 3] = 255;
+    const x = i % C3.W, y = (i / C3.W) | 0;
+    if (zeb && (zeb === 256 ? isClip : yv >= zeb) && ((x + y) % 10) < 5) { o[j] = o[j + 1] = o[j + 2] = ((x + y) % 20) < 10 ? 20 : 235; }
+    if (bl && isClip && C3.blink) { o[j] = o[j + 1] = o[j + 2] = 0; }
+  }
+  c.putImageData(im, 0, 0);
+  // histogram
+  const { ctx } = prep('c3h'), mu = tok('--muted'), gx = 20, gy = 30, gw = 400, gh = 230;
+  text(ctx, 'Brightness histogram', gx, 20, tok('--ink'), 'left', '600 13px system-ui, sans-serif');
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(gx, gy, gw, gh);
+  const bins = new Float32Array(100); for (let v = 0; v < 256; v++) bins[Math.min(99, Math.floor(v * 100 / 256))] += hist[v];
+  const mx = Math.max(...bins.slice(1, 99)) * 1.15 || 1;
+  for (let k = 0; k < 100; k++) { const h = Math.min(gh, gh * bins[k] / mx), edge = (k === 0 && black / n > 0.002) || (k === 99 && clip / n > 0.002);
+    ctx.fillStyle = edge ? tok('--bad') : tok('--ink') + 'aa'; ctx.fillRect(gx + k * gw / 100, gy + gh - h, gw / 100 - 0.6, h); }
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(gx, gy, gw, gh);
+  // wall markers: a red bar whose height grows with the clipped share (log scale so small amounts show)
+  const wall = (frac, x, al) => { if (frac < 0.001) return; const h = gh * clamp(Math.log10(frac * 1000) / 3, 0.08, 1);
+    ctx.fillStyle = tok('--bad'); ctx.fillRect(x, gy + gh - h, 5, h); text(ctx, `${(frac * 100).toFixed(1)}%`, al === 'right' ? x - 4 : x + 9, gy + gh - h + 12, tok('--bad'), al, MONO); };
+  wall(clip / n, gx + gw - 5, 'right'); wall(black / n, gx, 'left');
+  text(ctx, '0 black', gx, gy + gh + 18, mu, 'left', MONO); text(ctx, 'white 255', gx + gw, gy + gh + 18, mu, 'right', MONO);
+  text(ctx, 'mid', gx + gw / 2, gy + gh + 18, mu, 'center', MONO);
+  text(ctx, '← drag to change exposure →', gx + gw / 2, gy + gh + 44, mu, 'center', F13);
+  if (zeb && zeb < 256) { const zx = gx + gw * zeb / 256; line(ctx, [[zx, gy], [zx, gy + gh]], tok('--warn'), 1.5, [5, 4]); text(ctx, 'zebra', zx - 4, gy + 14, tok('--warn'), 'right', F13); }
+  const cp = 100 * clip / n, bp = 100 * black / n;
+  setV('r3a', `${cp.toFixed(1)}%`, cp < 0.3 ? 'ok' : cp < 3 ? 'warn' : 'bad');
+  setV('r3b', `${bp.toFixed(1)}%`, bp < 1 ? 'ok' : bp < 10 ? 'warn' : 'bad');
+  setV('r3c', `${Math.round(sum / n)} / 255`);
+  setV('r3d', cp >= 3 ? 'Highlights blown' : bp >= 10 ? 'Shadows crushed' : 'Usable', cp >= 3 || bp >= 10 ? 'bad' : 'ok');
+}
+if (Math.abs(Math.round(toSRGB(0.30)) - 147) > 1 || Math.abs(Math.round(toSRGB(0.60)) - 202) > 1.5) throw new Error('self-check: gamma codes for worked example');
+bind(['s3e', 's3z', 's3b'], draw3); onRedraw(draw3);
+{ let x0 = null, v0 = 0; draggable('c3h', x => { if (x0 === null) { x0 = x; v0 = +$('s3e').value; } $('s3e').value = clamp(Math.round(v0 + (x - x0) / 25), -9, 9); draw3(); });
+  $('c3h').addEventListener('pointerup', () => x0 = null); }
+setInterval(() => { if ($('s3b').value === '1') { C3.blink = !C3.blink; draw3(); } }, 500);
+
+// ---------- 4. gamma ----------
+const codesInStop = (k, g) => 255 * (2 ** (-(k - 1) / g) - 2 ** (-k / g));
+if (Math.abs(codesInStop(6, 1) - 3.98) > 0.01 || Math.abs(255 * 0.18 ** (1 / 2.2) - 117.0) > 0.2) throw new Error('self-check: gamma code counts');
+const G4 = { g: 2.2 };
+function draw4() {
+  const g = +$('s4').value; out('s4o', g.toFixed(2));
+  const { ctx } = prep('c4'), ink = tok('--ink'), mu = tok('--muted');
+  const px = 60, py = 24, pw = 300, ph = 230, X = l => px + pw * l, Y = v => py + ph - ph * v / 255;
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(px, py, pw, ph);
+  line(ctx, [[X(0), Y(0)], [X(1), Y(255)]], mu, 1, [5, 4]);
+  const pts = []; for (let i = 0; i <= 200; i++) { const l = i / 200; pts.push([X(l), Y(255 * l ** (1 / g))]); } line(ctx, pts, tok('--accent'), 3);
+  const gl = 0.18, gv = 255 * gl ** (1 / g); line(ctx, [[X(gl), Y(0)], [X(gl), Y(gv)], [X(0), Y(gv)]], tok('--ray'), 1.2, [3, 3]);
+  text(ctx, '18%', X(gl), Y(0) + 16, tok('--ray'), 'center', MONO); text(ctx, `${Math.round(gv)}`, X(0) - 6, Y(gv) + 4, tok('--ray'), 'right', MONO);
+  dot(ctx, X(G4.dl || 0.35), Y(255 * (G4.dl || 0.35) ** (1 / g)), 8, tok('--accent'));
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(px, py, pw, ph);
+  text(ctx, 'linear light →', X(1), Y(0) + 32, mu, 'right', F13); text(ctx, '255', px - 6, py + 10, mu, 'right', MONO); text(ctx, 'code', px - 6, py + 26, mu, 'right', F13);
+  // bars
+  const bx = 440, bw = 410, by = 44, bh = 210, n = 8, mxc = 130;
+  text(ctx, "Codes per stop (brightest on the left)", bx, 22, ink, 'left', '600 12px system-ui, sans-serif');
+  for (let k = 1; k <= n; k++) {
+    const x = bx + (k - 1) * bw / n + 6, cw = bw / n - 12, lin = codesInStop(k, 1), cur = codesInStop(k, g);
+    const hL = bh * Math.min(1, lin / mxc), hC = bh * Math.min(1, cur / mxc);
+    ctx.fillStyle = mu + '66'; ctx.fillRect(x, by + bh - hL, cw / 2 - 1, hL);
+    ctx.fillStyle = tok('--accent'); ctx.fillRect(x + cw / 2, by + bh - hC, cw / 2 - 1, hC);
+    text(ctx, `${Math.round(cur)}`, x + cw * 0.75, by + bh - hC - 4, ink, 'center', MONO);
+    text(ctx, `${k}`, x + cw / 2, by + bh + 16, mu, 'center', MONO);
+  }
+  line(ctx, [[bx, by + bh], [bx + bw, by + bh]], tok('--line'), 1);
+  text(ctx, 'stop number below clipping', bx + bw, by + bh + 32, mu, 'right', F13);
+  // patch wedge
+  const wy = 300, wh = 52, np = 9, ww = 790 / np;
+  for (let i = 0; i < np; i++) { const l = 2 ** -(np - 1 - i), v = Math.round(255 * l ** (1 / g));
+    ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(45 + i * ww, wy, ww - 4, wh);
+    text(ctx, i === np - 1 ? 'full' : `1/${2 ** (np - 1 - i)}`, 45 + i * ww + ww / 2 - 2, wy + wh + 15, mu, 'center', MONO); }
+  setV('r4a', `${Math.round(codesInStop(1, g))} of 256`, codesInStop(1, g) > 100 ? 'warn' : '');
+  const c6 = codesInStop(6, g); setV('r4b', `${c6.toFixed(1)}`, c6 < 6 ? 'bad' : c6 < 10 ? 'warn' : 'ok');
+  setV('r4c', `${Math.round(gv)}`);
+}
+bind('s4', draw4); onRedraw(draw4);
+draggable('c4', (x, y) => { if (x > 380) return; const l = clamp((x - 60) / 300, 0.04, 0.9), v = clamp((24 + 230 - y) / 230, l + 0.01, 0.99);
+  G4.dl = l; $('s4').value = clamp(Math.log(l) / Math.log(v), 1, 2.8); draw4(); });
+const g4path = to => glide(+$('s4').value, to, 18);
+$('b4a').addEventListener('click', () => animateValue('s4', g4path(1), 22, draw4));
+$('b4b').addEventListener('click', () => animateValue('s4', g4path(2.2), 22, draw4));
+
+// ---------- 5. RAW vs processed file ----------
+const RAMP = x => 0.02 + 0.30 * x;                          // linear scene ramp at "ETTR" exposure (0..1 of full)
+const COLS = 400, ROWS = 24;
+const off5 = document.createElement('canvas'); off5.width = COLS; off5.height = ROWS * 2;
+function pipe(e, rawBits, fileBits, u) {                     // e = electrons recorded; returns [rawDisplay, fileDisplay] 0..255
+  const v = clamp(e / FW, 0, 1), push = 2 ** u;
+  const R = 2 ** rawBits, rq = (Math.min(R - 1, Math.floor(v * R)) + 0.5) / R;
+  const F = 2 ** fileBits - 1, fq = Math.round(F * v ** (1 / 2.2)) / F, fl = fq ** 2.2;
+  return [toSRGB(rq * push), toSRGB(fl * push)];
+}
+function draw5() {
+  const u = +$('s5u').value, rb = +$('s5r').value, fb = +$('s5f').value, noisy = $('s5n').value === '1';
+  out('s5uo', u ? `${u} stop${u > 1 ? 's' : ''}` : '0 (exposed to the right)');
+  const ox = off5.getContext('2d'), id = ox.createImageData(COLS, ROWS * 2), d = id.data;
+  const rawSet = new Set(), fileSet = new Set(), profR = [], profF = [];
+  for (let x = 0; x < COLS; x++) {
+    const eMean = RAMP(x / (COLS - 1)) * FW * 2 ** -u, [r0, f0] = pipe(eMean, rb, fb, u);
+    rawSet.add(Math.floor(clamp(eMean / FW, 0, 1) * 2 ** rb)); fileSet.add(Math.round((2 ** fb - 1) * clamp(eMean / FW, 0, 1) ** (1 / 2.2)));
+    profR.push(r0); profF.push(f0);
+    for (let y = 0; y < ROWS; y++) {
+      const e = noisy ? Math.max(0, eMean + GAUSS[(y * 977 + x * 131) & 65535] * Math.sqrt(eMean + RN * RN)) : eMean;
+      const [r, f] = noisy ? pipe(e, rb, fb, u) : [r0, f0];
+      const j1 = (y * COLS + x) * 4, j2 = ((y + ROWS) * COLS + x) * 4;
+      d[j1] = d[j1 + 1] = d[j1 + 2] = r; d[j1 + 3] = 255; d[j2] = d[j2 + 1] = d[j2 + 2] = f; d[j2 + 3] = 255;
+    }
+  }
+  ox.putImageData(id, 0, 0);
+  const { ctx } = prep('c5'), ink = tok('--ink'), mu = tok('--muted'), sx = 40, sw = 800;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off5, 0, 0, COLS, ROWS, sx, 30, sw, 70); ctx.drawImage(off5, 0, ROWS, COLS, ROWS, sx, 132, sw, 70);
+  ctx.imageSmoothingEnabled = true;
+  text(ctx, `From ${rb}-bit RAW, pushed +${u}`, sx, 22, ink, 'left', '600 13px system-ui, sans-serif');
+  text(ctx, `From ${fb === 8 ? '8-bit JPEG' : '10-bit HEIF'}, pushed +${u}`, sx, 124, ink, 'left', '600 13px system-ui, sans-serif');
+  // profiles
+  const lo = Math.min(...profR, ...profF), hi = Math.max(...profR, ...profF), rg = Math.max(1, hi - lo);   // zoom to the data
+  const gy = 224, gh = 130, Y = v => gy + gh - 8 - (gh - 24) * (v - lo) / rg, X = i => sx + sw * i / (COLS - 1);
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(sx, gy, sw, gh);
+  line(ctx, profF.map((v, i) => [X(i), Y(v)]), tok('--rose'), 2);
+  line(ctx, profR.map((v, i) => [X(i), Y(v)]), tok('--ray'), 2);
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(sx, gy, sw, gh);
+  line(ctx, [[sx + 8, gy + 16], [sx + 26, gy + 16]], tok('--ray'), 2); text(ctx, 'RAW', sx + 32, gy + 20, mu, 'left', F13);
+  line(ctx, [[sx + 80, gy + 16], [sx + 98, gy + 16]], tok('--rose'), 2); text(ctx, fb === 8 ? 'JPEG' : 'HEIF', sx + 104, gy + 20, mu, 'left', F13);
+  text(ctx, `display level after editing (zoomed: ${Math.round(lo)}–${Math.round(hi)} of 255)`, sx + sw, gy + gh + 16, mu, 'right', F13);
+  const eLow = RAMP(0) * FW * 2 ** -u, snr = eLow / Math.sqrt(eLow + RN * RN);
+  setV('r5a', fmtN(rawSet.size), rawSet.size > 200 ? 'ok' : rawSet.size > 60 ? 'warn' : 'bad');
+  setV('r5b', fmtN(fileSet.size), fileSet.size > 200 ? 'ok' : fileSet.size > 60 ? 'warn' : 'bad');
+  setV('r5c', `${snr.toFixed(1)} : 1`, snr > 20 ? 'ok' : snr > 8 ? 'warn' : 'bad');
+}
+{ // self-check: 5 stops under, an 8-bit file keeps ~31 codes across the ramp
+  const top = 255 * (RAMP(1) / 32) ** (1 / 2.2), bot = 255 * (RAMP(0) / 32) ** (1 / 2.2);
+  if (Math.abs(255 * 0.01 ** (1 / 2.2) - 31) > 1 || top - bot < 20 || top - bot > 30) throw new Error('self-check: JPEG shadow codes');
+  if (Math.abs(RAMP(0) * FW / 32 - 15.625) > 1e-9) throw new Error('self-check: darkest electrons');
+}
+bind(['s5u', 's5r', 's5f', 's5n'], draw5); onRedraw(draw5);
+draggable('c5', x => { $('s5u').value = Math.round(clamp((x - 40) / 800, 0, 1) * 7); draw5(); });
+
+initChapter();
+</script>
+</body>
+</html>

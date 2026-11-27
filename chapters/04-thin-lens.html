@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>4 · The thin lens · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="4">
+<header class="ch">
+  <div class="eyebrow">Chapter 4 · Light</div>
+  <h1>The thin lens</h1>
+  <p class="lede">One short equation predicts where any lens forms its image and how big that image is. This chapter builds it from three easy rays, then uses it to explain magnifying glasses, focusing, and why a 13-element zoom lens can be treated as one piece of glass.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>What the focal point and focal length are</li>
+      <li>How to find any image with three principal rays</li>
+      <li>The thin-lens equation 1/f = 1/s + 1/v and magnification</li>
+      <li>Virtual images, and why near subjects need the lens moved out</li>
+    </ul></div>
+    <div><h3>You need</h3><ul><li><a href="02-refraction.html">Chapter 2</a>: a curved surface focuses parallel rays</li><li><a href="03-image.html">Chapter 3</a>: a lens gathers a cone into an image point</li><li>Takes ~45 min</li></ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ================= 1. Focal point ================= -->
+  <section class="block">
+    <h2>Focal point and focal length</h2>
+    <div class="story">
+      <p>Light from something very far away, such as a star or a distant building, arrives as <dfn>parallel rays</dfn>: the source is so far that rays reaching different parts of the lens are effectively side by side. A converging lens bends a parallel bundle so it meets at one point. When the bundle runs along the lens's central line (the <dfn>optical axis</dfn>), that meeting point is the <dfn>focal point</dfn> F. Its distance from the lens is the <dfn>focal length</dfn> f.</p>
+      <p>A bundle arriving at a slant also meets at one point, at the same distance f behind the lens but off to the side. All these meeting points lie on a flat surface called the <dfn>focal plane</dfn>. Point the camera at a distant scene and its image forms on the focal plane, which is where the sensor goes.</p>
+      <p>A <dfn>thin lens</dfn> is an idealised lens whose thickness can be ignored. It is the standard simplification for understanding cameras, and it is accurate enough for almost everything in this course.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cF" data-w="880" data-h="320" style="aspect-ratio:880/320" aria-label="A parallel bundle of rays focused by a lens onto its focal plane"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="fF">Focal length f <output id="fFo"></output></label><input type="range" id="fF" min="18" max="50" step="1" value="35"></div>
+        <div class="ctl"><label for="aF">Bundle angle θ <output id="aFo"></output></label><input type="range" id="aF" min="-20" max="20" step="0.5" value="8"></div>
+        <div class="row" role="group" aria-label="Focal length presets"><button data-fF="18">18 mm</button><button data-fF="50">50 mm</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Focal length</div><div class="v" id="rFf"></div></div>
+        <div class="metric"><div class="k">Image height y = f tan θ</div><div class="v" id="rFy"></div></div>
+        <div class="metric"><div class="k">On the α6700 sensor</div><div class="v" id="rFs"></div></div>
+      </div>
+      <p class="caption">Drag on the left to tilt the incoming bundle. Drawn to scale at 5 px per mm. The grey bar is the α6700 sensor (15.5 mm tall) placed on the focal plane.</p>
+    </div>
+    <div class="math">$$y = f\tan\theta$$</div>
+    <div class="story"><p><strong>Worked example.</strong> A distant lamp sits 5° above the axis. At f = 50 mm its image lands 50 × tan 5° ≈ <b>4.37 mm</b> from the centre of the sensor. At 18 mm it lands only 18 × tan 5° ≈ 1.57 mm out. A longer focal length spreads the same angles over more millimetres, so the image is bigger. That is zoom, and Chapter 5 builds on it.</p></div>
+    <div class="try"><strong>Try this:</strong> set f = 50 mm and tilt the bundle until its focus leaves the grey sensor bar (past about 8.8°). Switch to 18 mm: the same angle now lands well inside. Wider angles fit on the sensor with a shorter focal length.</div>
+  </section>
+
+  <!-- ================= 2. Three rays ================= -->
+  <section class="block">
+    <h2>Three rays find any image</h2>
+    <div class="story">
+      <p>Every point on an object sends a cone of rays into the lens (Chapter 3), and all of them meet at one image point. To find that point you only need two rays, and three special ones are easy to draw. They are the <dfn>principal rays</dfn>:</p>
+      <ol>
+        <li>A ray arriving <strong>parallel to the axis</strong> leaves through the focal point F behind the lens.</li>
+        <li>A ray through the <strong>centre of the lens</strong> goes straight on. Near the centre the two glass faces are nearly parallel, like a thin flat window.</li>
+        <li>A ray through the <strong>front focal point</strong> F′ (distance f in front) leaves parallel to the axis. It is ray 1 run backwards.</li>
+      </ol>
+      <p>Where they cross is the image of the arrow's tip. Call the object's distance from the lens s and the image's distance v. When the object is farther than f, the image is <dfn>real</dfn> (light actually gathers there, so a sensor can record it) and inverted.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cRay" data-w="880" data-h="340" style="aspect-ratio:880/340" aria-label="Principal ray diagram with a draggable object arrow"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="fR">Focal length f <output id="fRo"></output></label><input type="range" id="fR" min="30" max="70" step="1" value="50"></div>
+        <div class="row" role="group" aria-label="Object distance presets"><button data-sR="300">s = 6f</button><button data-sR="100">s = 2f</button><button data-sR="62">s = 1.25f</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Object distance s</div><div class="v" id="rS"></div></div>
+        <div class="metric"><div class="k">Image distance v</div><div class="v" id="rV"></div></div>
+        <div class="metric"><div class="k">Magnification m</div><div class="v" id="rM"></div></div>
+        <div class="metric"><div class="k">Check 1/s + 1/v</div><div class="v" id="rChk"></div></div>
+      </div>
+      <p class="caption">Drag the amber arrow (left or right changes s, up or down changes its height). Ray 1 is amber, ray 2 blue, ray 3 pink. Units are illustrative millimetres. If the image leaves the canvas, the readouts still give its position.</p>
+    </div>
+    <div class="story"><p>Similar triangles in that drawing give the whole story in one equation. The <dfn>magnification</dfn> m is image height divided by object height; the minus sign means upside down.</p></div>
+    <div class="math">$$\frac{1}{f} = \frac{1}{s} + \frac{1}{v} \qquad m = -\frac{v}{s} = -\frac{f}{s-f}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> f = 50 mm and the subject is 3 m (3000 mm) away. 1/v = 1/50 − 1/3000 = 0.019667, so v ≈ <b>50.85 mm</b>. Magnification m = −50.85 / 3000 ≈ −0.017: a 1.7 m person makes a 28.8 mm inverted image. At s = 2f = 100 mm, v = 100 mm and m = −1: the image is life-size, which is what macro photographers call 1:1.</p></div>
+    <div class="try"><strong>Try this:</strong> click s = 6f, then 2f, then 1.25f. As the object approaches F′, the image runs away from the lens and grows. At exactly 2f, object and image are the same size and the same distance from the lens.</div>
+  </section>
+
+  <!-- ================= 3. Virtual image ================= -->
+  <section class="block">
+    <h2>Inside the focal length: the magnifier</h2>
+    <div class="story">
+      <p>Bring the object closer than f. Now the lens cannot bend the rays enough to make them meet: they leave the lens still spreading apart. To an eye behind the lens, though, those spreading rays look as if they came from a point farther away, on the object's own side. That apparent source is a <dfn>virtual image</dfn>. It is upright and larger than the object.</p>
+      <p>No sensor or screen can capture a virtual image, because no light actually gathers there. An eye can see it, because the eye's own lens refocuses the rays. This is exactly how a <dfn>magnifying glass</dfn> works, and how a camera's electronic viewfinder eyepiece lets you see a tiny screen as a large picture.</p>
+      <p>The thin-lens equation still works. It simply returns a negative v, meaning "on the object's side".</p>
+    </div>
+    <div class="sim">
+      <canvas id="cMag" data-w="880" data-h="340" style="aspect-ratio:880/340" aria-label="A magnifying glass forming an upright virtual image"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="sM">Object distance as a fraction of f <output id="sMo"></output></label><input type="range" id="sM" min="0.3" max="0.95" step="0.01" value="0.6"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Object distance s</div><div class="v" id="rMs"></div></div>
+        <div class="metric"><div class="k">Image distance v</div><div class="v" id="rMv"></div></div>
+        <div class="metric"><div class="k">Magnification m</div><div class="v" id="rMm"></div></div>
+        <div class="metric"><div class="k">Image type</div><div class="v" id="rMt"></div></div>
+      </div>
+      <p class="caption">f = 50 mm. Solid lines are real rays; dashed lines trace them backwards to where they appear to come from. Drag the arrow left or right.</p>
+    </div>
+    <div class="math">$$s < f \;\Rightarrow\; v = \frac{fs}{s-f} < 0,\qquad m = -\frac{v}{s} > 0 \ \ (\text{upright, enlarged})$$</div>
+    <div class="story"><p><strong>Worked example.</strong> f = 50 mm, object at s = 30 mm: v = 50 × 30 / (30 − 50) = <b>−75 mm</b>, so the virtual image sits 75 mm in front of the lens. m = −(−75) / 30 = <b>+2.5</b>: upright and two and a half times larger.</p></div>
+    <div class="try"><strong>Try this:</strong> slide the object toward F (fraction 0.95). The virtual image races away and grows huge. Then slide toward the lens: the image shrinks back toward the object's own size.</div>
+    <div class="camera"><strong>Try on your camera:</strong> look through the α6700's viewfinder. The eyepiece is a magnifier: the small display sits inside its focal length, and you see an enlarged virtual image of it.</div>
+  </section>
+
+  <!-- ================= 4. Focusing ================= -->
+  <section class="block">
+    <h2>Closer subjects focus farther back</h2>
+    <div class="story">
+      <p>For a subject at infinity, v = f: the image sits exactly on the focal plane. Bring the subject closer and the thin-lens equation says v grows. The sharp image now forms <em>behind</em> where it was. If the sensor stays put, the subject goes soft.</p>
+      <p>This is the whole reason a lens has to <dfn>focus</dfn>. Either the lens (or a group of elements inside it) moves away from the sensor, or the lens's power changes, so that the image lands on the sensor again. The extra distance needed is called the <dfn>focus extension</dfn>. Chapter 6 picks up from here.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cFoc" data-w="880" data-h="320" style="aspect-ratio:880/320" aria-label="Graph of image distance versus subject distance with a draggable point"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="sFoc">Subject distance <output id="sFoco"></output></label><input type="range" id="sFoc" min="0" max="1000" value="700"></div>
+        <div class="ctl"><label for="fFoc">Focal length <output id="fFoco"></output></label><input type="range" id="fFoc" min="18" max="50" step="1" value="50"></div>
+        <div class="row"><button class="go" id="walk">Walk from 10 m to 0.3 m</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Image distance v</div><div class="v" id="rFv"></div></div>
+        <div class="metric"><div class="k">Focus extension v − f</div><div class="v" id="rFe"></div></div>
+        <div class="metric"><div class="k">Magnification</div><div class="v" id="rFm"></div></div>
+      </div>
+      <p class="caption">Top: focus extension v − f against subject distance (log scale). Drag along the curve. Bottom: the sensor (grey) and where the sharp image forms (amber), magnified 20×. Distances are measured from the thin lens, a simplification.</p>
+    </div>
+    <div class="math">$$v - f = \frac{f^{2}}{s-f}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> At f = 50 mm: a subject at 10 m needs 2500 / 9950 ≈ 0.25 mm of extension; at 3 m, 0.85 mm; at 0.3 m, 2500 / 250 = <b>10 mm</b>. Most of the focusing travel is spent on near subjects. At 18 mm and 0.3 m the extension is only 324 / 282 ≈ 1.1 mm, which is one reason wide-angle lenses can focus close so easily.</p></div>
+    <div class="try"><strong>Try this:</strong> click the walk button and watch the amber image plane slide back slowly, then rush away in the last metre. Switch to 18 mm and repeat: the shift is far smaller.</div>
+  </section>
+
+  <!-- ================= 5. Equivalent lens ================= -->
+  <section class="block">
+    <h2>Many elements, one equivalent lens</h2>
+    <div class="story">
+      <p>The Sigma 18–50mm F2.8 contains 13 glass <dfn>elements</dfn> arranged in 10 <dfn>groups</dfn> (a group is elements cemented together or moving together). So why treat it as one thin lens?</p>
+      <p>Because, seen from outside, any combination of lenses bends incoming rays into outgoing rays as if a single lens were doing the job. Extend each incoming parallel ray forward and its outgoing ray backward: they meet on one plane, the <dfn>principal plane</dfn>. A thin lens of the same focal length placed on that plane gives the same image. Designers use many elements to cancel flaws (Chapter 8) and to zoom and focus. For working out image position and size, the single equivalent lens is enough. That is a simplification: real lenses have two principal planes, and the thin-lens picture ignores the distance between them.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cEq" data-w="880" data-h="320" style="aspect-ratio:880/320" aria-label="Two lenses and the equivalent single lens found from extended rays"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="dEq">Gap between the two lenses d <output id="dEqo"></output></label><input type="range" id="dEq" min="0" max="80" step="1" value="40"></div>
+        <div class="row" role="group" aria-label="View"><button id="eqIn" aria-pressed="true">Show the two lenses</button><button id="eqOut" aria-pressed="false">Show the equivalent lens</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Equivalent f (formula)</div><div class="v" id="rEf"></div></div>
+        <div class="metric"><div class="k">Equivalent f (traced)</div><div class="v" id="rEt"></div></div>
+        <div class="metric"><div class="k">Principal plane</div><div class="v" id="rEp"></div></div>
+      </div>
+      <p class="caption">Two thin lenses with f₁ = f₂ = 100 mm stand in for a real multi-element design (illustrative, not the Sigma's actual layout). Changing the gap changes the combined focal length: this is the basic idea of a zoom.</p>
+    </div>
+    <div class="math">$$\frac{1}{f} = \frac{1}{f_1} + \frac{1}{f_2} - \frac{d}{f_1 f_2}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> f₁ = f₂ = 100 mm with a 40 mm gap: 1/f = 0.01 + 0.01 − 40 / 10,000 = 0.016, so f = <b>62.5 mm</b>. Close the gap to 0 and f = 50 mm; open it to 80 mm and f ≈ 83.3 mm. Moving groups apart and together is how zoom lenses change focal length.</p></div>
+    <div class="try"><strong>Try this:</strong> drag the gap slider and watch where the dashed extensions meet. Toggle to the equivalent lens: the single lens on the principal plane sends the ray to the very same focal point.</div>
+  </section>
+
+  <!-- ================= Quiz ================= -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Where do parallel rays from a distant scene meet behind a lens?</p>
+      <button data-why="Light from far away arrives parallel and focuses at f, not at 2f.">At twice the focal length</button>
+      <button data-ok data-why="That is the definition: parallel rays focus on the focal plane, a distance f behind the lens.">On the focal plane, a distance f behind the lens</button>
+      <button data-why="Rays through the centre go straight; it is the focal point where the bundle meets.">At the centre of the lens</button>
+      <button data-why="A converging lens does make parallel rays meet; that is what makes it a converging lens.">They never meet</button>
+    </div>
+    <div class="quiz"><p class="q">f = 50 mm and the subject is 0.5 m (500 mm) away. Where is the image?</p>
+      <button data-why="v = f only for a subject at infinity. Closer subjects focus farther back.">50 mm behind the lens</button>
+      <button data-ok data-why="1/v = 1/50 − 1/500 = 0.018, so v ≈ 55.6 mm.">About 55.6 mm behind the lens</button>
+      <button data-why="That would be s = 2f = 100 mm. Here the subject is much farther.">100 mm behind the lens</button>
+      <button data-why="Closer subjects push the image away from the lens, not toward it.">About 45 mm behind the lens</button>
+    </div>
+    <div class="quiz"><p class="q">An object sits 30 mm in front of a 50 mm lens. What does the lens form?</p>
+      <button data-why="A real inverted image needs the object beyond f. Here s < f.">A real, inverted image behind the lens</button>
+      <button data-why="The rays do leave the lens; they just spread out instead of meeting.">No image of any kind</button>
+      <button data-ok data-why="Inside f, v comes out negative (−75 mm): an upright virtual image, magnified 2.5 times, visible to the eye.">An upright, enlarged virtual image on the object's side</button>
+      <button data-why="The image is enlarged (m = +2.5), not reduced.">An upright, smaller image</button>
+    </div>
+    <div class="quiz"><p class="q">Why must a lens move away from the sensor to focus on a nearby subject?</p>
+      <button data-why="The focal length of a simple thin lens stays fixed; it is the image distance v that changes.">Because the focal length shrinks for near subjects</button>
+      <button data-ok data-why="From 1/f = 1/s + 1/v, a smaller s gives a larger v, so the sharp image forms farther behind the lens.">Because a nearer subject forms its sharp image farther behind the lens</button>
+      <button data-why="Brightness has nothing to do with where the image forms.">Because near subjects are brighter</button>
+      <button data-why="Distance changes where the image forms, so focus matters for every subject closer than infinity.">It does not need to; focus is only for distant subjects</button>
+    </div>
+    <div class="quiz"><p class="q">Two thin lenses of 100 mm each are placed touching (d = 0). What is the combined focal length?</p>
+      <button data-why="Powers (1/f) add, not focal lengths.">200 mm</button>
+      <button data-why="With d = 0 the correction term vanishes, so the combination is stronger than either lens alone.">100 mm</button>
+      <button data-ok data-why="1/f = 1/100 + 1/100 = 1/50, so f = 50 mm.">50 mm</button>
+      <button data-why="Two converging lenses together still converge.">It cannot be calculated</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Parallel rays meet on the focal plane, a distance f behind the lens. A bundle at angle θ lands at y = f tan θ.</li>
+      <li>Three principal rays (parallel → through F, through the centre, through F′ → parallel) locate any image.</li>
+      <li>The thin-lens equation 1/f = 1/s + 1/v gives the image distance; m = −v/s gives its size and orientation.</li>
+      <li>Objects inside f give upright, enlarged virtual images: the magnifier and the viewfinder eyepiece.</li>
+      <li>Nearer subjects focus farther back (v − f = f²/(s − f)), which is why lenses need to focus.</li>
+      <li>A multi-element lens behaves, for image position and size, like one equivalent thin lens.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+// ---------- self-checks ----------
+const rad = d => d * Math.PI / 180;
+if (Math.abs(50 * Math.tan(rad(5)) - 4.37) > 0.01 || Math.abs(18 * Math.tan(rad(5)) - 1.57) > 0.01) throw new Error('self-check: f tan θ');
+if (Math.abs(imgDist(50, 3000) - 50.85) > 0.01) throw new Error('self-check: v at 3 m');
+if (Math.abs(1700 * magnification(50, 3000) - 28.8) > 0.1) throw new Error('self-check: image height');
+if (Math.abs(imgDist(50, 30) + 75) > 1e-9) throw new Error('self-check: virtual image');
+if (Math.abs(imgDist(50, 300) - 50 - 10) > 1e-9 || Math.abs(imgDist(50, 10000) - 50 - 0.2513) > 0.001) throw new Error('self-check: focus extension');
+if (Math.abs(imgDist(50, 500) - 55.56) > 0.01) throw new Error('self-check: quiz v');
+function twoLens(f1, f2, d, y = 10) {    // paraxial trace of a parallel ray; positions from lens 1
+  const u1 = -y / f1, y2 = y + d * u1, u2 = u1 - y2 / f2;
+  return { y2, u2, bfd: -y2 / u2, pp: d + (y - y2) / u2, feq: -y / u2 };
+}
+const fEqFormula = (f1, f2, d) => 1 / (1 / f1 + 1 / f2 - d / (f1 * f2));
+if (Math.abs(fEqFormula(100, 100, 40) - 62.5) > 1e-9 || Math.abs(twoLens(100, 100, 40).feq - 62.5) > 1e-9) throw new Error('self-check: equivalent lens');
+if (Math.abs(GEAR.sigma.elements - 13) || Math.abs(GEAR.sigma.groups - 10)) throw new Error('self-check: Sigma elements');
+
+// ---------- 1. focal point ----------
+const fp = { f: 35, a: 8 };
+const KF = 5, LF = 300, AYF = 160;
+function drawF() {
+  $('fF').value = fp.f; $('aF').value = fp.a; out('fFo', `${Math.round(fp.f)} mm`); out('aFo', `${fp.a.toFixed(1)}°`);
+  const { ctx } = prep('cF'), ink = tok('--ink'), mut = tok('--muted'), amb = tok('--accent');
+  line(ctx, [[10, AYF], [870, AYF]], mut, 1, [4, 4]);
+  const fx = LF + fp.f * KF, t = Math.tan(rad(fp.a)), yImg = fp.f * t;    // mm, upward positive
+  ctx.fillStyle = tok('--line'); ctx.fillRect(fx, AYF - SENSOR.h / 2 * KF, 6, SENSOR.h * KF);
+  line(ctx, [[fx + 3, 18], [fx + 3, 300]], mut, 1, [2, 4]); text(ctx, 'focal plane', fx + 10, 26, mut);
+  lensShape(ctx, LF, AYF, 120, 12);
+  for (let i = 0; i < 9; i++) {
+    const yl = -100 + 200 * i / 8;                       // px height on lens
+    const x0 = 20, y0 = AYF + yl - (LF - x0) * t;        // incoming slope: rises toward lens for positive θ? (drawn: image lands below for θ>0)
+    const ix = fx, iy = AYF + yImg * KF;
+    const k = 1.35, ex = LF + (ix - LF) * k, ey = AYF + yl + (iy - AYF - yl) * k;
+    line(ctx, [[x0, y0], [LF, AYF + yl], [ex, ey]], amb, 1.2);
+  }
+  dot(ctx, fx + 3, AYF + yImg * KF, 4, tok('--rose'));
+  dot(ctx, fx + 3, AYF, 3, ink); text(ctx, 'F', fx - 12, AYF - 6, ink);
+  arrow(ctx, LF, 300, fx, 300, mut, 1); text(ctx, `f = ${Math.round(fp.f)} mm`, (LF + fx) / 2, 292, ink, 'center');
+  text(ctx, `bundle angle θ = ${fp.a.toFixed(1)}° (drag here)`, 20, 306, amb);
+  const on = Math.abs(yImg) <= SENSOR.h / 2;
+  setV('rFf', `${Math.round(fp.f)} mm`); setV('rFy', `${Math.abs(yImg).toFixed(2)} mm`);
+  setV('rFs', on ? 'lands on sensor' : 'off the sensor', on ? 'ok' : 'bad');
+}
+draggable('cF', (x, y) => { if (x < LF - 20) { fp.a = clamp(Math.round(Math.atan2(AYF - y, LF - x) * 180 / Math.PI * 2) / 2, -20, 20); drawF(); } });
+bind(['fF', 'aF'], () => { fp.f = +$('fF').value; fp.a = +$('aF').value; drawF(); });
+$$('[data-fF]').forEach(b => b.addEventListener('click', () => tween(fp, { f: +b.dataset.fF }, 700, drawF)));
+onRedraw(drawF);
+
+// ---------- 2 & 3. principal-ray diagrams ----------
+// Draws object arrow at distance s (mm) and height h (mm) with focal length f (mm); K px/mm; lens at x LX.
+function rayDiagram(id, f, s, h, K, LX, AY) {
+  const { ctx, W, H } = prep(id), ink = tok('--ink'), mut = tok('--muted');
+  const amb = tok('--accent'), blu = tok('--ray'), pnk = tok('--rose');
+  const v = imgDist(f, s), m = -v / s, hi = m * h;
+  const X = mm => LX + mm * K, Y = mm => AY - mm * K;
+  line(ctx, [[0, AY], [W, AY]], mut, 1, [4, 4]);
+  lensShape(ctx, LX, AY, Math.min(AY - 14, H - AY - 14), 10);
+  [[-f, 'F′'], [f, 'F'], [-2 * f, '2F′'], [2 * f, '2F']].forEach(([x, l]) => { if (X(x) > 4 && X(x) < W - 4) { dot(ctx, X(x), AY, 3, ink); text(ctx, l, X(x), AY + 18, mut, 'center'); } });
+  const ox = X(-s), oy = Y(h);
+  arrow(ctx, ox, AY, ox, oy, amb, 3);
+  const ext = (p, q, len = 2000) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); return [q[0] + dx / L * len, q[1] + dy / L * len]; };
+  const lensTop = [LX, oy];
+  // ray 1: parallel → through F
+  const r1b = ext(lensTop, [X(f), AY]); line(ctx, [[ox, oy], lensTop, r1b], amb, 1.4);
+  // ray 2: through centre
+  const r2b = ext([ox, oy], [LX, AY]); line(ctx, [[ox, oy], r2b], blu, 1.4);
+  // ray 3: through F′ → parallel (only drawn when the object is outside F′)
+  if (s > f) { const t = (LX - ox) / (X(-f) - ox), yl = oy + (AY - oy) * t; line(ctx, [[ox, oy], [LX, yl], [W, yl]], pnk, 1.4); }
+  else { const yl = oy + (AY - oy) * (LX - ox) / (X(-f) - ox); line(ctx, [[X(-f), AY], [ox, oy], [LX, yl], [W, yl]], pnk, 1.4); line(ctx, [[X(-f), AY], [ox, oy]], pnk, 1, [3, 4]); }
+  if (v > 0) {
+    if (X(v) < W) { arrow(ctx, X(v), AY, X(v), Y(hi), tok('--ok'), 3); text(ctx, 'real image', X(v) + 6, Y(hi) + (hi < 0 ? 16 : -6), tok('--ok')); }
+    else text(ctx, `image at v = ${v.toFixed(0)} mm →`, W - 8, AY + 40, tok('--ok'), 'right');
+  } else {
+    // virtual: trace back the outgoing rays as dashed lines
+    line(ctx, [lensTop, [X(v), Y(hi)]], amb, 1, [5, 4]); line(ctx, [[LX, AY], [X(v), Y(hi)]], blu, 1, [5, 4]);
+    if (X(v) > 0) { ctx.globalAlpha = 0.7; arrow(ctx, X(v), AY, X(v), Y(hi), tok('--ok'), 3); ctx.globalAlpha = 1; text(ctx, 'virtual image', X(v) - 6, Y(hi) - 8, tok('--ok'), 'right'); }
+    else text(ctx, '← virtual image off canvas', 8, 20, tok('--ok'));
+  }
+  text(ctx, 'object (drag)', ox, AY + 34, ink, 'center');
+  return { v, m };
+}
+const rd = { s: 150, h: 30 };
+const KR = 2.2, LXR = 400, AYR = 170;
+function drawRay() {
+  const f = +$('fR').value; out('fRo', `${f} mm`);
+  rd.s = Math.max(rd.s, f * 1.05);
+  const { v, m } = rayDiagram('cRay', f, rd.s, rd.h, KR, LXR, AYR);
+  setV('rS', `${rd.s.toFixed(0)} mm (${(rd.s / f).toFixed(2)} f)`); setV('rV', `${v.toFixed(1)} mm`);
+  setV('rM', `${m.toFixed(2)}×${m < 0 ? ' (inverted)' : ''}`);
+  setV('rChk', `${(1 / rd.s + 1 / v).toFixed(4)} = 1/f = ${(1 / f).toFixed(4)}`, 'ok');
+}
+draggable('cRay', (x, y) => { const f = +$('fR').value; if (x < LXR - 10) { rd.s = clamp((LXR - x) / KR, f * 1.05, 175); rd.h = clamp((AYR - y) / KR, 8, 65); drawRay(); } });
+bind('fR', drawRay);
+$$('[data-sR]').forEach(b => b.addEventListener('click', () => { const f = +$('fR').value; tween(rd, { s: Math.min(175, +b.dataset.sR / 50 * f) }, 800, drawRay); }));
+onRedraw(drawRay);
+
+const FM = 50, KM = 3.2, LXM = 560, AYM = 230;
+function drawMag() {
+  const k = +$('sM').value, s = k * FM; out('sMo', `${k.toFixed(2)} f`);
+  const { v, m } = rayDiagram('cMag', FM, s, 18, KM, LXM, AYM);
+  setV('rMs', `${s.toFixed(1)} mm`); setV('rMv', `${v.toFixed(1)} mm`); setV('rMm', `+${m.toFixed(2)}×`, 'ok'); setV('rMt', 'virtual, upright');
+}
+draggable('cMag', x => { if (x < LXM - 5) { $('sM').value = clamp((LXM - x) / KM / FM, 0.3, 0.95); drawMag(); } });
+bind('sM', drawMag);
+onRedraw(drawMag);
+
+// ---------- 4. focusing ----------
+const sMap = logMap(300, 10000);     // mm
+const GX0 = 70, GX1 = 840, GY0 = 30, GY1 = 170, eMap = logMap(0.01, 20);
+const gx = s => GX0 + sMap.pos(s) / 1000 * (GX1 - GX0), gy = e => GY1 - eMap.pos(clamp(e, 0.01, 20)) / 1000 * (GY1 - GY0);
+function drawFoc() {
+  const s = sMap.val(+$('sFoc').value), f = +$('fFoc').value, v = imgDist(f, s), ext = v - f;
+  out('sFoco', fmtM(s / 1000)); out('fFoco', `${f} mm`);
+  const { ctx } = prep('cFoc'), ink = tok('--ink'), mut = tok('--muted'), amb = tok('--accent');
+  line(ctx, [[GX0, GY0], [GX0, GY1], [GX1, GY1]], mut, 1);
+  [0.01, 0.1, 1, 10].forEach(e => { line(ctx, [[GX0, gy(e)], [GX1, gy(e)]], tok('--line'), 1, [2, 4]); text(ctx, `${e} mm`, GX0 - 6, gy(e) + 4, mut, 'right'); });
+  [300, 500, 1000, 2000, 5000, 10000].forEach(d => text(ctx, fmtM(d / 1000), gx(d), GY1 + 16, mut, 'center'));
+  text(ctx, 'focus extension v − f', GX0, GY0 - 10, mut); text(ctx, 'subject distance', GX1, GY1 + 32, mut, 'right');
+  [[18, tok('--ray')], [50, tok('--rose')]].forEach(([ff, col]) => {
+    const pts = []; for (let i = 0; i <= 100; i++) { const ss = sMap.val(i * 10); pts.push([gx(ss), gy(ff * ff / (ss - ff))]); }
+    line(ctx, pts, col, ff === f ? 2.5 : 1.2); text(ctx, `${ff} mm`, gx(300) + 6, gy(ff * ff / (300 - ff)) + (ff === 50 ? 14 : -6), col);
+  });
+  dot(ctx, gx(s), gy(ext), 7, amb);
+  // magnified image-plane strip
+  const SY = 260, BX0 = 160, Z = 20;
+  text(ctx, 'lens side', 30, SY + 4, mut);
+  line(ctx, [[BX0 - 40, SY], [860, SY]], tok('--line'), 1, [4, 4]);
+  ctx.fillStyle = tok('--line'); ctx.fillRect(BX0 - 3, SY - 30, 6, 60); text(ctx, 'sensor (at v = f)', BX0, SY + 46, mut, 'center');
+  const ix = BX0 + ext * Z;
+  line(ctx, [[Math.min(ix, 870), SY - 30], [Math.min(ix, 870), SY + 30]], amb, 3);
+  text(ctx, ix < 870 ? `sharp image ${ext.toFixed(2)} mm behind` : `sharp image ${ext.toFixed(1)} mm behind →`, Math.min(ix, 860) + (ix > 600 ? -8 : 8), SY - 36, amb, ix > 600 ? 'right' : 'left');
+  text(ctx, '×20', 860, SY + 46, mut, 'right');
+  setV('rFv', `${v.toFixed(2)} mm`); setV('rFe', `${ext.toFixed(2)} mm`); setV('rFm', `${magnification(f, s).toFixed(3)}×`);
+}
+draggable('cFoc', x => { if (x >= GX0 - 10) { $('sFoc').value = clamp((x - GX0) / (GX1 - GX0) * 1000, 0, 1000); drawFoc(); } });
+bind(['sFoc', 'fFoc'], drawFoc);
+$('walk').addEventListener('click', () => animateValue('sFoc', glide(1000, 0, 60), 40, drawFoc));
+onRedraw(drawFoc);
+
+// ---------- 5. equivalent lens ----------
+const eq = { k: 0 };    // 0 = two lenses, 1 = equivalent lens
+const EX = 180, EAY = 170, EK = 2.6, F1 = 100, F2 = 100;
+function drawEq() {
+  const d = +$('dEq').value; out('dEqo', `${d} mm`);
+  const { ctx } = prep('cEq'), ink = tok('--ink'), mut = tok('--muted'), amb = tok('--accent');
+  const X = mm => EX + mm * EK;
+  line(ctx, [[10, EAY], [870, EAY]], mut, 1, [4, 4]);
+  const r = twoLens(F1, F2, d, 40), fF = fEqFormula(F1, F2, d);
+  const ys = [40, 20, -20, -40];
+  ctx.globalAlpha = 1 - eq.k; lensShape(ctx, X(0), EAY, 120, 9); lensShape(ctx, X(d), EAY, 120, 9);
+  text(ctx, 'f₁', X(0), 30, ink, 'center'); text(ctx, 'f₂', X(d), 30, ink, 'center'); ctx.globalAlpha = 1;
+  ctx.globalAlpha = eq.k; lensShape(ctx, X(r.pp), EAY, 120, 9); text(ctx, 'equivalent lens', X(r.pp), 30, tok('--ok'), 'center'); ctx.globalAlpha = 1;
+  const fx = X(d + r.bfd);
+  ys.forEach(y => {
+    const t = twoLens(F1, F2, d, y);
+    const y2 = EAY - t.y2 * EK, y0 = EAY - y * EK;
+    // blend between the real two-lens path and the equivalent single-lens path
+    const midX = X(0) + (X(r.pp) - X(0)) * eq.k, mid2X = X(d) + (X(r.pp) - X(d)) * eq.k, mid2Y = y2 + (y0 - y2) * eq.k;
+    line(ctx, [[20, y0], [midX, y0], [mid2X, mid2Y], [fx, EAY], [fx + (fx - mid2X) * 0.25, EAY + (EAY - mid2Y) * 0.25]], amb, 1.4);
+  });
+  // dashed extensions to the principal plane (top ray)
+  const t = twoLens(F1, F2, d, 40);
+  line(ctx, [[X(0), EAY - 40 * EK], [X(r.pp), EAY - 40 * EK]], amb, 1, [5, 4]);
+  line(ctx, [[X(d), EAY - t.y2 * EK], [X(r.pp), EAY - 40 * EK]], amb, 1, [5, 4]);
+  line(ctx, [[X(r.pp), 40], [X(r.pp), 300]], tok('--ok'), 1.2, [3, 4]); text(ctx, 'principal plane', X(r.pp), 316, tok('--ok'), 'center');
+  dot(ctx, fx, EAY, 4, ink); text(ctx, 'F', fx + 6, EAY - 8, ink);
+  arrow(ctx, X(r.pp), 286, fx, 286, mut, 1); text(ctx, `f = ${r.feq.toFixed(1)} mm`, (X(r.pp) + fx) / 2, 280, ink, 'center');
+  setV('rEf', `${fF.toFixed(1)} mm`); setV('rEt', `${r.feq.toFixed(1)} mm`, Math.abs(fF - r.feq) < 0.01 ? 'ok' : 'bad');
+  setV('rEp', `${r.pp.toFixed(1)} mm after lens 1`);
+}
+bind('dEq', drawEq);
+function setEq(k) { $('eqIn').setAttribute('aria-pressed', k === 0); $('eqOut').setAttribute('aria-pressed', k === 1); tween(eq, { k }, 900, drawEq); }
+$('eqIn').addEventListener('click', () => setEq(0)); $('eqOut').addEventListener('click', () => setEq(1));
+onRedraw(drawEq);
+
+initChapter();
+</script>
+</body>
+</html>

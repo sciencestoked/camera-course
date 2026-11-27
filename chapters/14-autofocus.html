@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>14 · Autofocus · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="14">
+<header class="ch">
+  <div class="eyebrow">Chapter 14 · The camera</div>
+  <h1>Autofocus</h1>
+  <p class="lede">How does a camera know where the subject is, which way to turn the focus, and how far? This chapter takes apart the two ways a sensor can measure focus, then the modes, areas and subject recognition the α6700 builds on top of them.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>Why focusing means moving a lens by fractions of a millimetre</li>
+      <li>Contrast-detect AF and why it "hunts"</li>
+      <li>Phase-detect AF: stereo vision through one lens</li>
+      <li>Focus modes (AF-S, AF-A, AF-C, DMF, MF) and focus areas</li>
+      <li>Subject recognition, AF failure cases, and predictive tracking</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="04-thin-lens.html">Chapter 4: the thin lens</a> (1/f = 1/s + 1/v)</li>
+      <li><a href="06-focus.html">Chapter 6: focus &amp; depth of field</a> (blur circle, circle of confusion)</li>
+      <li><a href="09-sensor.html">Chapter 9: the sensor</a> (pixels)</li>
+      <li>Takes ~45 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- 1 -->
+  <section class="block">
+    <h2>What "focusing" physically means</h2>
+    <div class="story">
+      <p>A lens bends light from each point of the subject so the rays meet again at one point behind the lens. The distance from the lens to that meeting point is the <dfn>image distance</dfn>, written <i>v</i>. The distance from the lens to the subject is the <dfn>subject distance</dfn>, <i>s</i>. The <dfn>focal length</dfn> <i>f</i> is a fixed property of the lens (at a given zoom setting).</p>
+      <p>The sensor sits at a fixed place. If the rays meet exactly on the sensor, the point is sharp. If they meet in front of or behind it, the point spreads into a small disk, the <dfn>blur circle</dfn> from <a href="06-focus.html">Chapter 6</a>. <dfn>Focusing</dfn> means moving the lens (or a group of glass elements inside it) until the meeting point lands on the sensor.</p>
+      <p>Close subjects need the lens farther from the sensor. Distant subjects need it closer. The surprise is how small the movements are. Drag the subject in the graph below and watch the numbers.</p>
+    </div>
+    <div class="math">$$\frac1f=\frac1s+\frac1v \quad\Longrightarrow\quad e \;=\; v-f \;=\; \frac{f^2}{s-f}$$</div>
+    <div class="story"><p>Here <i>e</i> is the <dfn>focus extension</dfn>: how far the lens sits beyond its "focused at infinity" position. Infinity (∞) is the far limit, where <i>e</i> = 0.</p></div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="300" style="aspect-ratio:880/300"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1f">Focal length <output id="s1fo"></output></label><input type="range" id="s1f" min="18" max="50" value="50"></div>
+        <div class="ctl"><label for="s1s">Subject distance <output id="s1so"></output></label><input type="range" id="s1s" min="0" max="1000" value="560"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Image distance v</div><div class="v" id="r1v"></div></div>
+        <div class="metric"><div class="k">Extension e = v − f</div><div class="v" id="r1e"></div></div>
+        <div class="metric"><div class="k">Same in pixels (3.76 µm)</div><div class="v" id="r1p"></div></div>
+        <div class="metric"><div class="k">Closest focus here</div><div class="v" id="r1m"></div></div>
+      </div>
+      <p class="caption">Thin-lens model of the Sigma 18–50mm F2.8. Horizontal axis: subject distance on a log scale. Vertical: extension. The shaded zone is closer than the lens can focus. Drag anywhere on the graph to move the subject. The real lens moves a small internal group instead of the whole lens; the curve shows the equivalent movement.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> at 50 mm, drag the subject from 30 m to 10 m. The extension barely changes. Now drag from 1 m to 0.5 m. The curve shoots up. Far-away focus needs tiny, precise moves; close focus needs big ones.</div>
+    <h3>Worked example</h3>
+    <div class="story">
+      <p>At <i>f</i> = 50 mm, a subject at 2 m gives <i>v</i> = 50 × 2000 / 1950 = <b>51.28 mm</b>. At 3 m, <i>v</i> = 50 × 3000 / 2950 = <b>50.85 mm</b>. Moving focus from 3 m to 2 m means moving the lens by <b>0.43 mm</b>, about the thickness of four sheets of paper. Refocusing from 20 m to ∞ needs only 0.13 mm. An autofocus system must know both the direction and the size of such moves.</p>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="block">
+    <h2>Contrast-detect AF: climbing a hill blindfolded</h2>
+    <div class="story">
+      <p>The simplest way to judge focus uses the picture itself. A sharp edge jumps from dark to light within one or two pixels. A blurred edge fades slowly. <dfn>Contrast</dfn> here means how strongly neighbouring pixels differ. Sharp images have high contrast.</p>
+      <p><dfn>Contrast-detect autofocus</dfn> (CDAF) moves the lens a little, measures contrast, and keeps going if contrast rose. If it fell, the lens went past the best point, so it turns back with a smaller step. This search is called <dfn>hill climbing</dfn>. The trouble: one measurement tells only "better or worse", never "which way" or "how far". The lens has to overshoot the peak to know it passed it. The visible back-and-forth is called <dfn>hunting</dfn>.</p>
+      <p>In dim light each measurement is noisy (<a href="09-sensor.html">Chapter 9</a>), so the camera can mistake a random wiggle for a peak and hunt longer.</p>
+    </div>
+    <div class="math">$$C \;=\; \sum_x \big(I_{x+1}-I_x\big)^2$$</div>
+    <div class="story"><p><i>I<sub>x</sub></i> is the brightness of pixel <i>x</i>. The sum <i>C</i> is one simple contrast score: it grows when neighbouring pixels differ a lot.</p></div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="300" style="aspect-ratio:880/300"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2s">Subject distance <output id="s2so"></output></label><input type="range" id="s2s" min="300" max="1000" value="520"></div>
+        <div class="ctl"><label for="s2e">Light level <output id="s2eo"></output></label><input type="range" id="s2e" min="-2" max="14" value="10"></div>
+        <div class="ctl"><label for="s2st">First step size <output id="s2sto"></output></label><input type="range" id="s2st" min="40" max="240" value="140"></div>
+      </div>
+      <div class="row">
+        <button class="go" id="b2run">Run contrast AF</button>
+        <button id="b2reset">Defocus again</button>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Readings taken</div><div class="v" id="r2n">0</div></div>
+        <div class="metric"><div class="k">Direction reversals</div><div class="v" id="r2rev">0</div></div>
+        <div class="metric"><div class="k">Blur now</div><div class="v" id="r2b"></div></div>
+        <div class="metric"><div class="k">Verdict</div><div class="v" id="r2d"></div></div>
+      </div>
+      <p class="caption">50 mm f/2.8. Left: the true contrast curve (thin line) against focus position, and each noisy reading the camera takes (dots, numbered). Right: what an edge looks like at the current focus. Contrast scores are illustrative; blur sizes come from the thin-lens model.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> run contrast AF in bright light and count the readings. Then drop the light level to 0 and run it again. Noise makes the hill bumpy, and the search wanders.</div>
+    <div class="camera"><strong>Try on your camera:</strong> in a dark room, point at a plain wall with one light switch on it and half-press. Watch the image in the viewfinder pulse in and out of focus before it settles (or gives up). That is hunting.</div>
+  </section>
+
+  <!-- 3 -->
+  <section class="block">
+    <h2>Phase-detect AF: stereo vision through one lens</h2>
+    <div class="story">
+      <p>People judge distance with two eyes. Each eye sees the scene from a slightly different place, and the brain measures the small shift between the two views. <dfn>Phase-detect autofocus</dfn> (PDAF) does the same trick through a single lens.</p>
+      <p>On the α6700 sensor, some pixels are built so they receive light only from the left half of the lens opening, and others only from the right half. The lens opening seen from the sensor is called the <dfn>pupil</dfn> (<a href="07-aperture.html">Chapter 7</a>). Each half of the pupil acts like one eye.</p>
+      <p>When the subject is in focus, the left-half image and the right-half image land in the same place. When it is out of focus, they slide apart. The <em>direction</em> of the slide says whether focus is too near or too far. The <em>size</em> of the slide says how far to move. One reading gives one confident move. No hunting.</p>
+      <p><dfn>Front focus</dfn> means focus landed in front of the subject (closer to the camera); <dfn>back focus</dfn> means it landed behind. They shift the two images in opposite directions.</p>
+    </div>
+    <div class="math">$$b=\frac{4D}{3\pi}\approx 0.424\,D,\qquad \Delta x \;=\; b\,\frac{v_\text{subject}-v_\text{sensor}}{v_\text{subject}}$$</div>
+    <div class="story"><p><i>D</i> = <i>f</i>/<i>N</i> is the pupil diameter (<i>N</i> is the f-number). The two half-pupils have their centres of light a distance <i>b</i> apart; that is the "distance between the eyes". <i>v</i><sub>subject</sub> is where the subject's rays meet; <i>v</i><sub>sensor</sub> is where the sensor is. Δ<i>x</i> is the shift between the two images on the sensor. This is the thin-lens model of the principle; real PDAF pixels and their calibration are more complex.</p></div>
+    <div class="sim">
+      <canvas id="c3" data-w="880" data-h="280" style="aspect-ratio:880/280"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s3s">Subject distance <output id="s3so"></output></label><input type="range" id="s3s" min="300" max="1000" value="520"></div>
+        <div class="ctl"><label for="s3p">Current focus <output id="s3po"></output></label><input type="range" id="s3p" min="300" max="1000" value="700"></div>
+      </div>
+      <div class="row">
+        <button class="go" id="b3pd">Phase-detect AF (one reading)</button>
+        <button class="go" id="b3cd">Contrast-detect AF (hunting)</button>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Defocus at sensor</div><div class="v" id="r3dv"></div></div>
+        <div class="metric"><div class="k">Left/right shift</div><div class="v" id="r3sh"></div></div>
+        <div class="metric"><div class="k">Diagnosis</div><div class="v" id="r3dg"></div></div>
+        <div class="metric"><div class="k">Last AF run</div><div class="v" id="r3run">–</div></div>
+      </div>
+      <p class="caption">50 mm f/2.8. Left: rays from the two halves of the pupil (defocus drawn 25× larger so it is visible). Right: the brightness profile of one edge as seen by the left-looking and right-looking pixels. Drag on the left half to change the current focus.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> set the focus behind the subject and note the sign of the shift. Then set it in front. The sign flips. Run contrast AF and count its moves, defocus, then run phase-detect: one reading, one move.</div>
+    <h3>Worked example</h3>
+    <div class="story">
+      <p>50 mm at f/2.8: <i>D</i> = 17.9 mm, so <i>b</i> = 0.424 × 17.9 = <b>7.57 mm</b>. Focus is at 3 m (<i>v</i><sub>sensor</sub> = 50.85 mm); the subject is at 2 m (<i>v</i><sub>subject</sub> = 51.28 mm). Shift Δ<i>x</i> = 7.57 × 0.435 / 51.28 = <b>0.064 mm</b> = 64 µm, which is about <b>17 pixels</b> of 3.76 µm. That is easy to measure. At f/8 the pupil is smaller, <i>b</i> shrinks, and the same defocus gives only about 6 pixels of shift. That is one reason PDAF works best with the aperture wide open while focusing (the camera usually focuses wide open and stops down just before the shot).</p>
+    </div>
+    <details><summary>Deep dive: where does 0.424 come from?</summary>
+      <p>The centre of mass of a half-disk of radius <i>R</i> sits 4<i>R</i>/(3π) from the flat edge. The two half-disks of a pupil of radius <i>R</i> = <i>D</i>/2 have their centres 2 × 4<i>R</i>/(3π) = 4<i>D</i>/(3π) ≈ 0.424 <i>D</i> apart. The shift follows from similar triangles: two rays leave the lens <i>b</i> apart and meet at <i>v</i><sub>subject</sub>; at the sensor plane they are still <i>b</i> × (<i>v</i><sub>subject</sub> − <i>v</i><sub>sensor</sub>)/<i>v</i><sub>subject</sub> apart.</p>
+    </details>
+  </section>
+
+  <!-- 4 -->
+  <section class="block">
+    <h2>Hybrid AF and the 759 points</h2>
+    <div class="story">
+      <p>The α6700 uses <dfn>Fast Hybrid AF</dfn>, Sony's name for combining both methods on the image sensor. Phase detection gives the direction and the distance for a fast move. Contrast detection is still available to confirm and fine-tune the result. Sony specifies <b>759 phase-detection points</b> covering about <b>93 % of the image area</b> for stills. A point is a small area of the sensor that contains many PDAF pixels, not a single pixel.</p>
+      <p>A <dfn>focus area</dfn> setting tells the camera which of those points it may use. The α6700 offers:</p>
+      <ul>
+        <li><b>Wide</b>: the whole screen. The camera decides what the subject is.</li>
+        <li><b>Zone</b>: you choose a region; the camera picks within it.</li>
+        <li><b>Center Fix</b>: focuses on a subject in the centre of the frame.</li>
+        <li><b>Spot: S / M / L</b>: one small frame you move to an exact place.</li>
+        <li><b>Expand Spot</b>: a spot, plus the surrounding points as a second choice if the spot cannot focus.</li>
+        <li><b>Tracking</b> versions (Tracking: Wide, Zone, Spot S/M/L, Expand Spot): available in AF-C. The frame follows the subject after you half-press.</li>
+      </ul>
+    </div>
+    <div class="sim">
+      <canvas id="c4" data-w="880" data-h="430" style="aspect-ratio:880/430"></canvas>
+      <div class="row" id="areaBtns">
+        <button data-a="wide" aria-pressed="true">Wide</button>
+        <button data-a="zone">Zone</button>
+        <button data-a="center">Center Fix</button>
+        <button data-a="spotS">Spot: S</button>
+        <button data-a="spotM">Spot: M</button>
+        <button data-a="spotL">Spot: L</button>
+        <button data-a="expand">Expand Spot</button>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Points in use</div><div class="v" id="r4n"></div></div>
+        <div class="metric"><div class="k">Points on the subject</div><div class="v" id="r4s"></div></div>
+        <div class="metric"><div class="k">What AF will look at</div><div class="v" id="r4w"></div></div>
+      </div>
+      <p class="caption">The sensor seen from the front, with 759 points drawn as a 33 × 23 grid covering 93 % of the area. Sony does not publish the exact layout or the size of each area; the grid and area sizes here are illustrative. Drag on the sensor to move the Zone or Spot frame.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> choose Spot: S and drag it onto the face, then onto the background. With a small spot, you decide exactly what is sharp. With Wide, the camera decides.</div>
+    <div class="camera"><strong>Try on your camera:</strong> MENU → AF/MF → Focus Area. Set Spot: S and focus on a single leaf among many. Then set Wide and see which leaf the camera chooses on its own.</div>
+  </section>
+
+  <!-- 5 -->
+  <section class="block">
+    <h2>Focus modes: when should the lens stop moving?</h2>
+    <div class="story">
+      <p>Half-pressing the shutter button starts autofocus. The <dfn>focus mode</dfn> decides what happens next:</p>
+      <ul>
+        <li><b>AF-S</b> (Single-shot AF): focus once, then lock. Good for still subjects. If the subject moves after the lock, it goes soft.</li>
+        <li><b>AF-C</b> (Continuous AF): keep refocusing for as long as the button is held. For moving subjects.</li>
+        <li><b>AF-A</b> (Automatic AF): starts like AF-S; switches to continuous when the camera sees the subject move.</li>
+        <li><b>DMF</b> (Direct Manual Focus): AF-S, then you may fine-tune with the focus ring while still half-pressing.</li>
+        <li><b>MF</b> (Manual Focus): autofocus off; only the focus ring moves the lens.</li>
+      </ul>
+    </div>
+    <div class="sim">
+      <canvas id="c5" data-w="880" data-h="250" style="aspect-ratio:880/250"></canvas>
+      <div class="row" id="modeBtns">
+        <button data-m="AF-S" aria-pressed="true">AF-S</button>
+        <button data-m="AF-A">AF-A</button>
+        <button data-m="AF-C">AF-C</button>
+        <button data-m="DMF">DMF</button>
+        <button data-m="MF">MF</button>
+      </div>
+      <div class="row">
+        <button class="go" id="b5half" aria-pressed="false">Half-press (hold)</button>
+        <button id="b5walk">Subject walks toward the camera</button>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label for="s5ring">Focus ring <output id="s5ringo"></output></label><input type="range" id="s5ring" min="0" max="1000" value="600"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Camera state</div><div class="v" id="r5st"></div></div>
+        <div class="metric"><div class="k">Subject / focus</div><div class="v" id="r5d"></div></div>
+        <div class="metric"><div class="k">Blur on subject</div><div class="v" id="r5b"></div></div>
+      </div>
+      <p class="caption">Side view, 50 mm f/2.8, log distance scale. The amber band is the depth of field around the focus distance. Drag the subject. The focus ring works only in MF, or in DMF after focus has locked.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> in AF-S, half-press, then click "Subject walks toward the camera". The focus stays behind. Repeat in AF-C: the band follows. In AF-A, the camera notices the movement and switches.</div>
+    <div class="camera"><strong>Try on your camera:</strong> MENU → AF/MF → Focus Mode. Set AF-S, focus on a person, keep half-pressing, and have the person take two steps toward you. Shoot. Repeat in AF-C and compare the eyes at 100 % zoom.</div>
+  </section>
+
+  <!-- 6 -->
+  <section class="block">
+    <h2>Subject recognition: knowing what a person looks like</h2>
+    <div class="story">
+      <p>Phase detection measures distance. It does not know what it is looking at. Older cameras added a <dfn>face detector</dfn>: software that finds the pattern of two eyes, a nose and a mouth. It fails as soon as the face turns away or is hidden.</p>
+      <p>The α6700 has a dedicated <dfn>AI processing unit</dfn>, a chip that runs a trained recognition model. Sony states that it uses learned information about human form and posture to recognise the body and head position, so it can keep tracking a person who looks away or whose face is partly hidden by a helmet or sunglasses. <dfn>Subject recognition</dfn> then tells AF which points to use.</p>
+      <p>You choose the <dfn>recognition target</dfn>: <b>Human</b>, <b>Animal/Bird</b>, <b>Animal</b>, <b>Bird</b>, <b>Insect</b>, <b>Car/Train</b> or <b>Airplane</b>. The camera only looks for the type you select, which avoids wrong guesses.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c6" data-w="880" data-h="320" style="aspect-ratio:880/320"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s6t">Recognition target</label><select id="s6t">
+          <option>Human</option><option>Animal/Bird</option><option>Animal</option><option>Bird</option><option>Insect</option><option>Car/Train</option><option>Airplane</option></select></div>
+        <div class="ctl"><label for="s6k">Subject in the scene</label><select id="s6k"><option value="person">Person</option><option value="bird">Bird</option><option value="car">Car</option></select></div>
+        <div class="ctl"><label for="s6a">Subject turns away <output id="s6ao"></output></label><input type="range" id="s6a" min="0" max="180" value="0"></div>
+        <div class="ctl"><label for="s6c"><span>Helmet + sunglasses</span><input type="checkbox" id="s6c"></label></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Classic face detector</div><div class="v" id="r6f"></div></div>
+        <div class="metric"><div class="k">AI subject recognition</div><div class="v" id="r6r"></div></div>
+        <div class="metric"><div class="k">AF uses</div><div class="v" id="r6u"></div></div>
+      </div>
+      <p class="caption">Illustrative logic, not Sony's algorithm. Boxes show what each method would report. The pose dots stand in for "learned human form and posture"; Sony does not publish how the model works inside.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> turn the person past 90°. The face detector loses them; recognition keeps the body and head. Then set the target to Bird while the subject is a person: nothing is recognised. The camera finds only the type you asked for.</div>
+    <div class="camera"><strong>Try on your camera:</strong> MENU → AF/MF → Subject Recognition → Recognition Target → Human. Use Tracking: Wide in AF-C, have a person turn slowly from facing you to facing away, and watch the frame change from eye to head to body.</div>
+  </section>
+
+  <!-- 7 -->
+  <section class="block">
+    <h2>When autofocus fails</h2>
+    <div class="story">
+      <p>Every AF method needs <em>detail</em> (an edge with contrast) and <em>light</em> (enough photons for a clean measurement). Most failures break one of those, or ask the camera to guess the wrong thing:</p>
+      <ul>
+        <li><b>Low contrast</b>: a blank wall, fog, a clear sky. No edges, no shift to measure.</li>
+        <li><b>Low light</b>: readings drown in noise. Sony specifies AF down to <b>EV −3</b> (ISO 100 equivalent, with an F2.0 lens, AF-S). <dfn>EV</dfn> (exposure value) is a light-level scale from <a href="13-exposure.html">Chapter 13</a>; each step down halves the light. An f/2.8 lens delivers half the light of f/2.0, so expect the limit near EV −2 with the Sigma (approx).</li>
+        <li><b>Backlight</b>: a bright window behind the subject turns it into a dark silhouette with little detail, and flare lowers contrast.</li>
+        <li><b>Foreground obstacles</b>: in Wide area without recognition, cameras tend to favour the nearest high-contrast object, such as a fence, branch or glass reflection.</li>
+      </ul>
+    </div>
+    <div class="sim">
+      <canvas id="c7" data-w="880" data-h="330" style="aspect-ratio:880/330"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s7m">Focus area</label><select id="s7m">
+          <option value="wide">Wide, no recognition</option><option value="rec">Wide + Human recognition</option><option value="spot">Spot: S on the subject</option></select></div>
+        <div class="ctl"><label for="s7d">Subject distance <output id="s7do"></output></label><input type="range" id="s7d" min="2" max="9" step="0.1" value="4"></div>
+        <div class="ctl"><label for="s7e">Light level <output id="s7eo"></output></label><input type="range" id="s7e" min="-5" max="14" value="9"></div>
+        <div class="ctl"><label for="s7f"><span>Fence in front</span><input type="checkbox" id="s7f" checked></label>
+          <label for="s7b"><span>Strong backlight</span><input type="checkbox" id="s7b"></label></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">AF chose</div><div class="v" id="r7c"></div></div>
+        <div class="metric"><div class="k">Focus distance</div><div class="v" id="r7d"></div></div>
+        <div class="metric"><div class="k">Blur on subject</div><div class="v" id="r7b"></div></div>
+        <div class="metric"><div class="k">Why</div><div class="v" id="r7w"></div></div>
+      </div>
+      <p class="caption">Front view, 50 mm f/2.8. Blur sizes are real thin-lens values at this display scale (37.8 display px per mm of sensor). The decision rules (nearest high-contrast object wins in Wide; recognition prefers a person) are illustrative simplifications of typical camera behaviour.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> with the fence on, compare the three focus areas. Spot on the subject still grabs the fence, because the fence wires cross the spot. Recognition looks past them. Then lower the light to −4 and turn on backlight.</div>
+    <div class="camera"><strong>Try on your camera:</strong> shoot a person through a chain-link fence or between branches. Try Wide without recognition, then turn on Human recognition. If both fail, switch to MF (or DMF) and turn the ring until the eyes are sharp in the magnified view.</div>
+  </section>
+
+  <!-- 8 -->
+  <section class="block">
+    <h2>Predictive AF: aiming where the subject will be</h2>
+    <div class="story">
+      <p>Between measuring focus and opening the shutter, time passes. The camera must read the sensor, compute, and drive the lens motor. Call this delay the <dfn>latency</dfn>, <i>L</i>. A subject moving toward the camera at speed <i>u</i> covers <i>u</i>·<i>L</i> metres in that time.</p>
+      <p>A purely reactive AF-C always aims at where the subject <em>was</em>. <dfn>Predictive AF</dfn> watches how the focus distance changes over several readings and extrapolates to where the subject <em>will be</em> when the shutter opens. AF-S does neither: it locks once.</p>
+    </div>
+    <div class="math">$$\Delta s = u\,L,\qquad \text{blur} = \frac{f}{N}\cdot\frac{\lvert v(s)-v(s+\Delta s)\rvert}{v(s)}$$</div>
+    <div class="sim">
+      <canvas id="c8" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s8u">Subject speed toward camera <output id="s8uo"></output></label><input type="range" id="s8u" min="1" max="40" value="12"></div>
+        <div class="ctl"><label for="s8L">Latency <output id="s8Lo"></output></label><input type="range" id="s8L" min="10" max="200" value="60"></div>
+        <div class="ctl"><label for="s8l">Lens</label><select id="s8l"><option value="50">50 mm f/2.8 (Sigma)</option><option value="210">210 mm f/6.3 (55–210)</option></select></div>
+        <div class="ctl"><label for="s8t">Shutter moment <output id="s8to"></output></label><input type="range" id="s8t" min="0" max="1000" value="700"></div>
+      </div>
+      <div class="row"><button class="go" id="b8play">Play the approach</button></div>
+      <div class="readout">
+        <div class="metric"><div class="k">AF-S (locked at t = 0)</div><div class="v" id="r8s"></div></div>
+        <div class="metric"><div class="k">AF-C reactive</div><div class="v" id="r8r"></div></div>
+        <div class="metric"><div class="k">AF-C predictive</div><div class="v" id="r8p"></div></div>
+        <div class="metric"><div class="k">Subject distance at shot</div><div class="v" id="r8d"></div></div>
+      </div>
+      <p class="caption">The subject starts 12 m away (50 mm) or 30 m away (210 mm) and runs toward the camera for 2 s. The graph shows image distance v over time: what the subject needs (solid), and where each AF strategy has the lens. Blur values are on the sensor; under 20 µm (the circle of confusion) looks sharp. Latency values are illustrative; Sony does not publish them.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> slide the shutter moment to the end of the run. AF-S is hopeless, reactive AF-C lags by a little, predictive AF-C nearly vanishes. Switch to 210 mm: the same speed needs much faster lens movement, so every error grows.</div>
+    <h3>Worked example</h3>
+    <div class="story">
+      <p>A runner at 10 km/h (2.78 m/s) is 5 m away. With 50 ms latency the runner moves 0.14 m. With the Sigma at 50 mm f/2.8, reactive focus at 5 m and the runner at 4.86 m give a blur circle of about <b>5 µm</b>: well under the 20 µm limit. At 2 m the same 0.14 m lag gives about <b>34 µm</b>, which is visibly soft. Blur from a fixed distance error grows roughly with 1/s², so nearby fast subjects are the hardest, and prediction matters most there.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> AF-C, Tracking: Wide, Human recognition, continuous drive. Have someone jog toward you from 10 m and shoot a burst. Then repeat in AF-S. Count the sharp frames in each burst.</div>
+  </section>
+
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Why does contrast-detect AF hunt?</p>
+      <button data-why="The lens motor is fine. The problem is information: one contrast number cannot say which side of the peak the lens is on.">Its lens motor is too slow to stop on time.</button>
+      <button data-ok data-why="A single contrast reading says only 'better' or 'worse'. The lens has to go past the peak to know where it was, then come back.">One reading gives no direction or distance, so it must overshoot the peak to find it.</button>
+      <button data-why="Contrast AF can be very accurate once it settles. Accuracy is not why it moves back and forth.">It cannot measure focus accurately.</button>
+    </div>
+    <div class="quiz"><p class="q">In phase-detect AF, what tells the camera which way to turn the focus?</p>
+      <button data-why="Brightness is about exposure, not focus direction.">How bright the left and right images are.</button>
+      <button data-ok data-why="Front focus and back focus shift the left-half and right-half images in opposite directions. The sign of the shift gives the direction; its size gives the distance.">The sign of the shift between the left-half and right-half images.</button>
+      <button data-why="Contrast is the CDAF method. PDAF measures a shift.">Whether the contrast increased since the last reading.</button>
+    </div>
+    <div class="quiz"><p class="q">A child runs toward you. Which focus mode fits best?</p>
+      <button data-why="AF-S locks once. The child keeps moving, so the shot ends up focused behind the child.">AF-S</button>
+      <button data-ok data-why="AF-C keeps measuring and predicting while the button is held, so focus follows the approaching child.">AF-C</button>
+      <button data-why="MF can work if you pre-focus on a spot and wait, but it cannot follow a subject on its own.">MF</button>
+    </div>
+    <div class="quiz"><p class="q">You shoot a bird behind thin branches with Wide area and no recognition. The branches are sharp, the bird is soft. What is the most direct fix?</p>
+      <button data-why="A higher ISO changes brightness and noise, not where focus lands.">Raise the ISO.</button>
+      <button data-why="A smaller aperture deepens the depth of field a bit, but at telephoto it will rarely cover both branch and bird, and it costs light.">Close the aperture to f/16.</button>
+      <button data-ok data-why="Bird recognition looks for the bird itself. If it still grabs the branch, DMF or MF lets you set the exact distance.">Set Recognition Target to Bird (or use DMF/MF).</button>
+    </div>
+    <div class="quiz"><p class="q">With the same defocus, how does closing the aperture from f/2.8 to f/8 affect the PDAF shift?</p>
+      <button data-why="The shift depends on the distance between the half-pupil centres, which shrinks with the aperture.">It stays the same.</button>
+      <button data-ok data-why="b = 0.424·f/N. At f/8 the baseline is 2.8/8 = 0.35 times as long, so the shift is about a third as large and harder to measure.">It shrinks to about a third, because the two "eyes" move closer together.</button>
+      <button data-why="A smaller pupil gives a shorter baseline, so the shift gets smaller, not bigger.">It grows about three times.</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Focusing moves the lens by fractions of a millimetre: about 0.43 mm to refocus a 50 mm lens from 3 m to 2 m.</li>
+      <li>Contrast-detect AF only knows "better or worse", so it overshoots and hunts, especially in dim light.</li>
+      <li>Phase-detect AF compares images from the two halves of the lens. The sign of the shift gives direction, the size gives distance, so one reading gives one move.</li>
+      <li>The α6700 combines both (Fast Hybrid AF) with 759 PDAF points over about 93 % of the frame. Focus areas choose which points AF may use.</li>
+      <li>AF-S locks; AF-C keeps tracking and predicting; AF-A switches; DMF adds a manual touch-up; MF is fully manual.</li>
+      <li>AF needs detail and light. Low contrast, darkness, backlight and foreground clutter cause most failures; subject recognition and Spot/MF are the fixes.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+// ---------- shared helpers ----------
+const COCUM = COC * 1000;                                       // 20 µm
+const fmtUmS = mm => `${mm >= 0 ? '+' : '−'}${fmtUm(Math.abs(mm))}`;
+const pxOf = mm => mm / SENSOR.px;                              // sensor pixels
+const sharpCls = mm => mm <= COC ? 'ok' : mm <= 2 * COC ? 'warn' : 'bad';
+const sOfV = (f, v) => f * v / (v - f);                         // inverse thin lens (mm)
+const gauss = (r => () => { let s = 0; for (let i = 0; i < 6; i++) s += r(); return (s - 3) / Math.sqrt(0.5); })(rng(11));
+const dMap = logMap(0.3, 30);                                   // 0.3–30 m for 50 mm instruments
+function check(name, got, want, tol) { if (Math.abs(got - want) > tol) throw new Error(`self-check: ${name} = ${got}, expected ${want}`); }
+
+// Self-checks for the worked examples in the text.
+check('v(50,2m)', imgDist(50, 2000), 51.282, 0.002);
+check('v(50,3m)', imgDist(50, 3000), 50.847, 0.002);
+check('dv 3m->2m', imgDist(50, 2000) - imgDist(50, 3000), 0.435, 0.002);
+check('e 20m', imgDist(50, 20000) - 50, 0.1253, 0.0005);
+check('pdaf shift mm', pdaf(50, 2.8, 3000, 2000).shift, 0.0642, 0.0005);
+check('pdaf shift px', pdaf(50, 2.8, 3000, 2000).shift / SENSOR.px, 17.06, 0.2);
+check('pdaf shift px f/8', pdaf(50, 8, 3000, 2000).shift / SENSOR.px, 5.97, 0.1);
+check('lag blur 5m', blurDia(50, 2.8, 5000, 5000 - 2.778 * 50), 0.0052, 0.0004);
+check('lag blur 2m', blurDia(50, 2.8, 2000, 2000 - 2.778 * 50), 0.0342, 0.0006);
+
+// ---------- 1: extension curve ----------
+const P1 = { x0: 70, x1: 860, y0: 30, y1: 250 };
+const ext = (f, sm) => imgDist(f, sm * 1000) - f;
+function draw1() {
+  const f = +$('s1f').value, s = distMap.val(+$('s1s').value), mfd = sigmaMfd(f) / 1000;
+  out('s1fo', `${f} mm`); out('s1so', fmtM(s));
+  const { ctx, W, H } = prep('c1'), mut = tok('--muted'), { x0, x1, y0, y1 } = P1;
+  const X = m => x0 + (x1 - x0) * distMap.pos(m) / 1000, eMax = ext(f, mfd) * 1.1, Y = e => y1 - (y1 - y0) * e / eMax;
+  ctx.fillStyle = tok('--bad') + '22'; ctx.fillRect(x0, y0, X(mfd) - x0, y1 - y0);
+  text(ctx, 'too close', (x0 + X(mfd)) / 2, y0 + 16, tok('--bad'), 'center');
+  line(ctx, [[x0, y1], [x1, y1]], tok('--line')); line(ctx, [[x0, y0], [x0, y1]], tok('--line'));
+  [0.2, 0.5, 1, 2, 5, 10, 20].forEach(m => { line(ctx, [[X(m), y1], [X(m), y1 + 5]], mut); text(ctx, fmtM(m), X(m), y1 + 20, mut, 'center'); });
+  text(ctx, 'subject distance (log scale) →', x1, y1 + 40, mut, 'right');
+  for (let k = 0; k <= 4; k++) { const e = eMax * k / 4; text(ctx, e.toFixed(1), x0 - 8, Y(e) + 4, mut, 'right'); line(ctx, [[x0, Y(e)], [x1, Y(e)]], tok('--line') + '88', 1, [2, 4]); }
+  text(ctx, 'extension (mm)', x0, y0 - 12, mut);
+  const pts = []; for (let u = 0; u <= 1000; u += 5) { const m = distMap.val(u); if (m >= mfd) pts.push([X(m), Y(ext(f, m))]); }
+  line(ctx, pts, tok('--ray'), 2.5);
+  const sm = Math.max(s, mfd), e = ext(f, sm), px = X(sm), py = Y(e);
+  line(ctx, [[px, py], [px, y1]], tok('--accent'), 1, [4, 3]); line(ctx, [[x0, py], [px, py]], tok('--accent'), 1, [4, 3]);
+  dot(ctx, px, py, 8, tok('--accent'));
+  text(ctx, `e = ${fmtUm(e)}`, px + (px > 600 ? -12 : 12), py - 12, tok('--ink'), px > 600 ? 'right' : 'left', '600 13px ui-monospace, Menlo, monospace');
+  setV('r1v', `${imgDist(f, sm * 1000).toFixed(3)} mm`); setV('r1e', fmtUm(e));
+  setV('r1p', `${Math.round(pxOf(e)).toLocaleString()} px`); setV('r1m', fmtM(mfd), s < mfd ? 'bad' : '');
+}
+draggable('c1', x => { $('s1s').value = clamp(1000 * (x - P1.x0) / (P1.x1 - P1.x0), 0, 1000); draw1(); });
+bind(['s1f', 's1s'], draw1); onRedraw(draw1);
+
+// ---------- 2: contrast-detect hill climbing ----------
+const F2 = { f: 50, N: 2.8 }, st2 = { u: 900, reads: [], rev: 0, busy: false };
+const blur2 = (u, sS) => blurDia(F2.f, F2.N, dMap.val(u) * 1000, sS);
+const contrast2 = (u, sS) => 1 / (1 + pxOf(blur2(u, sS)) / 20);  // illustrative contrast score (broad tails, like a real low-pass sensor)
+function draw2() {
+  const sS = dMap.val(+$('s2s').value) * 1000, ev = +$('s2e').value;
+  out('s2so', fmtM(sS / 1000)); out('s2eo', `EV ${ev}`); out('s2sto', `${$('s2st').value} units`);
+  const { ctx, W, H } = prep('c2'), mut = tok('--muted'), x0 = 50, x1 = 560, y0 = 30, y1 = 250;
+  const X = u => x0 + (x1 - x0) * u / 1000, Y = c => y1 - (y1 - y0) * c;
+  line(ctx, [[x0, y1], [x1, y1]], tok('--line')); line(ctx, [[x0, y0], [x0, y1]], tok('--line'));
+  text(ctx, 'contrast', x0, y0 - 12, mut); text(ctx, 'focus position: near ← → far', x1, y1 + 40, mut, 'right');
+  [0.5, 1, 2, 5, 10].forEach(m => { const u = dMap.pos(m); line(ctx, [[X(u), y1], [X(u), y1 + 5]], mut); text(ctx, fmtM(m), X(u), y1 + 19, mut, 'center'); });
+  const pts = []; for (let u = 0; u <= 1000; u += 4) pts.push([X(u), Y(contrast2(u, sS))]); line(ctx, pts, mut, 1.2);
+  st2.reads.forEach((r, i) => { dot(ctx, X(r.u), Y(clamp(r.c, 0, 1.05)), 5, tok('--accent')); if (st2.reads.length < 25 || i % 2 === 0) text(ctx, String(i + 1), X(r.u), Y(clamp(r.c, 0, 1.05)) - 9, tok('--ink'), 'center'); });
+  line(ctx, [[X(st2.u), y0], [X(st2.u), y1]], tok('--ray'), 2); text(ctx, 'lens', X(st2.u) + 4, y0 + 12, tok('--ray'));
+  // edge preview
+  const b = blur2(st2.u, sS), bpx = pxOf(b), ex = 620, ew = 230, ey = 40, eh = 180, wpx = clamp(bpx * 2.2, 1, ew / 2 - 4);
+  const g = ctx.createLinearGradient(ex + ew / 2 - wpx, 0, ex + ew / 2 + wpx, 0);
+  g.addColorStop(0, '#1b1f27'); g.addColorStop(1, '#eef1f4');
+  ctx.fillStyle = g; ctx.fillRect(ex, ey, ew, eh); ctx.strokeStyle = tok('--line'); ctx.strokeRect(ex + 0.5, ey + 0.5, ew, eh);
+  text(ctx, 'an edge, as the sensor sees it', ex, ey - 12, mut);
+  text(ctx, `blur ≈ ${bpx.toFixed(1)} px (×2.2 for display)`, ex + ew / 2, ey + eh + 22, mut, 'center');
+  setV('r2n', String(st2.reads.length)); setV('r2rev', String(st2.rev), st2.rev > 3 ? 'warn' : '');
+  setV('r2b', fmtUm(b), sharpCls(b));
+  setV('r2d', st2.busy ? 'Hunting…' : b <= COC ? 'Sharp' : st2.reads.length ? 'Missed' : 'Out of focus', st2.busy ? 'warn' : sharpCls(b));
+}
+function runCDAF() {
+  if (st2.busy) return;
+  const sS = dMap.val(+$('s2s').value) * 1000, sigma = clamp(0.015 * Math.pow(2, (10 - +$('s2e').value) / 2), 0.005, 0.5);
+  const meas = u => contrast2(u, sS) + sigma * gauss();
+  let u = st2.u, step = +$('s2st').value, dir = u > 500 ? -1 : 1, best = meas(u);
+  const plan = [{ u, c: best }]; st2.rev = 0;
+  while (step > 4 && plan.length < 40) {
+    const un = clamp(u + dir * step, 0, 1000), c = meas(un); plan.push({ u: un, c });
+    if (c > best) { u = un; best = c; } else { dir = -dir; step /= 2; st2.rev++; }
+  }
+  plan.push({ u, c: meas(u) });                                     // settle on the best reading
+  st2.reads = []; st2.busy = true; st2.rev = 0;
+  let i = 0, lastDir = 0; const tick = () => {
+    const r = plan[i++], d = Math.sign(r.u - st2.u);
+    if (st2.reads.length && d && lastDir && d !== lastDir) st2.rev++;
+    if (d) lastDir = d;
+    st2.reads.push(r); st2.u = r.u; st2.busy = i < plan.length;
+    draw2(); if (st2.busy) setTimeout(tick, reduceMotion ? 0 : 140);
+  };
+  tick();
+}
+$('b2run').addEventListener('click', runCDAF);
+$('b2reset').addEventListener('click', () => { if (st2.busy) return; st2.reads = []; st2.rev = 0; const u0 = st2.u; tween(st2, { u: u0 > 500 ? 60 : 940 }, 500, draw2); });
+bind(['s2s', 's2e', 's2st'], draw2); onRedraw(draw2);
+
+// ---------- 3: phase detect ----------
+const F3 = { f: 50, N: 2.8 };
+let run3 = false;
+function draw3() {
+  const sS = dMap.val(+$('s3s').value) * 1000, sF = dMap.val(+$('s3p').value) * 1000;
+  out('s3so', fmtM(sS / 1000)); out('s3po', fmtM(sF / 1000));
+  const { dv, shift } = pdaf(F3.f, F3.N, sF, sS), spx = pxOf(shift);
+  setV('r3dv', fmtUmS(dv)); setV('r3sh', `${spx >= 0 ? '+' : '−'}${Math.abs(spx).toFixed(1)} px`);
+  if (Math.abs(spx) < 1) setV('r3dg', 'In focus', 'ok');
+  else setV('r3dg', dv > 0 ? 'Back focus: focus closer' : 'Front focus: focus farther', 'warn');
+  const { ctx } = prep('c3'), mut = tok('--muted'), cy = 140, Lx = 110, Sx = 470, A = 80, ex = 25;
+  const v0 = imgDist(F3.f, sF), v = imgDist(F3.f, sS), convX = Lx + (Sx - Lx) * (1 + ex * (v - v0) / v0);
+  ctx.fillStyle = tok('--ray') + '44'; ctx.fillRect(Lx - 10, cy - A, 20, A);
+  ctx.fillStyle = tok('--rose') + '44'; ctx.fillRect(Lx - 10, cy, 20, A);
+  text(ctx, 'left half', Lx - 16, cy - A / 2, tok('--ray'), 'right'); text(ctx, 'right half', Lx - 16, cy + A / 2 + 8, tok('--rose'), 'right');
+  text(ctx, 'of the pupil', Lx - 16, cy + 4, mut, 'right');
+  const hit = y0 => y0 + (cy - y0) * (Sx - Lx) / (convX - Lx);
+  const yL = hit(cy - A * 0.42), yR = hit(cy + A * 0.42);
+  line(ctx, [[Lx, cy - A * 0.42], [Sx, yL]], tok('--ray'), 2); line(ctx, [[Lx, cy + A * 0.42], [Sx, yR]], tok('--rose'), 2);
+  if (convX > Sx) { line(ctx, [[Sx, yL], [Math.min(convX, 530), cy + (yL - cy) * (1 - (Math.min(convX, 530) - Sx) / (convX - Sx))]], tok('--ray'), 1, [3, 3]); line(ctx, [[Sx, yR], [Math.min(convX, 530), cy + (yR - cy) * (1 - (Math.min(convX, 530) - Sx) / (convX - Sx))]], tok('--rose'), 1, [3, 3]); }
+  ctx.fillStyle = tok('--line'); ctx.fillRect(Sx, 40, 8, 200); text(ctx, 'sensor', Sx + 4, 262, mut, 'center');
+  dot(ctx, Sx + 4, yL, 4, tok('--ray')); dot(ctx, Sx + 4, yR, 4, tok('--rose'));
+  const wx = 550, ww = 310, wy = 40, wh = 190;
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(wx + 0.5, wy + 0.5, ww, wh);
+  text(ctx, 'PDAF pixel signals', wx, wy - 12, mut);
+  const disp = clamp(spx * 2, -140, 140), sig = 10 + Math.min(40, Math.abs(spx) * 0.5);
+  [[-disp / 2, tok('--ray')], [disp / 2, tok('--rose')]].forEach(([off, col]) => {
+    const pts = []; for (let x = 0; x <= ww; x += 2) pts.push([wx + x, wy + wh - 12 - 150 * Math.exp(-Math.pow((x - ww / 2 - off) / sig, 2))]);
+    line(ctx, pts, col, 2.2);
+  });
+  text(ctx, `shift ${spx.toFixed(1)} px (drawn ×2)`, wx + ww / 2, wy + wh + 24, mut, 'center');
+}
+draggable('c3', x => { if (run3 || x > 540) return; $('s3p').value = 300 + 700 * clamp((x - 90) / 450, 0, 1); draw3(); });
+bind(['s3s', 's3p'], draw3); onRedraw(draw3);
+$('b3pd').addEventListener('click', () => {
+  if (run3) return; run3 = true;
+  animateValue('s3p', glide(+$('s3p').value, +$('s3s').value, 10), 28, draw3, () => { run3 = false; setV('r3run', 'PDAF: 1 reading, 1 move', 'ok'); });
+});
+$('b3cd').addEventListener('click', () => {
+  if (run3) return; run3 = true;
+  const sS = dMap.val(+$('s3s').value) * 1000, blur = u => blurDia(F3.f, F3.N, dMap.val(u) * 1000, sS);
+  let u = +$('s3p').value, step = 120, dir = 1, best = blur(u), n = 1; const path = [];
+  while (step > 3 && n < 60) {
+    const un = clamp(u + dir * step, 300, 1000), b = blur(un); n++; path.push(un);
+    if (b < best) { u = un; best = b; } else { path.push(u); dir = -dir; step /= 2; }
+  }
+  animateValue('s3p', path, 70, draw3, () => { run3 = false; setV('r3run', `CDAF: ${n} readings, ${path.length} moves`, 'warn'); });
+});
+
+// ---------- 4: focus points and areas ----------
+const S4 = { x: 30, y: 15, w: 600, h: 399 }, G4 = { nx: 33, ny: 23, cov: Math.sqrt(0.93) };
+check('759 points', G4.nx * G4.ny, 759, 0);
+const st4 = { area: 'wide', fx: 0.36, fy: 0.38 };
+const AREA = { zone: [4, 3], center: [2, 2], spotS: [0, 0], spotM: [1, 1], spotL: [2, 2], expand: [1, 1] };  // half-sizes in points (illustrative)
+function pt4(i, j) {
+  const gw = S4.w * G4.cov, gh = S4.h * G4.cov;
+  return [S4.x + (S4.w - gw) / 2 + gw * (i + 0.5) / G4.nx, S4.y + (S4.h - gh) / 2 + gh * (j + 0.5) / G4.ny];
+}
+function onSubject4(x, y) {                                       // subject: person on the left third
+  const cx = S4.x + S4.w * 0.36, top = S4.y + S4.h * 0.2;
+  return (Math.hypot(x - cx, y - (top + 40)) < 38) || (Math.abs(x - cx) < 60 && y > top + 75 && y < S4.y + S4.h);
+}
+function draw4() {
+  const { ctx } = prep('c4'), mut = tok('--muted');
+  // scene
+  const g = ctx.createLinearGradient(0, S4.y, 0, S4.y + S4.h); g.addColorStop(0, '#9ec4dc'); g.addColorStop(0.62, '#d9e4ea'); g.addColorStop(0.62, '#7f9a6a'); g.addColorStop(1, '#5f7a4e');
+  ctx.fillStyle = g; ctx.fillRect(S4.x, S4.y, S4.w, S4.h);
+  ctx.fillStyle = '#6b7d8c'; [[420, 120, 70, 130], [490, 80, 60, 170], [545, 140, 50, 110]].forEach(([x, y, w, h]) => ctx.fillRect(S4.x + x, S4.y + y, w, h));
+  const cx = S4.x + S4.w * 0.36, top = S4.y + S4.h * 0.2;
+  ctx.fillStyle = '#4f5d75'; ctx.beginPath(); ctx.ellipse(cx, top + 200, 60, 140, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(cx - 60, top + 200, 120, S4.y + S4.h - top - 200);
+  ctx.fillStyle = '#c9a487'; ctx.beginPath(); ctx.arc(cx, top + 40, 36, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2b2b30'; ctx.beginPath(); ctx.arc(cx, top + 30, 37, Math.PI, 0); ctx.fill();
+  // points
+  const a = st4.area, hs = AREA[a], ci = Math.round(st4.fx * (G4.nx - 1)), cj = Math.round(st4.fy * (G4.ny - 1));
+  const cI = a === 'center' ? (G4.nx - 1) / 2 : ci, cJ = a === 'center' ? (G4.ny - 1) / 2 : cj;
+  let nUse = 0, nSub = 0;
+  for (let i = 0; i < G4.nx; i++) for (let j = 0; j < G4.ny; j++) {
+    const [x, y] = pt4(i, j), di = Math.abs(i - cI), dj = Math.abs(j - cJ);
+    const primary = a === 'wide' || (hs && di <= hs[0] && dj <= hs[1]);
+    const second = a === 'expand' && !primary && di <= 2 && dj <= 2;
+    const sub = onSubject4(x, y);
+    if (primary) { nUse++; if (sub) nSub++; }
+    else if (second) { nUse++; }
+    const col = primary ? (sub ? tok('--ok') : tok('--accent')) : second ? tok('--ray') : '#ffffff';
+    ctx.globalAlpha = primary || second ? 0.95 : 0.35; dot(ctx, x, y, primary || second ? 3.4 : 2, col); ctx.globalAlpha = 1;
+  }
+  if (a !== 'wide') {
+    const [x0, y0] = pt4(cI - hs[0] - (a === 'expand' ? 1 : 0), cJ - hs[1] - (a === 'expand' ? 1 : 0)), [x1, y1] = pt4(cI + hs[0] + (a === 'expand' ? 1 : 0), cJ + hs[1] + (a === 'expand' ? 1 : 0));
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16);
+  }
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.strokeRect(S4.x + 0.5, S4.y + 0.5, S4.w, S4.h);
+  // legend
+  const lx = 660; let ly = 40;
+  text(ctx, 'Legend', lx, ly, tok('--ink'), 'left', '600 14px ui-sans-serif, system-ui, sans-serif'); ly += 26;
+  [[tok('--accent'), 'point in use'], [tok('--ok'), 'in use, on subject'], [tok('--ray'), 'Expand Spot backup'], ['#9aa5b1', 'not in use']].forEach(([c, s]) => { dot(ctx, lx + 6, ly - 4, 5, c); text(ctx, s, lx + 20, ly, mut, 'left', '13px ui-sans-serif, system-ui, sans-serif'); ly += 24; });
+  ly += 12;
+  text(ctx, 'Sensor 23.3 × 15.5 mm', lx, ly, mut, 'left', '12px ui-monospace, Menlo, monospace'); ly += 20;
+  text(ctx, '759 PDAF points', lx, ly, mut); ly += 20;
+  text(ctx, '≈ 93 % of the area', lx, ly, mut);
+  ctx.font = '12px ui-monospace, Menlo, monospace';
+  setV('r4n', String(nUse)); setV('r4s', String(nSub), nSub ? 'ok' : 'warn');
+  const what = { wide: 'Whole frame; camera picks', zone: nSub ? 'Zone covers the person' : 'Zone misses the person', center: 'Centre of the frame', spotS: nSub ? 'Exactly the spot (on subject)' : 'Exactly the spot (background)', spotM: nSub ? 'Spot on the subject' : 'Spot on the background', spotL: nSub ? 'Spot on the subject' : 'Spot on the background', expand: nSub ? 'Spot first, then neighbours' : 'Spot first, then neighbours (background)' }[a];
+  setV('r4w', what, a === 'wide' || a === 'center' ? '' : nSub ? 'ok' : 'warn');
+}
+draggable('c4', (x, y) => {
+  st4.fx = clamp((x - S4.x) / S4.w, 0, 1); st4.fy = clamp((y - S4.y) / S4.h, 0, 1); draw4();
+});
+$$('#areaBtns button').forEach(b => b.addEventListener('click', () => {
+  $$('#areaBtns button').forEach(o => o.setAttribute('aria-pressed', o === b)); st4.area = b.dataset.a; draw4();
+}));
+onRedraw(draw4);
+
+// ---------- 5: focus modes ----------
+const st5 = { mode: 'AF-S', held: false, locked: false, switched: false, subj: 4, focus: 7, busy: 0 };
+const X5 = m => 90 + 760 * Math.log(m / 0.3) / Math.log(20 / 0.3), M5 = x => 0.3 * Math.pow(20 / 0.3, (x - 90) / 760);
+function draw5() {
+  const { ctx } = prep('c5'), mut = tok('--muted'), gy = 170, f = 50, N = 2.8;
+  const d = dof(f, N, st5.focus * 1000), near = d.near / 1000, far = Math.min(d.far / 1000, 20);
+  ctx.fillStyle = tok('--accent') + '30'; ctx.fillRect(X5(Math.max(near, 0.3)), 30, X5(far) - X5(Math.max(near, 0.3)), gy - 30);
+  line(ctx, [[X5(st5.focus), 24], [X5(st5.focus), gy]], tok('--accent'), 2);
+  text(ctx, 'focus', X5(st5.focus), 18, tok('--accent'), 'center');
+  line(ctx, [[60, gy], [860, gy]], tok('--line'), 1.5);
+  [0.5, 1, 2, 5, 10, 20].forEach(m => { line(ctx, [[X5(m), gy], [X5(m), gy + 6]], mut); text(ctx, fmtM(m), X5(m), gy + 22, mut, 'center'); });
+  ctx.fillStyle = tok('--ink'); ctx.fillRect(28, gy - 34, 40, 26); ctx.fillRect(60, gy - 28, 14, 14);
+  text(ctx, 'camera', 48, gy + 22, mut, 'center');
+  const sx = X5(st5.subj);
+  ctx.fillStyle = tok('--ray'); ctx.beginPath(); ctx.arc(sx, gy - 92, 11, 0, 7); ctx.fill();
+  ctx.fillRect(sx - 9, gy - 80, 18, 46); ctx.fillRect(sx - 8, gy - 34, 6, 34); ctx.fillRect(sx + 2, gy - 34, 6, 34);
+  text(ctx, 'subject (drag)', sx, gy - 112, tok('--ray'), 'center');
+  const b = blurDia(f, N, st5.focus * 1000, st5.subj * 1000);
+  const state = st5.mode === 'MF' ? 'Manual: ring only' : !st5.held ? 'Waiting for half-press' : st5.mode === 'AF-C' ? 'Tracking (continuous)' : st5.mode === 'AF-A' ? (st5.switched ? 'AF-A → switched to continuous' : 'AF-A: locked (single)') : st5.mode === 'DMF' ? 'Locked; ring active' : 'Locked';
+  text(ctx, `${st5.mode} · ${state}`, 860, 240, mut, 'right');
+  setV('r5st', state, st5.held && st5.mode !== 'MF' ? 'ok' : '');
+  setV('r5d', `${fmtM(st5.subj)} / ${fmtM(st5.focus)}`);
+  setV('r5b', fmtUm(b), sharpCls(b));
+  const ringOn = st5.mode === 'MF' || (st5.mode === 'DMF' && st5.locked);
+  $('s5ring').disabled = !ringOn; out('s5ringo', ringOn ? fmtM(st5.focus) : 'inactive');
+}
+function af5() { tween(st5, { focus: st5.subj }, reduceMotion ? 0 : 220, draw5, () => { st5.locked = true; draw5(); }); }
+function subjMoved5() {
+  if (!st5.held || st5.mode === 'MF') return draw5();
+  const d = dof(50, 2.8, st5.focus * 1000);
+  if (st5.mode === 'AF-A' && st5.locked && (st5.subj * 1000 < d.near || st5.subj * 1000 > d.far)) st5.switched = true;
+  if (st5.mode === 'AF-C' || (st5.mode === 'AF-A' && st5.switched)) st5.focus = st5.focus + (st5.subj - st5.focus) * 0.6;
+  draw5();
+}
+draggable('c5', x => { if (x < 80) return; st5.subj = clamp(M5(x), 0.5, 20); subjMoved5(); });
+$$('#modeBtns button').forEach(b => b.addEventListener('click', () => {
+  $$('#modeBtns button').forEach(o => o.setAttribute('aria-pressed', o === b));
+  Object.assign(st5, { mode: b.dataset.m, held: false, locked: false, switched: false });
+  $('b5half').setAttribute('aria-pressed', 'false'); $('b5half').textContent = 'Half-press (hold)'; draw5();
+}));
+$('b5half').addEventListener('click', () => {
+  st5.held = !st5.held; $('b5half').setAttribute('aria-pressed', st5.held); $('b5half').textContent = st5.held ? 'Release' : 'Half-press (hold)';
+  if (st5.held && st5.mode !== 'MF') af5(); else { st5.locked = false; st5.switched = false; draw5(); }
+});
+$('b5walk').addEventListener('click', () => {
+  const s0 = st5.subj, s1 = Math.max(0.8, s0 * 0.35), t0 = performance.now(), T = reduceMotion ? 1 : 1800;
+  const step = now => { const k = Math.min(1, (now - t0) / T); st5.subj = s0 + (s1 - s0) * k; subjMoved5(); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+});
+$('s5ring').addEventListener('input', () => { st5.focus = dMap.val(+$('s5ring').value); draw5(); });
+onRedraw(draw5);
+
+// ---------- 6: subject recognition ----------
+function draw6() {
+  const tgt = $('s6t').value, kind = $('s6k').value, ang = +$('s6a').value, cov = $('s6c').checked;
+  out('s6ao', `${ang}°`);
+  const { ctx } = prep('c6'), mut = tok('--muted'), cx = 300, cy = 170;
+  const bg = ctx.createLinearGradient(0, 0, 0, 320); bg.addColorStop(0, '#cfdde6'); bg.addColorStop(1, '#a8b9a0');
+  ctx.fillStyle = bg; ctx.fillRect(20, 10, 560, 300);
+  const front = Math.cos(ang * Math.PI / 180);                    // 1 facing camera, -1 facing away
+  let boxes = [];
+  if (kind === 'person') {
+    ctx.fillStyle = '#4f5d75'; ctx.beginPath(); ctx.ellipse(cx, cy + 40, 46, 90, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#4f5d75'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+    line(ctx, [[cx - 40, cy - 10], [cx - 70, cy + 70]], '#4f5d75', 14); line(ctx, [[cx + 40, cy - 10], [cx + 70, cy + 70]], '#4f5d75', 14);
+    line(ctx, [[cx - 18, cy + 120], [cx - 22, cy + 135]], '#3a4456', 16); line(ctx, [[cx + 18, cy + 120], [cx + 22, cy + 135]], '#3a4456', 16);
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#c9a487'; ctx.beginPath(); ctx.arc(cx, cy - 72, 32, 0, 7); ctx.fill();
+    ctx.fillStyle = cov ? '#d24b3a' : '#2b2b30'; ctx.beginPath(); ctx.arc(cx, cy - 76, 34, Math.PI * (1 + Math.max(0, -front) * 0), 0); ctx.fill();
+    if (front < 0) { ctx.globalAlpha = -front; ctx.fillStyle = '#2b2b30'; ctx.beginPath(); ctx.arc(cx, cy - 72, 32, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    if (front > 0) {
+      const off = Math.sin(ang * Math.PI / 180) * 18;
+      ctx.globalAlpha = front;
+      if (cov) { ctx.fillStyle = '#111'; ctx.fillRect(cx - 24 + off, cy - 80, 48, 13); }
+      else { dot(ctx, cx - 11 + off, cy - 74, 3.5, '#1b1b1b'); dot(ctx, cx + 11 + off, cy - 74, 3.5, '#1b1b1b'); }
+      line(ctx, [[cx - 8 + off, cy - 54], [cx + 8 + off, cy - 54]], '#7a4a3a', 2.5); ctx.globalAlpha = 1;
+    }
+    // pose cues (illustrative)
+    [[cx, cy - 72], [cx, cy - 30], [cx - 40, cy - 10], [cx + 40, cy - 10], [cx - 70, cy + 70], [cx + 70, cy + 70], [cx, cy + 60], [cx - 20, cy + 128], [cx + 20, cy + 128]].forEach(([x, y]) => dot(ctx, x, y, 4, tok('--ok')));
+    line(ctx, [[cx - 70, cy + 70], [cx - 40, cy - 10], [cx, cy - 30], [cx + 40, cy - 10], [cx + 70, cy + 70]], tok('--ok'), 1.5, [3, 3]);
+    line(ctx, [[cx, cy - 72], [cx, cy - 30], [cx, cy + 60], [cx - 20, cy + 128]], tok('--ok'), 1.5, [3, 3]); line(ctx, [[cx, cy + 60], [cx + 20, cy + 128]], tok('--ok'), 1.5, [3, 3]);
+  } else if (kind === 'bird') {
+    const d = front >= 0 ? 1 : -1;
+    ctx.fillStyle = '#7a5a3c'; ctx.beginPath(); ctx.ellipse(cx, cy, 70, 40, -0.2 * d, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + 62 * d, cy - 40, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e0a13a'; ctx.beginPath(); ctx.moveTo(cx + 84 * d, cy - 44); ctx.lineTo(cx + 108 * d, cy - 38); ctx.lineTo(cx + 84 * d, cy - 32); ctx.fill();
+    if (front > -0.3) dot(ctx, cx + 70 * d, cy - 46, 4, '#111');
+    line(ctx, [[cx - 10, cy + 38], [cx - 10, cy + 90]], '#4a3a2a', 3); line(ctx, [[cx + 15, cy + 36], [cx + 15, cy + 90]], '#4a3a2a', 3);
+  } else {
+    ctx.fillStyle = '#b8323a'; ctx.beginPath(); ctx.roundRect(cx - 150, cy - 10, 300, 70, 18); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(cx - 90, cy - 55, 170, 60, 20); ctx.fill();
+    ctx.fillStyle = '#cfe3f0'; ctx.fillRect(cx - 75, cy - 45, 70, 38); ctx.fillRect(cx + 5, cy - 45, 62, 38);
+    dot(ctx, cx - 90, cy + 62, 26, '#1b1b1b'); dot(ctx, cx + 90, cy + 62, 26, '#1b1b1b');
+  }
+  // detection logic (illustrative)
+  const faceOK = kind === 'person' && ang < 60 && !cov;
+  const match = (kind === 'person' && tgt === 'Human') || (kind === 'bird' && ['Animal/Bird', 'Bird'].includes(tgt)) || (kind === 'car' && tgt === 'Car/Train');
+  let parts = [];
+  if (match && kind === 'person') { parts.push(['body', cx - 80, cy - 112, 160, 250]); parts.push(['head', cx - 40, cy - 112, 80, 80]); if (ang < 70 && !cov) parts.push(['eye', cx - 22 + Math.sin(ang * Math.PI / 180) * 18, cy - 84, 22, 20]); }
+  if (match && kind === 'bird') { const d = front >= 0 ? 1 : -1; parts.push(['body', cx - 90, cy - 75, 200, 170]); parts.push(['head', cx + (d > 0 ? 30 : -94), cy - 70, 64, 60]); if (front > -0.3) parts.push(['eye', cx + 70 * d - 9, cy - 55, 18, 18]); }
+  if (match && kind === 'car') { parts.push(['vehicle', cx - 160, cy - 65, 320, 160]); }
+  parts.forEach(([n, x, y, w, h]) => { ctx.strokeStyle = n === 'eye' ? tok('--ok') : n === 'head' ? tok('--accent') : '#ffffff'; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, w, h); text(ctx, n, n === 'head' ? x + w + 4 : x + 4, n === 'head' ? y + 14 : y - 6, ctx.strokeStyle, 'left', '600 13px ui-sans-serif, system-ui, sans-serif'); });
+  if (faceOK) { ctx.strokeStyle = tok('--ray'); ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeRect(cx - 44, cy - 116, 88, 92); ctx.setLineDash([]); }
+  ctx.font = '12px ui-monospace, Menlo, monospace';
+  // side panel
+  const lx = 610; text(ctx, 'What each method sees', lx, 40, tok('--ink'), 'left', '600 14px ui-sans-serif, system-ui, sans-serif');
+  text(ctx, `face detector: ${faceOK ? 'face found' : 'nothing'}`, lx, 72, faceOK ? tok('--ray') : mut, 'left', '13px ui-monospace, Menlo, monospace');
+  text(ctx, `AI target "${tgt}":`, lx, 100, mut); text(ctx, match ? parts.map(p => p[0]).join(' + ') : 'no match', lx + 12, 120, match ? tok('--ok') : tok('--bad'));
+  text(ctx, 'green dots: pose cues', lx, 280, mut); text(ctx, '(illustrative)', lx, 298, mut);
+  setV('r6f', faceOK ? 'Face found' : 'Lost', faceOK ? 'ok' : 'bad');
+  setV('r6r', match ? parts.map(p => p[0]).join(' + ') : 'No match for target', match ? 'ok' : 'bad');
+  const best = parts.find(p => p[0] === 'eye') || parts.find(p => p[0] === 'head') || parts[0];
+  setV('r6u', best ? `${best[0]} position` : faceOK ? 'face' : 'Wide area guess', best ? 'ok' : 'warn');
+}
+bind(['s6t', 's6k', 's6a', 's6c'], draw6); onRedraw(draw6);
+
+// ---------- 7: AF failure cases ----------
+const PXMM7 = 880 / SENSOR.w;                                     // display px per sensor mm
+function blurred(ctx, drawFn, rpx) {                              // cheap disk blur: jittered copies
+  const n = rpx < 1 ? 1 : Math.min(28, 6 + Math.round(rpx));
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.39996, r = n === 1 ? 0 : rpx * Math.sqrt((k + 0.5) / n);
+    ctx.save(); ctx.globalAlpha = n === 1 ? 1 : 1.6 / n * (k === 0 ? 1 : 1); ctx.translate(r * Math.cos(a), r * Math.sin(a)); drawFn(ctx); ctx.restore();
+  }
+  if (n > 1) { ctx.save(); ctx.globalAlpha = 0.35; drawFn(ctx); ctx.restore(); }
+}
+function draw7() {
+  const mode = $('s7m').value, sS = +$('s7d').value, ev = +$('s7e').value, fence = $('s7f').checked, back = $('s7b').checked;
+  out('s7do', fmtM(sS)); out('s7eo', `EV ${ev}`);
+  const f = 50, N = 2.8, effEV = ev - stopsBetween(2, N), dark = effEV < -3;
+  const subjC = back ? 0.12 : 0.55;
+  const cands = [{ n: 'person', s: sS, c: subjC }, { n: 'wall', s: 15, c: 0.08 }];
+  if (fence) cands.push({ n: 'fence', s: 1.2, c: 0.9 });
+  let pick = null, why = '';
+  if (dark) { why = 'Too dark: AF cannot lock'; }
+  else if (mode === 'rec' && !(back && ev < 4) && effEV > -1) { pick = cands[0]; why = 'Person recognised'; }
+  else {
+    const pool = mode === 'spot' ? cands.filter(c => c.n !== 'wall') : cands;
+    const ok = pool.filter(c => c.c >= 0.3).sort((a, b) => a.s - b.s);
+    pick = ok[0] || null;
+    why = pick ? (pick.n === 'fence' ? (mode === 'spot' ? 'Fence wires cross the spot' : 'Nearest high-contrast object') : 'Subject has the most detail') : (back ? 'Silhouette: too little detail' : 'Nothing with enough contrast');
+    if (mode === 'rec' && pick) why = 'Recognition failed; fell back to nearest';
+  }
+  const sF = pick ? pick.s : 8;                                    // stuck focus when nothing locks
+  const bl = s => blurDia(f, N, sF * 1000, s * 1000) * PXMM7 / 2;   // blur radius in display px
+  const { ctx, W, H } = prep('c7');
+  const lightK = clamp((ev + 5) / 15, 0.08, 1);
+  // background wall
+  blurred(ctx, c => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, back ? '#fff8e6' : '#b7c3cc'); g.addColorStop(1, back ? '#e8d9b8' : '#8c99a3'); c.fillStyle = g; c.fillRect(-40, -40, W + 80, H + 80);
+    if (back) { const r = c.createRadialGradient(620, 90, 10, 620, 90, 260); r.addColorStop(0, '#ffffff'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, W, H); }
+    else { c.fillStyle = '#9aa6af'; for (let i = 0; i < 9; i++) c.fillRect(40 + i * 95, 60, 60, 90); } }, bl(15));
+  // person
+  const sc = 4 / sS, px = 360, py = 210;
+  blurred(ctx, c => { const body = back ? '#2a2c31' : '#4f5d75', skin = back ? '#3a3533' : '#c9a487';
+    c.fillStyle = body; c.beginPath(); c.ellipse(px, py + 70 * sc, 55 * sc, 120 * sc, 0, 0, 7); c.fill();
+    c.fillStyle = skin; c.beginPath(); c.arc(px, py - 75 * sc, 32 * sc, 0, 7); c.fill();
+    c.fillStyle = '#2b2b30'; c.beginPath(); c.arc(px, py - 82 * sc, 33 * sc, Math.PI, 0); c.fill();
+    if (!back) { c.fillStyle = '#e8e2d0'; for (let k = 0; k < 5; k++) c.fillRect(px - 50 * sc, py + (10 + k * 22) * sc, 100 * sc, 8 * sc); } }, bl(sS));
+  // fence
+  if (fence) blurred(ctx, c => { c.strokeStyle = '#5a5f66'; c.lineWidth = 3; c.beginPath();
+    for (let x = -60; x < W + 60; x += 34) { c.moveTo(x, 0); c.lineTo(x + 180, H); c.moveTo(x + 180, 0); c.lineTo(x, H); } c.stroke(); }, bl(1.2));
+  // darkness overlay
+  ctx.fillStyle = `rgba(5,8,14,${(1 - lightK) * 0.85})`; ctx.fillRect(0, 0, W, H);
+  // AF frame
+  const fx = pick ? (pick.n === 'person' ? px : pick.n === 'fence' ? (mode === 'spot' ? px : 150) : 700) : null, fy = pick ? (pick.n === 'person' ? py - 60 * sc : pick.n === 'fence' ? (mode === 'spot' ? py - 60 * sc : 260) : 100) : null;
+  if (mode === 'spot') { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.strokeRect(px - 22, py - 60 * sc - 22, 44, 44); ctx.setLineDash([]); }
+  if (pick) { ctx.strokeStyle = pick.n === 'person' ? '#4cc283' : '#f2756b'; ctx.lineWidth = 3; ctx.strokeRect(fx - 30, fy - 30, 60, 60); }
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(10, H - 34, 380, 26);
+  text(ctx, pick ? `AF locked on: ${pick.n} (${fmtM(pick.s)})` : 'AF: no lock (hunting)', 20, H - 16, '#ffffff', 'left', '600 13px ui-monospace, Menlo, monospace');
+  const bS = blurDia(f, N, sF * 1000, sS * 1000);
+  setV('r7c', pick ? pick.n : 'nothing', pick && pick.n === 'person' ? 'ok' : 'bad');
+  setV('r7d', pick ? fmtM(sF) : 'stuck'); setV('r7b', fmtUm(bS), sharpCls(bS)); setV('r7w', why, pick && pick.n === 'person' ? 'ok' : 'warn');
+}
+bind(['s7m', 's7d', 's7e', 's7f', 's7b'], draw7); onRedraw(draw7);
+
+// ---------- 8: predictive AF ----------
+const st8 = { tk: 0.7 };
+function model8() {
+  const f = +$('s8l').value, N = f === 50 ? 2.8 : GEAR.kit55210.Nmax(210), u = +$('s8u').value / 3.6, L = +$('s8L').value / 1000;
+  const s0 = f === 50 ? 12 : 30, T = 2, sAt = t => Math.max(1, s0 - u * clamp(t, 0, T)) * 1000, vAt = t => imgDist(f, sAt(t));
+  const reactiveV = t => vAt(t - L), dt = 0.03;
+  const predV = t => { const a = vAt(t - L), b = vAt(t - L - dt); return a + (a - b) / dt * L; };
+  return { f, N, u, L, s0, T, sAt, vAt, lockV: vAt(0), reactiveV, predV };
+}
+function blurV(m, vLens, t) { return blurDia(m.f, m.N, sOfV(m.f, vLens), m.sAt(t)); }
+function draw8() {
+  const m = model8(), t = st8.tk * m.T;
+  out('s8uo', `${$('s8u').value} km/h`); out('s8Lo', `${$('s8L').value} ms`); out('s8to', `${t.toFixed(2)} s`);
+  const { ctx } = prep('c8'), mut = tok('--muted'), x0 = 80, x1 = 820, y0 = 80, y1 = 290;
+  // track strip
+  line(ctx, [[x0, 40], [x1, 40]], tok('--line'), 1.5);
+  ctx.fillStyle = tok('--ink'); ctx.fillRect(x1 + 2, 30, 18, 20);
+  text(ctx, 'camera', x1 + 11, 64, mut, 'center');
+  const rx = x0 + (x1 - x0) * (1 - (m.sAt(t) / 1000) / m.s0);
+  dot(ctx, rx, 40, 8, tok('--ray')); text(ctx, `${fmtM(m.sAt(t) / 1000)} away`, rx, 24, tok('--ray'), 'center');
+  // graph
+  const vs = [], N = 120; for (let i = 0; i <= N; i++) vs.push(m.vAt(m.T * i / N));
+  const vMin = Math.min(...vs, m.lockV), vMax = Math.max(...vs) + (Math.max(...vs) - vMin) * 0.08;
+  const X = tt => x0 + (x1 - x0) * tt / m.T, Y = v => y1 - (y1 - y0) * (v - vMin) / (vMax - vMin);
+  line(ctx, [[x0, y1], [x1, y1]], tok('--line')); line(ctx, [[x0, y0], [x0, y1]], tok('--line'));
+  text(ctx, 'image distance v (mm)', x0, y0 - 8, mut);
+  for (let k = 0; k <= 3; k++) { const v = vMin + (vMax - vMin) * k / 3; text(ctx, v.toFixed(2), x0 - 6, Y(v) + 4, mut, 'right'); }
+  for (let k = 0; k <= 4; k++) text(ctx, `${(m.T * k / 4).toFixed(1)} s`, X(m.T * k / 4), y1 + 18, mut, 'center');
+  const curve = (fn, col, w, dash) => { const p = []; for (let i = 0; i <= N; i++) { const tt = m.T * i / N; p.push([X(tt), Y(fn(tt))]); } line(ctx, p, col, w, dash); };
+  curve(m.vAt, tok('--ink'), 2.5); curve(() => m.lockV, tok('--bad'), 2, [6, 4]); curve(m.reactiveV, tok('--warn'), 2); curve(m.predV, tok('--ok'), 2, [2, 3]);
+  line(ctx, [[X(t), y0], [X(t), y1]], tok('--accent'), 1.5, [4, 4]); text(ctx, 'shutter', X(t) + 4, y0 + 12, tok('--accent'));
+  const lg = [[tok('--ink'), 'subject needs'], [tok('--bad'), 'AF-S lock'], [tok('--warn'), 'AF-C reactive'], [tok('--ok'), 'AF-C predictive']];
+  lg.forEach(([c, s], i) => { line(ctx, [[x0 + 10 + i * 190, y1 + 36], [x0 + 34 + i * 190, y1 + 36]], c, 3); text(ctx, s, x0 + 40 + i * 190, y1 + 40, mut); });
+  const bS = blurV(m, m.lockV, t), bR = blurV(m, m.reactiveV(t), t), bP = blurV(m, m.predV(t), t);
+  setV('r8s', fmtUm(bS), sharpCls(bS)); setV('r8r', fmtUm(bR), sharpCls(bR)); setV('r8p', fmtUm(bP), sharpCls(bP)); setV('r8d', fmtM(m.sAt(t) / 1000));
+}
+$('s8t').addEventListener('input', () => { st8.tk = +$('s8t').value / 1000; draw8(); });
+$('b8play').addEventListener('click', () => { st8.tk = 0; tween(st8, { tk: 1 }, 2000, () => { $('s8t').value = st8.tk * 1000; draw8(); }); });
+bind(['s8u', 's8L', 's8l'], draw8); onRedraw(draw8);
+
+initChapter();
+</script>
+</body>
+</html>

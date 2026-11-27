@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>2 · Bending light · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="2">
+<header class="ch">
+  <div class="eyebrow">Chapter 2 · Light</div>
+  <h1>Bending light</h1>
+  <p class="lede">A lens is a shaped piece of glass. It works because light slows down inside glass and changes direction at the surface. This chapter builds that idea from a single ray up to a curved surface that gathers light to a point.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>Why light slows down in glass, and what the refractive index n means</li>
+      <li>Snell's law, and total internal reflection</li>
+      <li>Why a curved surface bends parallel rays toward one point</li>
+      <li>Dispersion: why glass splits white light, and why that troubles lenses</li>
+    </ul></div>
+    <div><h3>You need</h3><ul><li><a href="01-light.html">Chapter 1</a>: rays, wavelength, colour</li><li>Takes ~40 min</li></ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ================= 1. Speed & n ================= -->
+  <section class="block">
+    <h2>Light slows down inside materials</h2>
+    <div class="story">
+      <p>In empty space (a <dfn>vacuum</dfn>), light travels at c ≈ 300,000 km/s. Inside a transparent material such as water or glass, it travels more slowly. The passing wave makes the electrons in the material's atoms jiggle, the jiggling electrons send out light of their own, and the combined wave travels more slowly. (That is a simplified picture of a quantum process, but it gives the right result.) Air slows it only slightly, so for photography air counts as a vacuum.</p>
+      <p>The <dfn>refractive index</dfn>, written <i>n</i>, says how much slower. It is the speed in vacuum divided by the speed in the material. Water has n ≈ 1.33, common optical glass about 1.5, and diamond about 2.42. Light in ordinary glass moves at about 200,000 km/s.</p>
+      <p>One more detail matters later. When light enters glass, its <dfn>frequency</dfn> (crests per second) stays the same, because each crest arriving at the surface makes one crest inside. Since the wave moves slower but makes crests at the same rate, the crests bunch up: the wavelength inside is shorter by the factor n.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cSpeed" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Four light waves racing from vacuum into different materials"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="nMine">Bottom lane: your material's n <output id="nMineo"></output></label><input type="range" id="nMine" min="1" max="3" step="0.01" value="1.8"></div>
+        <div class="row"><button class="go" id="race">Restart race</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Speed in it</div><div class="v" id="rV"></div></div>
+        <div class="metric"><div class="k">550 nm light inside</div><div class="v" id="rLam"></div></div>
+        <div class="metric"><div class="k">Time to cross 1 m</div><div class="v" id="rT"></div></div>
+      </div>
+      <p class="caption">Each lane starts in vacuum (left) and enters a material at the dashed line. The dots are pulses launched together. The wave in each lane keeps its rhythm but its crests crowd together inside the material. Speeds are to scale; the wavelength is enlarged so it is visible.</p>
+    </div>
+    <div class="math">$$n = \frac{c}{v} \qquad \lambda_{\text{inside}} = \frac{\lambda_{\text{vacuum}}}{n}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> Glass with n = 1.5: v = 300,000 / 1.5 = <b>200,000 km/s</b>. Green light of 550 nm has a wavelength of 550 / 1.5 ≈ 367 nm inside it, though it still looks green when it comes out. Crossing 1 m of vacuum takes 3.34 ns (billionths of a second); crossing 1 m of this glass takes 1.5 × 3.34 ≈ 5.0 ns.</p></div>
+    <div class="try"><strong>Try this:</strong> set the bottom lane to n = 1.00. Its pulse now ties with the vacuum lane. Then push it to 3.0 and watch the pulse crawl and the crests pack tightly.</div>
+  </section>
+
+  <!-- ================= 2. Snell ================= -->
+  <section class="block">
+    <h2>Snell's law: a change of speed bends the ray</h2>
+    <div class="story">
+      <p>Picture a toy cart rolling from smooth pavement onto sand at a slant. One wheel reaches the sand first and slows down while the other wheel is still fast. The cart swings round toward the slow side. A light wave crossing into glass at a slant does the same: the part of the wavefront that enters first slows first, so the whole ray turns. This bending is called <dfn>refraction</dfn>.</p>
+      <p>Angles are measured from the <dfn>normal</dfn>, the line perpendicular to the surface. Going into a slower material (higher n), the ray bends <em>toward</em> the normal. Going into a faster one, it bends <em>away</em>. A ray that hits straight on (0°) does not bend at all.</p>
+      <p>Going from glass into air, there is a limit. Beyond the <dfn>critical angle</dfn>, the ray would have to bend past 90°, which is impossible. All the light reflects back inside. This is <dfn>total internal reflection</dfn>. It is how optical fibres carry light, and how prisms in binoculars fold the light path.</p>
+      <p>Some light also reflects at every surface, even below the critical angle. For glass at straight-on incidence it is about 4% per surface. A camera lens has many surfaces, which is why lens coatings exist (Chapter 8).</p>
+    </div>
+    <div class="sim">
+      <canvas id="cSnell" data-w="880" data-h="380" style="aspect-ratio:880/380" aria-label="A draggable ray refracting at a boundary between two materials"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="th1">Incoming angle θ₁ <output id="th1o"></output></label><input type="range" id="th1" min="0" max="89" step="0.5" value="30"></div>
+        <div class="ctl"><label for="nG">Material n <output id="nGo"></output></label><input type="range" id="nG" min="1" max="2.42" step="0.001" value="1.5"></div>
+        <div class="row" role="group" aria-label="Direction"><button id="dirIn" aria-pressed="true">Air → material</button><button id="dirOut" aria-pressed="false">Material → air</button></div>
+        <div class="row" role="group" aria-label="Material presets"><button data-n="1.333">Water</button><button data-n="1.5">Glass 1.5</button><button data-n="2.42">Diamond</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">θ₁ (incoming)</div><div class="v" id="rT1"></div></div>
+        <div class="metric"><div class="k">θ₂ (refracted)</div><div class="v" id="rT2"></div></div>
+        <div class="metric"><div class="k">Critical angle</div><div class="v" id="rTc"></div></div>
+        <div class="metric"><div class="k">Reflected share</div><div class="v" id="rR"></div></div>
+      </div>
+      <p class="caption">Drag anywhere in the top half to aim the incoming ray at the centre. Line brightness shows how the light splits between the reflected and refracted rays (computed with the Fresnel equations for unpolarised light).</p>
+    </div>
+    <div class="math">$$n_1 \sin\theta_1 = n_2 \sin\theta_2 \qquad \sin\theta_c = \frac{n_2}{n_1}\ \ (n_1 > n_2)$$</div>
+    <div class="story"><p><strong>Worked example.</strong> Air (n₁ = 1) into glass (n₂ = 1.5) at θ₁ = 30°: sin θ₂ = sin 30° / 1.5 = 0.5 / 1.5 = 0.333, so θ₂ ≈ <b>19.5°</b>. The ray bends toward the normal. Going the other way, from glass into air, the critical angle is sin⁻¹(1 / 1.5) ≈ <b>41.8°</b>. A ray inside glass hitting the surface at 45° cannot escape and reflects completely.</p></div>
+    <div class="try"><strong>Try this:</strong> choose Material → air with glass 1.5 and drag the angle slowly upward. The refracted ray swings toward the surface, grows faint, and disappears at 41.8°, while the reflected ray jumps to full strength. Try Diamond: its critical angle is only about 24°, which is part of why cut diamonds sparkle.</div>
+    <div class="camera"><strong>Try on your camera:</strong> look into the front of the lens at a slant under a ceiling light. The faint coloured reflections come from the few per cent reflected at glass surfaces, reduced by the lens coatings.</div>
+  </section>
+
+  <!-- ================= 3. Curved glass focuses ================= -->
+  <section class="block">
+    <h2>A curved surface turns parallel rays toward one point</h2>
+    <div class="story">
+      <p>A flat slab of glass bends a ray on the way in and bends it back on the way out, so the ray leaves parallel to how it arrived. To send rays somewhere new, the exit surface must tilt. A <dfn>prism</dfn>, a wedge of glass, does this: every ray through it turns by about the same amount toward its thick end.</p>
+      <p>Now stack prisms. Near the middle, use a gentle tilt; near the edges, a steeper one. Rays far from the centre then turn more than rays near it, and with the right tilts they all head for the same point. Make the steps smaller and smaller and the stack becomes a smooth curved surface. That is a <dfn>lens</dfn>. The point where parallel rays meet is the <dfn>focal point</dfn>, and its distance from the lens is the <dfn>focal length</dfn> f.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cLens" data-w="880" data-h="340" style="aspect-ratio:880/340" aria-label="Parallel rays through a stack of glass facets that approximates a lens"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="fac">Number of facets <output id="faco"></output></label><input type="range" id="fac" min="0" max="7" step="1" value="2"></div>
+        <div class="ctl"><label for="nL">Glass n <output id="nLo"></output></label><input type="range" id="nL" min="1.4" max="1.9" step="0.01" value="1.52"></div>
+        <div class="ctl"><label for="nRay">Rays <output id="nRayo"></output></label><input type="range" id="nRay" min="5" max="21" step="2" value="11"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Surface</div><div class="v" id="rFac"></div></div>
+        <div class="metric"><div class="k">Focal length (formula)</div><div class="v" id="rF"></div></div>
+        <div class="metric"><div class="k">Centre rays cross at</div><div class="v" id="rFc"></div></div>
+        <div class="metric"><div class="k">Edge rays cross at</div><div class="v" id="rFe"></div></div>
+      </div>
+      <p class="caption">A plano-convex lens (flat front, curved back) with a 50 mm radius of curvature, drawn to scale. Light enters the flat face head-on, so all bending happens at the back. One facet is a flat slab; two facets are two prisms; the last setting is a smooth curve.</p>
+    </div>
+    <div class="story"><p>For a thin lens with one flat face, the focal length depends only on the curvature and the glass. The <dfn>radius of curvature</dfn> R is the radius of the circle the curved face is part of: a smaller R means a more strongly curved surface.</p></div>
+    <div class="math">$$\frac{1}{f} = \frac{n-1}{R} \qquad \text{(thin plano-convex lens; in general } \tfrac{1}{f} = (n-1)\left(\tfrac{1}{R_1} - \tfrac{1}{R_2}\right))$$</div>
+    <div class="story"><p><strong>Worked example.</strong> R = 50 mm, glass n = 1.517: f = 50 / 0.517 ≈ <b>96.7 mm</b>. Denser glass with n = 1.8 gives f = 50 / 0.8 = 62.5 mm: the same shape focuses more strongly. This is why lens designers prize high-index glass: it allows gentler curves for the same focal length.</p></div>
+    <div class="try"><strong>Try this:</strong> step from 1 facet to 2, 3, 6 and finally smooth. Watch the scattered bundles merge into one cone. Then look closely at the smooth lens: the edge rays cross a little nearer than the centre rays. That flaw, <em>spherical aberration</em>, is real and comes back in Chapter 8.</div>
+    <details><summary>Deep dive: the formula is a paraxial approximation</summary>
+      <p>The formula 1/f = (n − 1)/R comes from Snell's law with sin θ ≈ θ, which holds for rays close to the axis (paraxial rays). The instrument traces every ray with the exact Snell's law, so rays far from the axis disagree slightly with the formula. Real camera lenses combine several surfaces and glasses to cancel this error.</p>
+    </details>
+  </section>
+
+  <!-- ================= 4. Dispersion ================= -->
+  <section class="block">
+    <h2>Dispersion: glass bends blue more than red</h2>
+    <div class="story">
+      <p>The refractive index is not one fixed number. It depends slightly on wavelength. In ordinary glass, blue light is slowed a little more than red, so n is a little higher for blue. This is <dfn>dispersion</dfn>.</p>
+      <p>White light is a mixture of all visible wavelengths. Sent through a prism, each wavelength bends by a slightly different angle, and the mixture fans out into a spectrum. Rainbows are the same effect in water droplets.</p>
+      <p>Inside a lens, dispersion means blue light comes to focus a little nearer the lens than red light. The colours cannot all be sharp on the sensor at once, which shows up as coloured fringes along high-contrast edges. That flaw is <dfn>chromatic aberration</dfn>; Chapter 8 shows how lens designers fight it.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cDisp" data-w="880" data-h="360" style="aspect-ratio:880/360" aria-label="White light entering a glass prism and splitting into colours"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="ex">Exaggerate the spread <output id="exo"></output></label><input type="range" id="ex" min="1" max="10" step="0.5" value="5"></div>
+        <div class="ctl"><label for="inc">Beam angle <output id="inco"></output></label><input type="range" id="inc" min="-35" max="10" step="0.5" value="-19"></div>
+        <div class="row"><button id="exReal">Show true spread (×1)</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">n at 450 nm (blue)</div><div class="v" id="rNb"></div></div>
+        <div class="metric"><div class="k">n at 650 nm (red)</div><div class="v" id="rNr"></div></div>
+        <div class="metric"><div class="k">True fan 400–700 nm</div><div class="v" id="rFan"></div></div>
+        <div class="metric"><div class="k">50 mm lens: blue (486) vs red (656) focus</div><div class="v" id="rCA"></div></div>
+      </div>
+      <p class="caption">A 60° prism of N-BK7, a common optical glass, with n(λ) from the manufacturer's dispersion formula. Drag on the left to aim the white beam. The true spread is one to two degrees; the slider enlarges the differences in n so the fan is easy to see.</p>
+    </div>
+    <div class="math">$$n_{\text{blue}} > n_{\text{red}} \quad\Rightarrow\quad f \propto \frac{1}{n(\lambda)-1}\ \text{ is shorter for blue}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> For N-BK7, n = 1.5224 at 486 nm (blue) and 1.5143 at 656 nm (red). A simple lens made of it with f = 50 mm for yellow light (n = 1.5168) has f = 50 × 0.5168 / 0.5224 ≈ 49.5 mm for that blue and 50 × 0.5168 / 0.5143 ≈ 50.2 mm for that red. The two colours focus about <b>0.8 mm</b> apart. On a sensor whose pixels are 0.004 mm wide, that is a very visible colour blur.</p></div>
+    <div class="try"><strong>Try this:</strong> click "Show true spread" and notice how thin the real fan is. Then drag the beam angle. The fan always orders violet on the far side and red nearest the original direction, because violet bends most.</div>
+    <div class="camera"><strong>Try on your camera:</strong> photograph dark tree branches against a bright sky at 18 mm and f/2.8, then zoom in to 100% near the corners. Thin purple or green edges along the branches are chromatic aberration. The camera can reduce it in processing (Chapter 8).</div>
+    <details><summary>Deep dive: the Sellmeier formula</summary>
+      <p>Glass makers publish n(λ) as a fitted formula. For N-BK7 (Schott), with λ in micrometres:</p>
+      <div class="math">$$n^2(\lambda) = 1 + \sum_{i=1}^{3} \frac{B_i\,\lambda^2}{\lambda^2 - C_i}$$</div>
+      <p>B = 1.03961212, 0.231792344, 1.01046945; C = 0.00600069867, 0.0200179144, 103.560653 µm². It gives n = 1.5168 at 587.6 nm. The instrument uses exactly this formula.</p>
+    </details>
+  </section>
+
+  <!-- ================= Quiz ================= -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Light enters water (n = 1.33) from air. What happens to its speed and its wavelength?</p>
+      <button data-why="The frequency stays the same at the boundary; only speed and wavelength change.">Speed and frequency both drop</button>
+      <button data-ok data-why="Both shrink by the factor n: v = c/1.33 and λ inside = λ/1.33. The frequency is unchanged.">Speed and wavelength both shrink by 1.33</button>
+      <button data-why="Higher n means slower, not faster: n = c/v.">Speed rises, wavelength shrinks</button>
+      <button data-why="Light does slow down in water; that is exactly what n = 1.33 measures.">Nothing changes</button>
+    </div>
+    <div class="quiz"><p class="q">A ray goes from air into glass at 40° from the normal. Which way does it bend?</p>
+      <button data-ok data-why="Entering a slower material (higher n), the ray bends toward the normal: sin θ₂ = sin 40°/1.5 gives about 25°.">Toward the normal, to about 25°</button>
+      <button data-why="Bending away from the normal happens when going into a faster material, such as glass into air.">Away from the normal, to about 75°</button>
+      <button data-why="Only a ray hitting straight on (0°) passes without bending.">It does not bend</button>
+      <button data-why="Total internal reflection needs the ray to start in the slower material. Going from air into glass it can always enter.">It reflects completely</button>
+    </div>
+    <div class="quiz"><p class="q">Why does a curved lens bring parallel rays to one point while a flat slab does not?</p>
+      <button data-why="Both are made of the same glass; the material alone does not decide where rays go.">The lens uses a different, denser glass</button>
+      <button data-why="The flat slab also bends rays at each surface; it just bends them back by the same amount.">Only curved glass refracts light</button>
+      <button data-ok data-why="The surface tilt grows toward the edge, so edge rays turn more than centre rays and they converge.">The surface tilts more toward the edge, so outer rays turn more</button>
+      <button data-why="Reflection plays no part in focusing by a lens; it only loses a few per cent of the light.">The curved surface reflects rays inward</button>
+    </div>
+    <div class="quiz"><p class="q">A ray inside glass (n = 1.5) strikes the surface at 50°. What happens?</p>
+      <button data-why="It cannot exit at 50°: sin θ₂ would have to be 1.5 × sin 50° ≈ 1.15, which is impossible.">It exits into the air at about 75°</button>
+      <button data-ok data-why="50° is beyond the critical angle of 41.8°, so the light reflects completely back into the glass.">It is totally reflected back inside</button>
+      <button data-why="Light from glass into air bends away from the normal, and here it cannot exit at all.">It exits bent toward the normal</button>
+      <button data-why="Total internal reflection reflects essentially all the light; nothing is absorbed by the surface itself.">It stops at the surface</button>
+    </div>
+    <div class="quiz"><p class="q">In a simple single-glass lens, which colour focuses closest to the lens?</p>
+      <button data-why="Red has the lowest n, so it bends least and focuses farthest away.">Red</button>
+      <button data-why="Green sits between blue and red.">Green</button>
+      <button data-ok data-why="Blue has the highest n in ordinary glass, so it bends most and focuses nearest: chromatic aberration.">Blue</button>
+      <button data-why="All colours would focus together only if n were the same for every wavelength. Dispersion means it is not.">All focus at the same place</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>The refractive index n = c/v says how much a material slows light: about 1.33 for water, 1.5 for glass, 2.42 for diamond.</li>
+      <li>Snell's law n₁ sin θ₁ = n₂ sin θ₂: rays bend toward the normal entering a slower material, away from it leaving one.</li>
+      <li>From glass into air beyond the critical angle (41.8° for n = 1.5), light cannot escape: total internal reflection.</li>
+      <li>A curved surface is a stack of ever-steeper prisms; it bends parallel rays toward one focal point. For a thin plano-convex lens, 1/f = (n − 1)/R.</li>
+      <li>n depends on wavelength (dispersion), so a single lens focuses blue nearer than red: chromatic aberration.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+// ---------- chapter helpers ----------
+function wl2rgb(w, a = 1) {   // approximate visible-wavelength colour
+  let r = 0, g = 0, b = 0;
+  if (w < 440) { r = (440 - w) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; }
+  else if (w < 510) { g = 1; b = (510 - w) / 20; } else if (w < 580) { r = (w - 510) / 70; g = 1; }
+  else if (w < 645) { r = 1; g = (645 - w) / 65; } else { r = 1; }
+  const f = w < 420 ? 0.3 + 0.7 * (w - 380) / 40 : w > 700 ? 0.3 + 0.7 * (750 - w) / 50 : 1;
+  const c = x => Math.round(255 * Math.pow(clamp(x * f, 0, 1), 0.8));
+  return `rgba(${c(r)},${c(g)},${c(b)},${a})`;
+}
+function animLoop(id, fn) {
+  if (reduceMotion || !('IntersectionObserver' in window)) return;
+  let on = false;
+  const step = t => { if (!on) return; fn(t); requestAnimationFrame(step); };
+  new IntersectionObserver(e => { const was = on; on = e[0].isIntersecting; if (on && !was) requestAnimationFrame(step); }).observe($(id));
+}
+// N-BK7 Sellmeier (Schott); λ in nm
+function nBK7(nm) {
+  const l2 = (nm / 1000) ** 2, B = [1.03961212, 0.231792344, 1.01046945], Cc = [0.00600069867, 0.0200179144, 103.560653];
+  return Math.sqrt(1 + B.reduce((s, b, i) => s + b * l2 / (l2 - Cc[i]), 0));
+}
+// Vector refraction: d unit direction, nrm unit normal pointing back toward the incoming side. Returns null for TIR.
+function refract(d, nrm, n1, n2) {
+  const eta = n1 / n2, cosi = -(d[0] * nrm[0] + d[1] * nrm[1]), k = 1 - eta * eta * (1 - cosi * cosi);
+  if (k < 0) return null;
+  const a = eta * cosi - Math.sqrt(k);
+  return [eta * d[0] + a * nrm[0], eta * d[1] + a * nrm[1]];
+}
+function fresnelR(n1, n2, t1deg) {   // unpolarised reflectance
+  const t2 = snell(n1, n2, t1deg); if (t2 === null) return 1;
+  const ci = Math.cos(t1deg * Math.PI / 180), ct = Math.cos(t2 * Math.PI / 180);
+  const rs = (n1 * ci - n2 * ct) / (n1 * ci + n2 * ct), rp = (n2 * ci - n1 * ct) / (n2 * ci + n1 * ct);
+  return (rs * rs + rp * rp) / 2;
+}
+const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
+// self-checks
+if (Math.abs(snell(1, 1.5, 30) - 19.47) > 0.01) throw new Error('self-check: snell 30°');
+if (Math.abs(deg(Math.asin(1 / 1.5)) - 41.81) > 0.01) throw new Error('self-check: critical angle');
+if (Math.abs(fresnelR(1, 1.5, 0) - 0.04) > 1e-6) throw new Error('self-check: 4% reflection');
+if (Math.abs(nBK7(587.56) - 1.5168) > 1e-4 || Math.abs(nBK7(486.13) - 1.52238) > 1e-4 || Math.abs(nBK7(656.27) - 1.51432) > 1e-4) throw new Error('self-check: BK7');
+if (Math.abs(50 / 0.517 - 96.7) > 0.05) throw new Error('self-check: plano-convex f');
+{ const t = refract([Math.sin(rad(30)), Math.cos(rad(30))], [0, -1], 1, 1.5); if (Math.abs(deg(Math.asin(t[0])) - 19.47) > 0.01) throw new Error('self-check: vector refract'); }
+const caShift = (fd => fd * (nBK7(587.56) - 1) / (nBK7(656.27) - 1) - fd * (nBK7(587.56) - 1) / (nBK7(486.13) - 1))(50);
+if (Math.abs(caShift - 0.78) > 0.03) throw new Error('self-check: CA shift ' + caShift);
+
+// ---------- 1. speed race ----------
+const LANES = [['vacuum', 1], ['water', 1.333], ['glass', 1.5], ['diamond', 2.42], ['yours', 1.8]];
+const BX = 300, LANE_H = 54, LX0 = 110, VPX = 170, LAMPX = 46;
+let raceT0 = performance.now();
+function drawSpeed(now = performance.now()) {
+  LANES[4][1] = +$('nMine').value; out('nMineo', LANES[4][1].toFixed(2));
+  const { ctx } = prep('cSpeed'), ink = tok('--ink'), mut = tok('--muted');
+  const t = ((now - raceT0) / 1000) % 5.5;
+  LANES.forEach(([name, n], i) => {
+    const y = 30 + i * LANE_H;
+    if (n > 1.001) { ctx.fillStyle = tok('--ray') + Math.round(clamp((n - 1) / 1.6, 0.08, 1) * 70).toString(16).padStart(2, '0'); ctx.fillRect(BX, y - 22, 870 - BX, 44); }
+    line(ctx, [[BX, y - 24], [BX, y + 24]], mut, 1, [3, 3]);
+    text(ctx, name, 12, y - 2, ink); text(ctx, `n = ${n.toFixed(n === 1 ? 0 : 2)}`, 12, y + 14, mut);
+    // continuous wave: same frequency everywhere, wavelength shorter by n beyond the boundary
+    const w = 2 * Math.PI * VPX / LAMPX;           // angular frequency so vacuum crests move at VPX px/s
+    ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 1.6; ctx.beginPath();
+    for (let x = LX0; x <= 870; x += 2) {
+      const ph = x < BX ? (x - BX) / LAMPX : (x - BX) * n / LAMPX;
+      const yy = y - 12 * Math.sin(2 * Math.PI * ph - w * (now / 1000));
+      x === LX0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+    // pulse
+    const tB = (BX - LX0) / VPX, px = t < tB ? LX0 + VPX * t : Math.min(870, BX + VPX / n * (t - tB));
+    dot(ctx, px, y, 6, ink);
+  });
+  text(ctx, 'vacuum', BX - 8, 14, mut, 'right'); text(ctx, 'material →', BX + 8, 14, mut);
+  const n = LANES[4][1];
+  setV('rV', `${Math.round(299792 / n).toLocaleString('en')} km/s`); setV('rLam', `${Math.round(550 / n)} nm`); setV('rT', `${(3.336 * n).toFixed(2)} ns`);
+}
+bind('nMine', () => drawSpeed()); $('race').addEventListener('click', () => { raceT0 = performance.now(); drawSpeed(); });
+onRedraw(() => drawSpeed()); animLoop('cSpeed', t => drawSpeed(t));
+
+// ---------- 2. Snell ----------
+const sn = { th: 30, n: 1.5, out: 0 };   // out: 0 = air→material, 1 = material→air
+const OX = 440, OY = 190, RL = 175;
+function drawSnell() {
+  $('th1').value = sn.th; $('nG').value = sn.n; out('th1o', `${sn.th.toFixed(1)}°`); out('nGo', sn.n.toFixed(3));
+  const out_ = sn.out > 0.5, n1 = out_ ? sn.n : 1, n2 = out_ ? 1 : sn.n;
+  const { ctx } = prep('cSnell'), ink = tok('--ink'), mut = tok('--muted'), amb = tok('--accent');
+  const glassTop = out_;
+  ctx.fillStyle = tok('--ray') + '26'; ctx.fillRect(0, glassTop ? 0 : OY, 880, glassTop ? OY : 380 - OY);
+  line(ctx, [[0, OY], [880, OY]], ink, 1.5);
+  line(ctx, [[OX, 10], [OX, 370]], mut, 1, [4, 4]); text(ctx, 'normal', OX + 6, 22, mut);
+  text(ctx, `${out_ ? 'material' : 'air'}  n₁ = ${n1.toFixed(3)}`, 16, 24, ink);
+  text(ctx, `${out_ ? 'air' : 'material'}  n₂ = ${n2.toFixed(3)}`, 16, OY + 24, ink);
+  const t1 = rad(sn.th), t2d = snell(n1, n2, sn.th), R = fresnelR(n1, n2, sn.th);
+  const sx = OX - RL * Math.sin(t1), sy = OY - RL * Math.cos(t1);
+  // critical angle guide
+  if (n1 > n2) { const tc = Math.asin(n2 / n1); line(ctx, [[OX, OY], [OX - RL * Math.sin(tc), OY - RL * Math.cos(tc)]], tok('--warn'), 1, [6, 4]); text(ctx, `critical ${deg(tc).toFixed(1)}°`, OX - RL * Math.sin(tc) - 6, OY - RL * Math.cos(tc) - 6, tok('--warn'), 'right'); }
+  arrow(ctx, sx, sy, OX - 0.5 * (OX - sx) + 0.0, OY - 0.5 * (OY - sy), amb, 3); line(ctx, [[sx, sy], [OX, OY]], amb, 3);
+  // reflected
+  ctx.globalAlpha = clamp(0.12 + R * 0.88, 0, 1);
+  arrow(ctx, OX, OY, OX + RL * Math.sin(t1), OY - RL * Math.cos(t1), amb, 1 + 3 * R); ctx.globalAlpha = 1;
+  // refracted
+  if (t2d !== null) {
+    const t2 = rad(t2d); ctx.globalAlpha = clamp(1 - R, 0.15, 1);
+    arrow(ctx, OX, OY, OX + RL * 1.1 * Math.sin(t2), OY + RL * 1.1 * Math.cos(t2), tok('--ray'), 3); ctx.globalAlpha = 1;
+    ctx.strokeStyle = tok('--ray'); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(OX, OY, 52, Math.PI / 2 - t2, Math.PI / 2, false); ctx.stroke();
+    text(ctx, `θ₂ = ${t2d.toFixed(1)}°`, OX + 14 + 60 * Math.sin(t2 / 2), OY + 66, tok('--ray'));
+  } else text(ctx, 'no refracted ray: total internal reflection', OX + 20, OY + 60, tok('--bad'));
+  ctx.strokeStyle = amb; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(OX, OY, 60, -Math.PI / 2 - t1, -Math.PI / 2, false); ctx.stroke();
+  text(ctx, `θ₁ = ${sn.th.toFixed(1)}°`, OX - 30 - RL * 0.6 * Math.sin(t1), OY - 74, amb, 'right');
+  setV('rT1', `${sn.th.toFixed(1)}°`); setV('rT2', t2d === null ? 'none (TIR)' : `${t2d.toFixed(1)}°`, t2d === null ? 'bad' : '');
+  setV('rTc', n1 > n2 ? `${deg(Math.asin(n2 / n1)).toFixed(1)}°` : 'none (into slower)'); setV('rR', `${(R * 100).toFixed(R < 0.1 ? 1 : 0)}%`, R > 0.99 ? 'warn' : '');
+}
+draggable('cSnell', (x, y) => { if (y < OY - 4) { sn.th = clamp(deg(Math.atan2(OX - x, OY - y)), 0, 89); sn.th = Math.round(sn.th * 2) / 2; drawSnell(); } });
+bind('th1', () => { sn.th = +$('th1').value; drawSnell(); }); bind('nG', () => { sn.n = +$('nG').value; drawSnell(); });
+$$('[data-n]').forEach(b => b.addEventListener('click', () => tween(sn, { n: +b.dataset.n }, 600, drawSnell)));
+function setDir(o) { sn.out = o; $('dirIn').setAttribute('aria-pressed', !o); $('dirOut').setAttribute('aria-pressed', !!o); drawSnell(); }
+$('dirIn').addEventListener('click', () => setDir(0)); $('dirOut').addEventListener('click', () => setDir(1));
+onRedraw(drawSnell);
+
+// ---------- 3. facets → lens ----------
+const FACETS = [1, 2, 3, 4, 6, 8, 12, 0];   // 0 = smooth
+const LX = 200, AY = 170, RP = 200, HH = 110, VX = LX + 40, MMPX = 0.25;   // R = 200 px = 50 mm
+const lensAnim = { p: 1 };
+const arcX = y => VX - RP + Math.sqrt(RP * RP - y * y);
+function backSurface(K) {    // returns function y -> {x, normal(outward)}
+  if (!K) return y => { const x = arcX(y), cx = VX - RP; return { x, nrm: [(x - cx) / RP, y / RP] }; };
+  const ys = Array.from({ length: K + 1 }, (_, k) => -HH + 2 * HH * k / K);
+  return y => {
+    const k = clamp(Math.floor((y + HH) / (2 * HH) * K), 0, K - 1), y0 = ys[k], y1 = ys[k + 1], x0 = arcX(y0), x1 = arcX(y1);
+    const x = x0 + (x1 - x0) * (y - y0) / (y1 - y0), tx = x1 - x0, ty = y1 - y0, L = Math.hypot(tx, ty);
+    return { x, nrm: [ty / L, -tx / L] };
+  };
+}
+function traceLens(y, K, n) {     // y relative to axis (px). Returns {pts, cross}
+  const s = backSurface(K)(y), d = refract([1, 0], [-s.nrm[0], -s.nrm[1]], n, 1);
+  const pts = [[20, AY + y], [LX, AY + y], [s.x, AY + y]];
+  if (!d) return { pts, cross: null, tir: true };
+  let tEnd = (870 - s.x) / Math.max(d[0], 1e-6);
+  const cross = Math.abs(d[1]) > 1e-9 && -y / d[1] > 0 ? s.x + d[0] * (-y / d[1]) : null;
+  pts.push([s.x + d[0] * tEnd, AY + y + d[1] * tEnd]);
+  return { pts, cross };
+}
+function partial(ctx, pts, p, col, w) {     // draw the first fraction p of a polyline
+  const seg = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1])), tot = seg.reduce((a, b) => a + b, 0);
+  let left = tot * p; const out = [pts[0]];
+  for (let i = 0; i < seg.length && left > 0; i++) { const f = Math.min(1, left / seg[i]); out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]); left -= seg[i]; }
+  line(ctx, out, col, w);
+}
+function drawLens() {
+  const K = FACETS[+$('fac').value], n = +$('nL').value, NR = +$('nRay').value;
+  out('faco', K ? String(K) : 'smooth'); out('nLo', n.toFixed(2)); out('nRayo', String(NR));
+  const { ctx } = prep('cLens'), ink = tok('--ink'), mut = tok('--muted');
+  line(ctx, [[10, AY], [870, AY]], mut, 1, [4, 4]);
+  // lens body
+  const surf = backSurface(K);
+  ctx.fillStyle = tok('--ray') + '30'; ctx.strokeStyle = tok('--ray'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(LX, AY - HH);
+  for (let y = -HH; y <= HH; y += 1) ctx.lineTo(surf(y).x, AY + y);
+  ctx.lineTo(LX, AY + HH); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (K) for (let k = 1; k < K; k++) { const y = -HH + 2 * HH * k / K; line(ctx, [[LX, AY + y], [arcX(y), AY + y]], tok('--ray'), 1, [2, 3]); }
+  const fpx = RP / (n - 1);
+  const fx = VX + fpx; if (fx < 875) { line(ctx, [[fx, AY - 14], [fx, AY + 14]], tok('--accent'), 2); text(ctx, 'F (formula)', fx, AY + 30, tok('--accent'), 'center'); }
+  let cIn = [], cOut = [];
+  for (let i = 0; i < NR; i++) {
+    const y = -HH * 0.9 + 1.8 * HH * i / (NR - 1), r = traceLens(y, K, n);
+    partial(ctx, r.pts, lensAnim.p, r.tir ? tok('--bad') : tok('--accent'), 1.4);
+    if (r.cross !== null && Math.abs(y) > 1) (Math.abs(y) < HH * 0.35 ? cIn : Math.abs(y) > HH * 0.7 ? cOut : []).push((r.cross - VX) * MMPX);
+  }
+  text(ctx, 'parallel light', 20, AY - HH - 12, mut);
+  text(ctx, K === 1 ? 'flat slab: no bending' : K ? `${K} facets` : 'smooth curve', LX, AY + HH + 24, ink);
+  const rng_ = a => a.length ? (Math.min(...a) === Math.max(...a) ? `${Math.min(...a).toFixed(1)} mm` : `${Math.min(...a).toFixed(1)}–${Math.max(...a).toFixed(1)} mm`) : 'never (parallel)';
+  setV('rFac', K === 1 ? 'flat slab' : K ? `${K} prisms` : 'smooth');
+  setV('rF', `${(fpx * MMPX).toFixed(1)} mm`); setV('rFc', K === 1 ? 'never (parallel)' : rng_(cIn)); setV('rFe', K === 1 ? 'never (parallel)' : rng_(cOut));
+}
+function shootLens() { lensAnim.p = 0; tween(lensAnim, { p: 1 }, 900, drawLens); }
+bind(['fac', 'nL'], shootLens); bind('nRay', drawLens);
+onRedraw(drawLens);
+
+// ---------- 4. dispersion ----------
+const PA = [400, 70], PB = [285, 269], PC = [515, 269];          // 60° prism, side 230 px
+const PM = [(PA[0] + PB[0]) / 2, (PA[1] + PB[1]) / 2];
+const disp = { ex: 5 };
+function hitSeg(p, d, a, b) {     // ray p + t d vs segment a-b → {t, pt, nrm(unit, either sign)} or null
+  const ex = b[0] - a[0], ey = b[1] - a[1], den = d[0] * ey - d[1] * ex;
+  if (Math.abs(den) < 1e-12) return null;
+  const t = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / den, u = ((a[0] - p[0]) * d[1] - (a[1] - p[1]) * d[0]) / den;
+  if (t <= 1e-6 || u < 0 || u > 1) return null;
+  const L = Math.hypot(ex, ey); return { t, pt: [p[0] + t * d[0], p[1] + t * d[1]], nrm: [ey / L, -ex / L] };
+}
+const facing = (n, d) => (n[0] * d[0] + n[1] * d[1] > 0 ? [-n[0], -n[1]] : n);   // normal pointing back at the ray
+function tracePrism(nm, angDeg, ex) {
+  const nd = nBK7(587.56), n = nd + ex * (nBK7(nm) - nd);
+  let d = [Math.cos(rad(angDeg)), Math.sin(rad(angDeg))];
+  const src = [PM[0] - 330 * d[0], PM[1] - 330 * d[1]];
+  const h1 = hitSeg(src, d, PA, PB); if (!h1) return null;
+  const d1 = refract(d, facing(h1.nrm, d), 1, n);
+  const segs = [[PA, PC], [PB, PC]];
+  let h2 = null; for (const [a, b] of segs) { const h = hitSeg(h1.pt, d1, a, b); if (h && (!h2 || h.t < h2.t)) h2 = h; }
+  if (!h2) return null;
+  const d2 = refract(d1, facing(h2.nrm, d1), n, 1);
+  return { src, p1: h1.pt, p2: h2.pt, d2, dev: d2 ? deg(Math.atan2(d2[1], d2[0])) - angDeg : null };
+}
+function drawDisp() {
+  disp.ex = +$('ex').value; out('exo', `×${disp.ex.toFixed(1)}`);
+  const ang = +$('inc').value; out('inco', `${ang.toFixed(1)}°`);
+  const { ctx } = prep('cDisp'), ink = tok('--ink'), mut = tok('--muted');
+  const ref = tracePrism(550, ang, 1);
+  if (ref) { line(ctx, [ref.src, ref.p1], ink, 4); line(ctx, [ref.src, ref.p1], '#ffffff', 2); }
+  text(ctx, 'white light (drag to aim)', 20, 340, mut);
+  ctx.globalCompositeOperation = 'source-over';
+  for (let nm = 400; nm <= 700; nm += 6) {
+    const r = tracePrism(nm, ang, disp.ex); if (!r) continue;
+    line(ctx, [r.p1, r.p2], wl2rgb(nm, 0.5), 1.5);
+    if (r.d2) { const t = 700; line(ctx, [r.p2, [r.p2[0] + r.d2[0] * t, r.p2[1] + r.d2[1] * t]], wl2rgb(nm, 0.85), 2); }
+  }
+  ctx.fillStyle = tok('--ray') + '22'; ctx.strokeStyle = tok('--ray'); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(...PA); ctx.lineTo(...PB); ctx.lineTo(...PC); ctx.closePath(); ctx.fill(); ctx.stroke();
+  text(ctx, 'N-BK7 glass prism', 400, 292, ink, 'center');
+  const a = tracePrism(400, ang, 1), b = tracePrism(700, ang, 1);
+  const fan = a && b && a.d2 && b.d2 ? Math.abs(a.dev - b.dev) : null;
+  setV('rNb', nBK7(450).toFixed(4)); setV('rNr', nBK7(650).toFixed(4));
+  setV('rFan', fan === null ? 'light trapped (TIR)' : `${fan.toFixed(2)}°`, fan === null ? 'bad' : '');
+  const f = nm => 50 * (nBK7(587.56) - 1) / (nBK7(nm) - 1);
+  setV('rCA', `${(f(656.27) - f(486.13)).toFixed(2)} mm nearer`);
+  if (fan === null) text(ctx, 'too steep: light is trapped inside by total internal reflection', 560, 30, tok('--bad'), 'center');
+}
+draggable('cDisp', (x, y) => { if (x < 300) { $('inc').value = clamp(deg(Math.atan2(PM[1] - y, PM[0] - x)), -35, 10); drawDisp(); } });
+bind(['ex', 'inc'], drawDisp);
+$('exReal').addEventListener('click', () => animateValue('ex', glide(+$('ex').value, 1, 16), 30, drawDisp));
+onRedraw(drawDisp);
+
+initChapter();
+</script>
+</body>
+</html>

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>5 · Focal length & perspective · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="5">
+<header class="ch">
+  <div class="eyebrow">Chapter 5 · The lens</div>
+  <h1>Focal length &amp; perspective</h1>
+  <p class="lede">What does the number on the zoom ring actually change? This chapter shows that focal length decides how much of the world fits on the sensor, and that the look of "squashed" or "stretched" space comes from where you stand.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>Why a ray arriving at angle θ lands at <span class="m">f·tan θ</span> on the sensor</li>
+      <li>How to compute horizontal, vertical and diagonal angle of view</li>
+      <li>What "crop factor" and "equivalent focal length" mean</li>
+      <li>How the Sigma 18–50 and the α6400 double-zoom kit lenses compare</li>
+      <li>Why perspective depends on camera position, not on zoom</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="03-image.html">Chapter 3</a>: how a lens makes an image</li>
+      <li><a href="04-thin-lens.html">Chapter 4</a>: the thin-lens equation and magnification</li>
+      <li>Takes ~35 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ===================== 1. x = f tan θ ===================== -->
+  <section class="block">
+    <h2>Direction in, position out</h2>
+    <div class="story">
+      <p>Point the camera at a distant street. Light from a lamp on the left and light from a window on the right both reach the lens. They arrive from different <dfn>directions</dfn>. The lens turns each direction into a different <dfn>position</dfn> on the sensor. That is the whole job of an imaging lens.</p>
+      <p>The rule is simple for a far-away object. The ray that passes through the centre of the lens goes straight on without bending. If it arrives at an angle θ (theta, the Greek letter for an angle) away from the straight-ahead direction, it lands a distance <em>x</em> from the centre of the sensor. Every other ray from the same far-away point is bent to meet it at exactly that spot.</p>
+      <p>The <dfn>focal length</dfn> <em>f</em> is the distance from the lens to the sensor when the lens is focused on something very far away (Chapter 4). A longer focal length puts the sensor further back, so the same angle lands further from the centre. The sensor has a fixed size, so a longer focal length means fewer directions fit on it.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Side view: a lens, a sensor behind it, and rays arriving at an adjustable angle"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1f">Focal length <output id="s1fo"></output></label><input type="range" id="s1f" min="18" max="50" value="30"></div>
+        <div class="ctl"><label for="s1a">Ray angle θ <output id="s1ao"></output></label><input type="range" id="s1a" min="-45" max="45" step="0.5" value="12"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">tan θ</div><div class="v" id="r1t"></div></div>
+        <div class="metric"><div class="k">Lands at x = f·tan θ</div><div class="v" id="r1x"></div></div>
+        <div class="metric"><div class="k">Sensor edge</div><div class="v" id="r1e"></div></div>
+        <div class="metric"><div class="k">Widest angle that fits</div><div class="v" id="r1m"></div></div>
+      </div>
+      <p class="caption">Side view drawn to true scale (4.5 canvas units per mm). Drag the amber star on the left to change the arrival angle. The shaded wedge is every direction that lands somewhere on the 23.3 mm sensor width. The ray through the centre crosses over, so the image is upside down and left-right flipped.</p>
+    </div>
+    <div class="math">$$x = f \tan\theta \qquad\qquad \theta_{\max} = \arctan\!\left(\frac{\text{half sensor width}}{f}\right)$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> A lamp sits 12° to the right of where the camera points. At 30 mm: <span class="m">x = 30 × tan 12° = 30 × 0.2126 = 6.38 mm</span> from the centre. The sensor is 23.3 mm wide, so its edge is 11.65 mm from the centre. The lamp fits. At 50 mm it lands at 10.63 mm, still inside. At 50 mm the widest angle that fits is <span class="m">arctan(11.65 / 50) = 13.1°</span>, so a lamp 14° off-centre falls outside the frame.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> put the star at 20°. At 18 mm the ray lands inside the sensor. Now slide the focal length up. Watch the landing point walk outward and fall off the sensor at about 32 mm. The lamp has left the picture without anything in the scene moving.</div>
+  </section>
+
+  <!-- ===================== 2. Angle of view ===================== -->
+  <section class="block">
+    <h2>Angle of view: how much of the world fits</h2>
+    <div class="story">
+      <p>Use the same rule at both edges of the sensor and you get the <dfn>angle of view</dfn>: the full angle, from one edge of the frame to the other, that the camera can see. The α6700 sensor is 23.3 mm wide and 15.5 mm tall. Its <dfn>diagonal</dfn>, corner to corner, is <span class="m">√(23.3² + 15.5²) = 27.98 mm</span>. Each of these three sizes gives its own angle: horizontal, vertical and diagonal.</p>
+      <p>Lens makers usually quote the diagonal angle because it is the biggest number. Sigma lists 76.5° to 31.7° for the 18–50 mm on Sony E-mount.</p>
+      <p><dfn>Zoom</dfn> means changing the focal length. Inside the Sigma, turning the zoom ring slides groups of glass elements along the barrel, which changes the combined focal length. Nothing about the scene changes. The camera simply records a smaller or larger slice of it on the same 26 million pixels.</p>
+    </div>
+    <div class="sim">
+      <div class="row" role="group" aria-label="Which angle to show">
+        <button data-dim="w" aria-pressed="true">Horizontal</button>
+        <button data-dim="h" aria-pressed="false">Vertical</button>
+        <button data-dim="d" aria-pressed="false">Diagonal</button>
+        <span style="flex:1"></span>
+        <button class="go" data-zoom="18">18 mm</button><button class="go" data-zoom="24">24 mm</button><button class="go" data-zoom="35">35 mm</button><button class="go" data-zoom="50">50 mm</button>
+      </div>
+      <canvas id="c2" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Top-down field of view wedge and the matching viewfinder image"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2f">Zoom ring (focal length) <output id="s2fo"></output></label><input type="range" id="s2f" min="18" max="50" step="0.5" value="18"></div>
+        <div class="ctl"><label for="s2s">Distance to the scene <output id="s2so"></output></label><input type="range" id="s2s" min="0" max="1000" value="500"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Horizontal</div><div class="v" id="r2h"></div></div>
+        <div class="metric"><div class="k">Vertical</div><div class="v" id="r2v"></div></div>
+        <div class="metric"><div class="k">Diagonal</div><div class="v" id="r2d"></div></div>
+        <div class="metric"><div class="k">Area covered at that distance</div><div class="v" id="r2w"></div></div>
+      </div>
+      <p class="caption">Left: the angle of view seen from above (or from the side, for vertical), with the 18 mm and 50 mm limits dashed. Right: the live viewfinder. It crops the same street scene to exactly the slice that angle covers.</p>
+    </div>
+    <div class="math">$$\text{angle of view} = 2\arctan\!\left(\frac{d}{2f}\right) \qquad d = 23.3,\ 15.5\ \text{or}\ 27.98\ \text{mm}$$
+    $$\text{width covered at distance } s \approx s \cdot \frac{23.3\ \text{mm}}{f}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> At 35 mm the horizontal angle is <span class="m">2 × arctan(23.3 / 70) = 36.8°</span>, the vertical is <span class="m">2 × arctan(15.5 / 70) = 25.0°</span> and the diagonal is <span class="m">2 × arctan(27.98 / 70) = 43.6°</span>. A wall 3 m away fills the frame across <span class="m">3 m × 23.3 / 35 = 2.0 m</span>. At 18 mm the diagonal comes out at 75.7°. Sigma's published value is 76.5°. The small gap is expected: a real zoom lens is many elements, not one ideal thin lens, and the published figure is measured on the real design.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> press 18 mm, then 50 mm. The person in the middle of the street stays where they are. Only the slice of street around them shrinks. Switch to "Diagonal" and check the readout against Sigma's 76.5° and 31.7°.</div>
+    <div class="camera"><strong>Try on your camera:</strong> stand still and frame a doorway at 18 mm. Zoom to 50 mm without moving your feet. Count how many door-widths fit across the frame in each case. The ratio should be close to 50 / 18 ≈ 2.8.</div>
+  </section>
+
+  <!-- ===================== 3. Crop factor ===================== -->
+  <section class="block">
+    <h2>Crop factor and "equivalent" focal length</h2>
+    <div class="story">
+      <p>Many photography guides quote focal lengths for a <dfn>full-frame</dfn> sensor, which is 36 × 24 mm, the size of a frame of classic 35 mm film. The α6700 uses a smaller <dfn>APS-C</dfn> sensor, 23.3 × 15.5 mm. Put the same lens on both bodies and the small sensor records only the middle of the picture the big one would. It crops.</p>
+      <p>The <dfn>crop factor</dfn> is how many times bigger the full-frame diagonal is: <span class="m">43.27 / 27.98 = 1.55</span>. Camera and lens makers round this to 1.5. The <dfn>equivalent focal length</dfn> is the focal length a full-frame camera would need to show the same angle of view: multiply by the crop factor. The lens itself does not change. Only the sensor size behind it does.</p>
+    </div>
+    <div class="sim">
+      <div class="row"><button class="go" id="b3eq">Zoom full frame to match</button><button id="b3rs">Reset full frame to same lens</button></div>
+      <canvas id="c3" data-w="880" data-h="320" style="aspect-ratio:880/320" aria-label="Full-frame and APS-C sensors to scale, and the frames they record"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s3f">Lens focal length (both bodies) <output id="s3fo"></output></label><input type="range" id="s3f" min="25" max="85" value="35"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Crop factor (diagonals)</div><div class="v" id="r3k"></div></div>
+        <div class="metric"><div class="k">APS-C diagonal angle</div><div class="v" id="r3a"></div></div>
+        <div class="metric"><div class="k">Full frame at this focal</div><div class="v" id="r3f"></div></div>
+        <div class="metric"><div class="k">Equivalent focal length</div><div class="v" id="r3e"></div></div>
+      </div>
+      <p class="caption">Left: the two sensors drawn to the same scale. Right: the full-frame picture (outer, accent border) and the part the APS-C sensor records (inner, blue). The button zooms the full-frame camera until its frame matches the APS-C frame.</p>
+    </div>
+    <div class="math">$$k = \frac{\sqrt{36^2+24^2}}{\sqrt{23.3^2+15.5^2}} = \frac{43.27}{27.98} = 1.55 \qquad f_{\text{equiv}} = k\,f$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> The Sigma at 18 mm on the α6700 shows a diagonal angle of 75.7° (thin-lens value). A full-frame camera needs <span class="m">18 × 1.55 = 27.9 mm</span> for the same angle: <span class="m">2 × arctan(43.27 / 55.8) = 75.6°</span>. Using the rounded 1.5 gives 27 mm, which is why the Sigma is often described as a "27–75 mm equivalent". The aspect ratio is the same 3:2 on both sensors, so one number works for every direction.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> set the lens to 35 mm and press "Zoom full frame to match". The full-frame camera needs about 54 mm to see what the APS-C camera sees at 35 mm. Now try 50 mm: the match is about 78 mm.</div>
+    <details><summary>Deep dive: does crop factor change the f-number?</summary>
+      <p>The f-number controls brightness on the sensor, and a lens at f/2.8 gives the same brightness per square millimetre on any sensor. A smaller sensor collects less total light because it has less area, and that matters for noise (Chapter 9) and depth of field (Chapter 6). Those effects are covered later. For angle of view, only the focal length changes.</p>
+    </details>
+  </section>
+
+  <!-- ===================== 4. Comparing lenses ===================== -->
+  <section class="block">
+    <h2>Comparing lenses: the Sigma and the double-zoom kit</h2>
+    <div class="story">
+      <p>Zoom lenses are named by the range of focal lengths they cover and by their widest aperture (the f-number, Chapter 7). Three lenses are worth comparing on this body:</p>
+      <ul>
+        <li><strong>Sigma 18–50 mm F2.8 DC DN</strong>: a standard zoom, f/2.8 at every focal length.</li>
+        <li><strong>Sony E PZ 16–50 mm F3.5–5.6 OSS</strong>: a small power-zoom kit lens. "PZ" means a motor drives the zoom.</li>
+        <li><strong>Sony E 55–210 mm F4.5–6.3 OSS</strong>: a telephoto zoom. In Japan the α6400 double-zoom kit (ILCE-6400Y) ships with this lens and the 16–50.</li>
+      </ul>
+      <p>A <dfn>telephoto</dfn> focal length is long enough to see only a narrow slice of the scene, which makes distant things fill the frame. The 16–50 starts a little wider than the Sigma. The 55–210 picks up just above where both standard zooms stop.</p>
+    </div>
+    <div class="sim">
+      <div class="row" role="group" aria-label="Lens">
+        <button data-lens="sigma" aria-pressed="true">Sigma 18–50 F2.8</button>
+        <button data-lens="kit1650" aria-pressed="false">Sony 16–50 F3.5–5.6</button>
+        <button data-lens="kit55210" aria-pressed="false">Sony 55–210 F4.5–6.3</button>
+      </div>
+      <canvas id="c4" data-w="880" data-h="380" style="aspect-ratio:880/380" aria-label="Field-of-view fan, viewfinder and focal-length ranges of three lenses"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s4f">Focal length <output id="s4fo"></output></label><input type="range" id="s4f" min="0" max="1000" value="0"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Widest aperture here</div><div class="v" id="r4n"></div></div>
+        <div class="metric"><div class="k">Horizontal angle</div><div class="v" id="r4h"></div></div>
+        <div class="metric"><div class="k">Diagonal (computed)</div><div class="v" id="r4d"></div></div>
+        <div class="metric"><div class="k">Published diagonal range</div><div class="v" id="r4p"></div></div>
+        <div class="metric"><div class="k">Full-frame equivalent</div><div class="v" id="r4e"></div></div>
+      </div>
+      <p class="caption">Left: horizontal angle of view from above. The pale wedge is the lens at its widest, the dark wedge at its longest, and the amber wedge where it is set now. Right: the viewfinder. Bottom: focal-length ranges on a log scale; click or drag on a bar to jump to that lens and focal length. The 55–210's f-number between its two ends is an interpolation (approx); Sony publishes only f/4.5 and f/6.3.</p>
+    </div>
+    <div class="math">$$\frac{\text{width at 210 mm}}{\text{width at 16 mm}} = \frac{16}{210} \approx \frac{1}{13}$$</div>
+    <div class="story">
+      <p><strong>Worked example.</strong> The kit pair covers 16 mm to 210 mm, a ratio of 13. At 16 mm the computed diagonal is <span class="m">2 × arctan(27.98 / 32) = 82.3°</span> (Sony publishes 83°). At 210 mm it is <span class="m">2 × arctan(27.98 / 420) = 7.6°</span> (Sony publishes 7°40′, which is 7.7°). A building 50 m away that is 10 m wide fills <span class="m">10 / (50 × 23.3 / 210) = 1.8</span> frame widths at 210 mm, so it overflows the frame; at 16 mm it fills only 14% of the width.</p>
+      <p>The Sigma covers less range, 2.8×, but keeps f/2.8 throughout. That trade-off, range versus light and background blur, is the subject of Chapter 7.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> drag along the 55–210 bar from left to right. The amber wedge narrows to a sliver while the viewfinder zooms onto the person in the street. Then switch to the 16–50 and compare its widest wedge with the Sigma's.</div>
+  </section>
+
+  <!-- ===================== 5. Perspective ===================== -->
+  <section class="block">
+    <h2>Perspective is set by where you stand</h2>
+    <div class="story">
+      <p>Photos taken with long lenses often look "compressed": the background seems huge and close behind the subject. Wide-angle photos look "stretched": the background shrinks away. It is easy to blame the lens. The cause is distance.</p>
+      <p>How big something looks in the photo depends on its <dfn>magnification</dfn> <em>m</em>: the size of its image on the sensor divided by its real size. From Chapter 4, an object at distance <em>s</em> has <span class="m">m = f / (s − f)</span>. The subject and the background are at different distances, so they get different magnifications. Their <em>ratio</em> is what you see as perspective.</p>
+      <p>Here is the key step. If you walk back and zoom in to keep the subject the same size, the subject's magnification is fixed. The background's magnification grows, because the extra distance you added is now a smaller fraction of the total distance to the background. Zooming alone, without moving, scales the subject and the background by the same factor, so their ratio stays put.</p>
+    </div>
+    <div class="sim">
+      <div class="row"><button class="go" id="b5near">Close and wide (3 m)</button><button class="go" id="b5mid">Middle (8 m)</button><button class="go" id="b5far">Far and long (30 m)</button></div>
+      <canvas id="c5" data-w="880" data-h="340" style="aspect-ratio:880/340" aria-label="Camera distance map and the resulting photo with subject held at constant size"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s5s">Camera to subject <output id="s5so"></output></label><input type="range" id="s5s" min="0" max="1000" value="400"></div>
+        <div class="ctl"><label for="s5b">Background behind subject <output id="s5bo"></output></label><input type="range" id="s5b" min="0" max="1000" value="450"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Focal length needed</div><div class="v" id="r5f"></div></div>
+        <div class="metric"><div class="k">Which lens</div><div class="v" id="r5l"></div></div>
+        <div class="metric"><div class="k">Subject image height</div><div class="v" id="r5m"></div></div>
+        <div class="metric"><div class="k">Background vs subject scale</div><div class="v" id="r5r"></div></div>
+        <div class="metric"><div class="k">10 m building in frame</div><div class="v" id="r5b"></div></div>
+      </div>
+      <p class="caption">Left: drag the camera along the distance strip (log scale). The fans below it show the true angle the subject and a 10 m tall building take up from the camera. Right: the photo. The focal length is set automatically so a 1.7 m tall person always fills 62% of the frame height. The camera is 1.5 m above the ground and points level.</p>
+    </div>
+    <div class="math">$$m_{\text{subject}} = \frac{f}{s-f} \qquad m_{\text{background}} = \frac{f}{s+B-f} \qquad \frac{m_{\text{background}}}{m_{\text{subject}}} = \frac{s-f}{s+B-f} \approx \frac{s}{s+B}$$</div>
+    <div class="story">
+      <p>The last ratio contains no focal length you can choose freely. Only <em>s</em>, the camera distance, and <em>B</em>, how far the background is behind the subject, decide it. Image height on the sensor is <span class="m">m × real height</span>.</p>
+      <p><strong>Worked example.</strong> The person is 1.7 m tall and should be 9.6 mm tall on the sensor (62% of 15.5 mm), so <span class="m">m = 9.61 / 1700 = 0.00565</span>. Keeping that fixed gives <span class="m">f = m·s / (1 + m)</span>. At 3 m: <span class="m">f = 16.9 mm</span>. At 30 m: <span class="m">f = 169 mm</span>. Put a 10 m tall building 60 m behind the subject. The background-to-subject scale is <span class="m">(3 − 0.017) / (63 − 0.017) = 0.047</span> from 3 m, and <span class="m">(30 − 0.17) / (90 − 0.17) = 0.33</span> from 30 m. From 3 m the building is 17% of the frame height. From 30 m it is 121%: taller than the frame. The person is the same size in both photos, and the building looks 7 times bigger next to them.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> press "Close and wide", then "Far and long". The person stays the same size. The buildings behind swell until they tower over the scene. Then hold the camera still and move only the background slider: a nearby background changes scale much less than a far one.</div>
+    <div class="camera"><strong>Try on your camera:</strong> ask someone to stand about 15 m in front of a building. Take one photo at 18 mm from about 3 m away, framed head to toe. Walk back to about 8 m, zoom to 50 mm, and frame the same way. Compare how large the building looks behind them.</div>
+  </section>
+
+  <!-- ===================== Quiz ===================== -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">A lamp is 10° off-centre and the lens is at 50 mm, focused far away. How far from the sensor centre does its image land?</p>
+      <button data-why="0.5 mm would need an angle of about 0.6°. The landing distance is f times tan θ, and tan 10° is 0.176.">About 0.5 mm</button>
+      <button data-ok data-why="x = f·tan θ = 50 × tan 10° = 50 × 0.176 = 8.8 mm. That is inside the 11.65 mm half-width, so the lamp is in the frame.">About 8.8 mm</button>
+      <button data-why="500 mm is 50 × 10, which treats the angle as a plain multiplier. The correct rule uses tan θ.">About 500 mm</button>
+      <button data-why="The landing distance depends on the angle as well as the focal length. 50 mm is the distance from lens to sensor, not the offset.">Exactly 50 mm</button>
+    </div>
+    <div class="quiz"><p class="q">The diagonal ratio between full frame and the α6700's APS-C sensor is 1.55. Why do makers quote 1.5?</p>
+      <button data-why="Light does not shrink the sensor. The crop factor is pure geometry: a ratio of sensor diagonals.">The lens projects a slightly smaller image in practice</button>
+      <button data-ok data-why="It is a rounded, convenient number. 43.27 / 27.98 = 1.55; other APS-C sensors are slightly different sizes, and 1.5 is the common label for the whole class.">It is a rounded figure used for all similar APS-C sensors</button>
+      <button data-why="Aspect ratio does not change the factor here. Both sensors are 3:2, so width, height and diagonal ratios are almost identical.">Because the sensors have different aspect ratios</button>
+      <button data-why="The crop factor has nothing to do with f-numbers. It compares sensor sizes only.">It accounts for the f-number difference</button>
+    </div>
+    <div class="quiz"><p class="q">You stand still and zoom from 18 mm to 50 mm. What happens to perspective (how big the background looks next to the subject)?</p>
+      <button data-why="Zooming scales every object by the same factor, because all the magnifications f/(s−f) grow together. The ratio between subject and background stays the same.">The background grows relative to the subject</button>
+      <button data-ok data-why="Correct. Standing still keeps every distance the same, so the ratio s/(s+B) is unchanged. Zooming acts like cropping and enlarging the middle of the picture.">It stays the same; the picture is cropped and enlarged</button>
+      <button data-why="Nothing in the scene moved, so the relative sizes cannot change. Only the crop changes.">The background shrinks relative to the subject</button>
+    </div>
+    <div class="quiz"><p class="q">Two photos show the same person at the same size. One is taken at 25 mm from 4 m, the other at 50 mm from 8 m. A wall is 10 m behind the person. In which photo does the wall look bigger?</p>
+      <button data-why="Closer camera means the wall's extra 10 m is a large fraction of its total distance, so the wall shrinks relative to the person.">The 25 mm photo from 4 m</button>
+      <button data-ok data-why="Scale ratio ≈ s/(s+B): 4/14 = 0.29 at 4 m versus 8/18 = 0.44 at 8 m. The wall looks about 1.6 times bigger from further away.">The 50 mm photo from 8 m</button>
+      <button data-why="The person is the same size, but the background scale depends on s/(s+B), which differs between 4 m and 8 m.">They look the same, since the person is the same size</button>
+    </div>
+    <div class="quiz"><p class="q">The Sigma at 18 mm on the α6700 matches roughly which focal length on a full-frame camera?</p>
+      <button data-why="12 mm would be dividing by the crop factor. The full-frame camera needs a longer lens to see the same narrow slice.">About 12 mm</button>
+      <button data-why="18 mm on full frame shows a much wider view, because the bigger sensor captures more of the image circle.">18 mm</button>
+      <button data-ok data-why="18 × 1.55 = 27.9 mm, often rounded to 27 mm using the 1.5 factor.">About 27–28 mm</button>
+      <button data-why="50 mm is the long end of the zoom, not an equivalent of 18 mm.">About 50 mm</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>A lens maps direction to position: a distant point at angle θ lands at <span class="m">x = f·tan θ</span>.</li>
+      <li>Angle of view is <span class="m">2·arctan(d / 2f)</span> for sensor size <em>d</em>. On the α6700 the Sigma spans 75.7°–31.3° diagonally in the thin-lens model; Sigma publishes 76.5°–31.7°.</li>
+      <li>Crop factor 1.55 (sold as 1.5) converts APS-C focal lengths to full-frame equivalents for the same angle of view.</li>
+      <li>The Sony 16–50 and 55–210 kit lenses cover 16–210 mm, about 13×; the Sigma covers 18–50 mm at a constant f/2.8.</li>
+      <li>Perspective depends only on where the camera stands. Stepping back and zooming in to keep the subject the same size makes the background look bigger.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/scene.js"></script>
+<script>
+// ---------- chapter helpers ----------
+const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
+const HALF_W = SENSOR.w / 2;
+function pressGroup(attr, el) { $$(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', b === el)); }
+// Draw the shared street scene seen at focal f (APS-C) into box (x,y,w,h). Fills behind in case the crop overruns the scene edge.
+function drawView(ctx, f, x, y, w, h) {
+  ctx.fillStyle = '#1b2747'; ctx.fillRect(x, y, w, h / 2); ctx.fillStyle = '#2a2a33'; ctx.fillRect(x, y + h / 2, w, h / 2);
+  const [sx, sy, sw, sh] = sceneCrop(f);
+  ctx.drawImage(SCENE.c, sx, sy, sw, sh, x, y, w, h);
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+}
+// self-checks on the numbers quoted in the text
+(() => {
+  const chk = (a, b, t, m) => { if (Math.abs(a - b) > t) throw new Error('self-check: ' + m + ' ' + a + ' vs ' + b); };
+  chk(30 * Math.tan(rad(12)), 6.38, 0.01, 'x at 30mm 12deg');
+  chk(deg(Math.atan(HALF_W / 50)), 13.1, 0.05, 'max angle 50mm');
+  chk(fov(SENSOR.w, 35), 36.8, 0.05, 'hfov 35'); chk(fov(SENSOR.h, 35), 25.0, 0.05, 'vfov 35'); chk(fov(SENSOR.diag, 35), 43.6, 0.05, 'dfov 35');
+  chk(fov(SENSOR.diag, 18), 75.7, 0.1, 'dfov 18'); chk(cropFactor(), 1.55, 0.005, 'crop');
+  chk(fov(FF.diag, 18 * cropFactor()), 75.6, 0.15, 'ff equiv 18');
+  chk(fov(SENSOR.diag, 16), 82.3, 0.1, 'dfov 16'); chk(fov(SENSOR.diag, 210), 7.6, 0.05, 'dfov 210');
+  const m = 0.62 * SENSOR.h / 1700;
+  chk(m * 3000 / (1 + m), 16.9, 0.1, 'f at 3m'); chk(m * 30000 / (1 + m), 169, 1, 'f at 30m');
+  const fr = s => { const f = m * s / (1 + m); return (s - f) / (s + 60000 - f); };
+  chk(fr(3000), 0.0474, 0.0005, 'ratio 3m'); chk(fr(30000), 0.332, 0.001, 'ratio 30m');
+  chk(10000 * m * fr(3000) / SENSOR.h, 0.17, 0.005, 'bldg 3m'); chk(10000 * m * fr(30000) / SENSOR.h, 1.21, 0.01, 'bldg 30m');
+})();
+
+// ---------- 1. x = f tan θ ----------
+draggable('c1', (x, y) => {
+  const a = clamp(deg(Math.atan2(150 - y, 300 - x)), -45, 45);   // star position relative to lens centre (300,150)
+  $('s1a').value = a; draw1();
+});
+function draw1() {
+  const f = +$('s1f').value, a = +$('s1a').value; out('s1fo', `${f} mm`); out('s1ao', `${a.toFixed(1)}°`);
+  const { ctx } = prep('c1'), mut = tok('--muted'), ink = tok('--ink');
+  const k = 4.5, Lx = 300, cy = 150, Sx = Lx + f * k, t = Math.tan(rad(a)), xmm = f * t, half = HALF_W * k;
+  const tMax = HALF_W / f, fits = Math.abs(xmm) <= HALF_W;
+  // accepted wedge
+  ctx.fillStyle = tok('--ray') + '18'; ctx.beginPath(); ctx.moveTo(Lx, cy);
+  ctx.lineTo(Lx - 290, cy - 290 * tMax); ctx.lineTo(Lx - 290, cy + 290 * tMax); ctx.closePath(); ctx.fill();
+  line(ctx, [[Lx - 290, cy - 290 * tMax], [Lx, cy], [Lx - 290, cy + 290 * tMax]], tok('--ray'), 1, [4, 4]);
+  line(ctx, [[10, cy], [Sx + 30, cy]], tok('--line'), 1, [2, 4]);
+  text(ctx, 'axis', 14, cy - 6, mut);
+  // sensor (side view)
+  ctx.fillStyle = tok('--line'); ctx.fillRect(Sx, cy - half, 6, 2 * half);
+  text(ctx, 'sensor', Sx + 3, cy + half + 18, mut, 'center');
+  line(ctx, [[Lx, cy + half + 30], [Sx, cy + half + 30]], mut, 1);
+  text(ctx, `f = ${f} mm`, (Lx + Sx) / 2, cy + half + 46, mut, 'center');
+  // parallel ray bundle from the star direction, converging at x on the focal plane
+  const col = fits ? tok('--accent') : tok('--bad'), yS = cy + xmm * k;
+  [-36, -18, 0, 18, 36].forEach(o => {
+    const yl = cy + o, xs = Lx - 260, ys = yl + 260 * Math.tan(rad(a));
+    line(ctx, [[xs, ys], [Lx, yl], [Sx, yS]], col, o === 0 ? 2 : 1.1);
+  });
+  lensShape(ctx, Lx, cy, 48, 12);
+  // star
+  const starX = Lx - 270 * Math.cos(rad(a)), starY = cy - 270 * Math.sin(rad(a));
+  ctx.fillStyle = tok('--accent'); polygon(ctx, starX, starY, 9, 5); ctx.fill();
+  text(ctx, `θ = ${a.toFixed(1)}°`, starX + 14, starY + 4, ink);
+  dot(ctx, Sx + 3, yS, 4.5, col);
+  if (Math.abs(xmm) > 0.4) { line(ctx, [[Sx + 16, cy], [Sx + 16, yS]], col, 1.5); text(ctx, `x = ${Math.abs(xmm).toFixed(2)} mm`, Sx + 22, (cy + yS) / 2 + 4, col); }
+  // sensor face view
+  const fx = 650, fy = 70, s = 8.6, w = SENSOR.w * s, h = SENSOR.h * s;
+  text(ctx, 'sensor face, 23.3 × 15.5 mm', fx, fy - 14, mut);
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(fx, fy, w, h); ctx.strokeStyle = tok('--line'); ctx.strokeRect(fx, fy, w, h);
+  line(ctx, [[fx + w / 2, fy], [fx + w / 2, fy + h]], tok('--line'), 1, [2, 3]);
+  if (fits) dot(ctx, fx + w / 2 + xmm * s, fy + h / 2, 6, col);
+  else text(ctx, 'off the sensor', fx + w / 2, fy + h / 2 + 4, tok('--bad'), 'center');
+  text(ctx, '23.3 mm', fx + w / 2, fy + h + 18, mut, 'center');
+  setV('r1t', t.toFixed(4));
+  setV('r1x', `${xmm.toFixed(2)} mm`, fits ? 'ok' : 'bad');
+  setV('r1e', `± ${HALF_W.toFixed(2)} mm`);
+  setV('r1m', `± ${deg(Math.atan(tMax)).toFixed(1)}°`);
+}
+bind(['s1f', 's1a'], draw1); onRedraw(draw1);
+
+// ---------- 2. Angle of view ----------
+let dim2 = 'w';
+$$('[data-dim]').forEach(b => b.addEventListener('click', () => { dim2 = b.dataset.dim; pressGroup('data-dim', b); draw2(); }));
+$$('[data-zoom]').forEach(b => b.addEventListener('click', () => animateValue('s2f', glide(+$('s2f').value, +b.dataset.zoom, 18), 22, draw2)));
+function draw2() {
+  const f = +$('s2f').value, s = distMap.val(+$('s2s').value) * 20 / 3; // 1–200 m
+  const dist = clamp(s, 1, 200);
+  out('s2fo', `${f} mm`); out('s2so', fmtM(dist));
+  const dims = { w: SENSOR.w, h: SENSOR.h, d: SENSOR.diag }, dsel = dims[dim2];
+  const hA = fov(SENSOR.w, f), vA = fov(SENSOR.h, f), dA = fov(SENSOR.diag, f);
+  setV('r2h', `${hA.toFixed(1)}°`, dim2 === 'w' ? 'ok' : ''); setV('r2v', `${vA.toFixed(1)}°`, dim2 === 'h' ? 'ok' : ''); setV('r2d', `${dA.toFixed(1)}°`, dim2 === 'd' ? 'ok' : '');
+  setV('r2w', `${fmtM(dist * SENSOR.w / f)} × ${fmtM(dist * SENSOR.h / f)}`);
+  const { ctx } = prep('c2'), mut = tok('--muted');
+  const cx = 40, cy = 150, R = 340;
+  [18, 50].forEach(ff => { const a = rad(fov(dsel, ff)) / 2;
+    line(ctx, [[cx + R * Math.cos(a), cy - R * Math.sin(a)], [cx, cy], [cx + R * Math.cos(a), cy + R * Math.sin(a)]], mut, 1, [4, 4]);
+    text(ctx, `${ff} mm`, cx + R * Math.cos(a) - 4, cy - R * Math.sin(a) - 6, mut, 'right'); });
+  const a = rad(fov(dsel, f)) / 2;
+  ctx.fillStyle = tok('--accent') + '33'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -a, a); ctx.closePath(); ctx.fill();
+  line(ctx, [[cx + R * Math.cos(a), cy - R * Math.sin(a)], [cx, cy], [cx + R * Math.cos(a), cy + R * Math.sin(a)]], tok('--accent'), 2);
+  ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, 70, -a, a); ctx.stroke();
+  ctx.fillStyle = tok('--ink'); ctx.fillRect(cx - 18, cy - 9, 18, 18);
+  text(ctx, `${fov(dsel, f).toFixed(1)}° ${{ w: 'horizontal', h: 'vertical', d: 'diagonal' }[dim2]}`, cx + 84, cy + 4, tok('--ink'), 'left', '600 13px ui-monospace, Menlo, monospace');
+  text(ctx, dim2 === 'h' ? 'side view' : 'top view', cx - 18, 22, mut);
+  const X = 420, Y = 0, Wv = 450, Hv = 300;
+  drawView(ctx, f, X, Y, Wv, Hv);
+  ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
+  if (dim2 === 'w') { ctx.moveTo(X + 4, Hv / 2); ctx.lineTo(X + Wv - 4, Hv / 2); }
+  else if (dim2 === 'h') { ctx.moveTo(X + Wv / 2, 4); ctx.lineTo(X + Wv / 2, Hv - 4); }
+  else { ctx.moveTo(X + 4, Hv - 4); ctx.lineTo(X + Wv - 4, 4); }
+  ctx.stroke(); ctx.setLineDash([]);
+  text(ctx, `viewfinder · ${f} mm`, X + 10, Hv - 12, '#f0f0f0');
+}
+bind(['s2f', 's2s'], draw2); onRedraw(draw2);
+
+// ---------- 3. Crop factor ----------
+const st3 = { g: 35 };   // focal length of the full-frame camera (tweened)
+$('s3f').addEventListener('input', () => { st3.g = +$('s3f').value; draw3(); });
+$('b3eq').addEventListener('click', () => tween(st3, { g: +$('s3f').value * cropFactor() }, 700, draw3));
+$('b3rs').addEventListener('click', () => tween(st3, { g: +$('s3f').value }, 500, draw3));
+function draw3() {
+  const f = +$('s3f').value, k = cropFactor(); out('s3fo', `${f} mm`);
+  const { ctx } = prep('c3'), mut = tok('--muted');
+  // sensors to scale
+  const s = 6, ox = 30, oy = 60;
+  ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 2; ctx.strokeRect(ox, oy, 36 * s, 24 * s);
+  line(ctx, [[ox, oy + 24 * s], [ox + 36 * s, oy]], tok('--accent'), 1, [3, 3]);
+  text(ctx, 'full frame 36 × 24 mm', ox, oy - 10, tok('--accent'));
+  const ax = ox + (36 - SENSOR.w) / 2 * s, ay = oy + (24 - SENSOR.h) / 2 * s;
+  ctx.fillStyle = tok('--ray') + '30'; ctx.fillRect(ax, ay, SENSOR.w * s, SENSOR.h * s);
+  ctx.strokeStyle = tok('--ray'); ctx.strokeRect(ax, ay, SENSOR.w * s, SENSOR.h * s);
+  line(ctx, [[ax, ay + SENSOR.h * s], [ax + SENSOR.w * s, ay]], tok('--ray'), 1.5);
+  text(ctx, 'APS-C 23.3 × 15.5', ax + 6, ay + 16, tok('--ray'));
+  text(ctx, `diagonals: 43.27 mm vs 27.98 mm`, ox, oy + 24 * s + 26, mut);
+  text(ctx, `ratio = ${k.toFixed(3)}  (sold as 1.5)`, ox, oy + 24 * s + 44, tok('--ink'));
+  // frames over the scene: show a fixed wide view (tan half-width 0.66), draw FF frame at g and APS-C frame at f
+  const X = 300, Y = 10, Wv = 570, Hv = 300, tV = 0.66;
+  ctx.save(); ctx.beginPath(); ctx.rect(X, Y, Wv, Hv); ctx.clip();
+  ctx.fillStyle = '#1b2747'; ctx.fillRect(X, Y, Wv, Hv);
+  const cw = SCENE.W * tV / SCENE.tanHalf, ch = cw * Hv / Wv;
+  ctx.drawImage(SCENE.c, SCENE.W / 2 - cw / 2, SCENE.hz - ch * 0.45, cw, ch, X, Y, Wv, Hv);
+  const pxPerTan = Wv / (2 * tV), cxv = X + Wv / 2, cyv = Y + Hv * 0.45;
+  // frame rect for sensor w×h at focal g: half-widths in tan units, vertically placed like sceneCrop (45% above centre)
+  const frame = (w, h, g) => { const W2 = w / g * pxPerTan, H2 = h / g * pxPerTan; return [cxv - W2 / 2, cyv - H2 * 0.45, W2, H2]; };
+  const ffR = frame(36, 24, st3.g), apR = frame(SENSOR.w, SENSOR.h, f);
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(X, Y, Wv, Hv);
+  ctx.drawImage(SCENE.c, SCENE.W / 2 - cw / 2 + (ffR[0] - X) / Wv * cw, SCENE.hz - ch * 0.45 + (ffR[1] - Y) / Hv * ch, ffR[2] / Wv * cw, ffR[3] / Hv * ch, ffR[0], ffR[1], ffR[2], ffR[3]);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = tok('--accent'); ctx.strokeRect(ffR[0], ffR[1], ffR[2], ffR[3]);
+  ctx.strokeStyle = tok('--ray'); ctx.setLineDash([6, 4]); ctx.strokeRect(apR[0], apR[1], apR[2], apR[3]); ctx.setLineDash([]);
+  ctx.restore();
+  ctx.font = '600 13px ui-monospace, Menlo, monospace';
+  const lab = (s2, x, y, col) => { const w = ctx.measureText(s2).width; ctx.fillStyle = 'rgba(10,14,22,0.78)'; ctx.fillRect(x - 4, y - 14, w + 8, 19); text(ctx, s2, x, y, col); };
+  lab(`full frame @ ${st3.g.toFixed(1)} mm`, X + 10, Y + 22, '#f0a04b');
+  lab(`APS-C @ ${f} mm`, X + 10, Y + 46, '#5cc3e6');
+  setV('r3k', k.toFixed(3));
+  setV('r3a', `${fov(SENSOR.diag, f).toFixed(1)}°`);
+  setV('r3f', `${fov(FF.diag, st3.g).toFixed(1)}° @ ${st3.g.toFixed(1)} mm`, Math.abs(st3.g - f * k) < 0.3 ? 'ok' : '');
+  setV('r3e', `${(f * k).toFixed(1)} mm`);
+}
+onRedraw(draw3);
+
+// ---------- 4. Comparing lenses ----------
+const LENSES = { sigma: GEAR.sigma, kit1650: GEAR.kit1650, kit55210: GEAR.kit55210 };
+const PUB = { sigma: '76.5° – 31.7° (Sigma)', kit1650: '83° – 32° (Sony)', kit55210: '29° – 7°40′ (Sony)' };
+const LCOL = { sigma: '--accent', kit1650: '--ray', kit55210: '--rose' };
+let lens4 = 'sigma';
+const axis4 = logMap(12, 260), AX4 = { x0: 60, x1: 860, y: 318 };
+const ax4x = f => AX4.x0 + (AX4.x1 - AX4.x0) * axis4.pos(f) / 1000;
+function f4() { const L = LENSES[lens4]; return L.fMin * Math.pow(L.fMax / L.fMin, +$('s4f').value / 1000); }
+function setF4(f) { const L = LENSES[lens4]; $('s4f').value = 1000 * Math.log(clamp(f, L.fMin, L.fMax) / L.fMin) / Math.log(L.fMax / L.fMin); }
+$$('[data-lens]').forEach(b => b.addEventListener('click', () => {
+  const fOld = f4(); lens4 = b.dataset.lens; pressGroup('data-lens', b);
+  const L = LENSES[lens4], target = 1000 * Math.log(clamp(fOld, L.fMin, L.fMax) / L.fMin) / Math.log(L.fMax / L.fMin);
+  $('s4f').value = target; draw4();
+}));
+draggable('c4', (x, y) => {
+  if (y < 280) return;
+  const f = axis4.val(1000 * (x - AX4.x0) / (AX4.x1 - AX4.x0));
+  const rows = { sigma: 300, kit1650: 322, kit55210: 344 };
+  let pick = null; for (const k in rows) if (Math.abs(y - rows[k]) < 11 && f >= LENSES[k].fMin * 0.97 && f <= LENSES[k].fMax * 1.03) pick = k;
+  if (!pick) { for (const k in LENSES) if (f >= LENSES[k].fMin && f <= LENSES[k].fMax && !pick) pick = k; }
+  if (!pick) return;
+  if (pick !== lens4) { lens4 = pick; pressGroup('data-lens', $$(`[data-lens="${pick}"]`)[0]); }
+  setF4(f); draw4();
+});
+bind('s4f', () => draw4());
+function draw4() {
+  const L = LENSES[lens4], f = f4(), N = L.Nmax(f);
+  out('s4fo', `${f.toFixed(f < 100 ? 1 : 0)} mm`);
+  const { ctx } = prep('c4'), mut = tok('--muted'), col = tok(LCOL[lens4]);
+  // fan (horizontal)
+  const cx = 30, cy = 140, R = 380;
+  const wedge = (ff, fill, a0) => { const a = rad(fov(SENSOR.w, ff)) / 2; ctx.fillStyle = fill; ctx.globalAlpha = a0;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -a, a); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; return a; };
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 450, 262); ctx.clip();
+  wedge(L.fMin, col, 0.13); wedge(L.fMax, col, 0.35);
+  const a = wedge(f, tok('--accent'), 0.45);
+  line(ctx, [[cx + R * Math.cos(a), cy - R * Math.sin(a)], [cx, cy], [cx + R * Math.cos(a), cy + R * Math.sin(a)]], tok('--accent'), 2);
+  ctx.restore();
+  ctx.fillStyle = tok('--ink'); ctx.fillRect(cx - 16, cy - 8, 16, 16);
+  text(ctx, `${fov(SENSOR.w, L.fMin).toFixed(0)}° at ${L.fMin} mm`, 60, 24, mut);
+  text(ctx, `${fov(SENSOR.w, L.fMax).toFixed(1)}° at ${L.fMax} mm`, 60, 256, mut);
+  text(ctx, `now ${fov(SENSOR.w, f).toFixed(1)}°`, 250, cy + 4, tok('--ink'), 'left', '600 13px ui-monospace, Menlo, monospace');
+  // viewfinder
+  drawView(ctx, f, 470, 8, 390, 260);
+  text(ctx, `${f.toFixed(0)} mm · f/${N.toFixed(1)}`, 480, 258, '#f0f0f0');
+  // focal axis
+  line(ctx, [[AX4.x0, 284], [AX4.x1, 284]], tok('--line'), 1);
+  [16, 18, 24, 35, 50, 55, 85, 135, 210].forEach(t => { const x = ax4x(t); line(ctx, [[x, 280], [x, 288]], mut, 1); });
+  [16, 24, 35, 50, 85, 135, 210].forEach(t => text(ctx, `${t}`, ax4x(t), 278, mut, 'center'));
+  text(ctx, 'mm', AX4.x1 + 4, 278, mut);
+  const rows = { sigma: 300, kit1650: 322, kit55210: 344 };
+  for (const k in LENSES) {
+    const Lk = LENSES[k], y = rows[k], x0 = ax4x(Lk.fMin), x1 = ax4x(Lk.fMax), c = tok(LCOL[k]);
+    ctx.globalAlpha = k === lens4 ? 0.9 : 0.4; ctx.fillStyle = c; ctx.fillRect(x0, y - 7, x1 - x0, 14); ctx.globalAlpha = 1;
+    const nm = Lk.name.replace('Sony ', '').replace(' DC DN', '').replace(' OSS', ''), right = x1 + 180 > 880;
+    text(ctx, nm, right ? x0 - 8 : x1 + 8, y + 4, k === lens4 ? tok('--ink') : mut, right ? 'right' : 'left');
+  }
+  const xf = ax4x(f); line(ctx, [[xf, 288], [xf, 356]], tok('--ink'), 2);
+  dot(ctx, xf, rows[lens4], 6, tok('--ink'));
+  text(ctx, 'full-frame equivalent ×1.55 →', AX4.x0, 372, mut);
+  text(ctx, `${(f * cropFactor()).toFixed(0)} mm`, AX4.x0 + 240, 372, tok('--ink'));
+  setV('r4n', `f/${N.toFixed(1)}${lens4 === 'kit55210' && f > 55.5 && f < 209.5 ? ' (approx)' : ''}`);
+  setV('r4h', `${fov(SENSOR.w, f).toFixed(1)}°`);
+  setV('r4d', `${fov(SENSOR.diag, f).toFixed(1)}°`);
+  setV('r4p', PUB[lens4]);
+  setV('r4e', `${(f * cropFactor()).toFixed(0)} mm`);
+}
+onRedraw(draw4);
+
+// ---------- 5. Perspective ----------
+const M5 = 0.62 * SENSOR.h / 1700;          // fixed subject magnification
+const sMap = logMap(2.5, 40), bMap = logMap(5, 200);
+const st5 = { s: sMap.val(400), b: 60 };
+const BLD = (() => { const r = rng(11), out = []; for (let x = -160; x < 160;) { const w = 6 + r() * 8, h = 6 + r() * 10; out.push({ x, w, h, c: `rgb(${70 + r() * 40},${76 + r() * 34},${96 + r() * 40})`, win: r() }); x += w + 1 + r() * 3; } return out; })();
+$('s5s').addEventListener('input', () => { st5.s = sMap.val(+$('s5s').value); draw5(); });
+$('s5b').value = bMap.pos(60);
+$('s5b').addEventListener('input', () => { st5.b = bMap.val(+$('s5b').value); draw5(); });
+const go5 = s => tween(st5, { s }, 900, () => { $('s5s').value = sMap.pos(st5.s); draw5(); });
+$('b5near').addEventListener('click', () => go5(3)); $('b5mid').addEventListener('click', () => go5(8)); $('b5far').addEventListener('click', () => go5(30));
+// Drag the camera on the strip: the subject sits at a fixed screen spot; camera distance from it is read off the log strip.
+draggable('c5', (x, y) => {
+  if (x > 420 || y > 130) return;
+  const SUBX = 250, s = clamp(Math.pow(10, (SUBX - x) / 120), 2.5, 40);
+  st5.s = s; $('s5s').value = sMap.pos(s); draw5();
+});
+function draw5() {
+  const s = st5.s * 1000, B = st5.b * 1000, f = M5 * s / (1 + M5);
+  out('s5so', fmtM(st5.s)); out('s5bo', fmtM(st5.b));
+  const { ctx } = prep('c5'), mut = tok('--muted'), ink = tok('--ink');
+  // left: strip with subject fixed at x=250, camera to the left by log distance, background to the right by log distance
+  const SUBX = 250, Y = 70, camX = SUBX - 120 * Math.log10(st5.s), bgX = Math.min(410, SUBX + 62 * Math.log10(1 + st5.b));
+  line(ctx, [[14, Y], [414, Y]], tok('--line'), 2);
+  text(ctx, 'distances on a log scale (not to scale)', 14, 18, mut);
+  line(ctx, [[camX, Y - 30], [camX, Y + 30]], tok('--line'), 1, [2, 3]);
+  ctx.fillStyle = ink; ctx.fillRect(camX - 12, Y - 9, 18, 18); ctx.fillRect(camX + 6, Y - 5, 8, 10);
+  text(ctx, 'camera (drag)', camX - 12, Y + 56, ink);
+  ctx.fillStyle = tok('--accent'); ctx.beginPath(); ctx.arc(SUBX, Y, 8, 0, 7); ctx.fill();
+  text(ctx, 'subject', SUBX, Y - 16, tok('--accent'), 'center');
+  ctx.fillStyle = tok('--rose'); ctx.fillRect(bgX - 4, Y - 18, 8, 36);
+  text(ctx, 'buildings', bgX, Y - 24, tok('--rose'), 'center');
+  arrow(ctx, camX, Y + 22, SUBX, Y + 22, mut, 1); text(ctx, fmtM(st5.s), (camX + SUBX) / 2, Y + 38, mut, 'center');
+  arrow(ctx, SUBX, Y + 22, bgX, Y + 22, mut, 1); text(ctx, `+${fmtM(st5.b)}`, (SUBX + bgX) / 2, Y + 38, mut, 'center');
+  // angular sizes (true angles) seen from the camera
+  const aS = 2 * Math.atan(850 / s), aB = 2 * Math.atan(5000 / (s + B));
+  const ox = 40, oy = 230, R1 = 150, R2 = 190;
+  text(ctx, 'angle each takes up from the camera (true angles)', 14, 150, mut);
+  const fan = (ang, R, c, lab) => { ctx.fillStyle = c; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, R, -ang / 2, ang / 2); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    line(ctx, [[ox + R * Math.cos(ang / 2), oy - R * Math.sin(ang / 2)], [ox, oy], [ox + R * Math.cos(ang / 2), oy + R * Math.sin(ang / 2)]], c, 1.5);
+    text(ctx, `${lab} ${deg(ang).toFixed(1)}°`, 250, lab[0] === 's' ? 200 : 222, c); };
+  fan(aB, R2, tok('--rose'), '10 m building'); fan(aS, R1, tok('--accent'), 'subject');
+  ctx.fillStyle = ink; ctx.fillRect(ox - 14, oy - 7, 14, 14);
+  text(ctx, `angle ratio ${(aB / aS).toFixed(2)}×`, 250, 250, ink);
+  // right: photo
+  const X = 440, Y0 = 26, Wf = 420, Hf = 280, k = Wf / SENSOR.w, yH = Y0 + 100;
+  ctx.save(); ctx.beginPath(); ctx.rect(X, Y0, Wf, Hf); ctx.clip();
+  const g = ctx.createLinearGradient(0, Y0, 0, yH); g.addColorStop(0, '#1b2747'); g.addColorStop(0.7, '#5b4a6e'); g.addColorStop(1, '#e09a5a');
+  ctx.fillStyle = g; ctx.fillRect(X, Y0, Wf, yH - Y0); ctx.fillStyle = '#2a2a33'; ctx.fillRect(X, yH, Wf, Y0 + Hf - yH);
+  const mb = f / (s + B - f), sc = mb * k, base = yH + 1500 * sc;     // buildings stand on the ground at s+B
+  BLD.forEach(b => {
+    const bx = X + Wf / 2 + b.x * 1000 * sc, bw = b.w * 1000 * sc, bh = b.h * 1000 * sc;
+    if (bx > X + Wf || bx + bw < X) return;
+    ctx.fillStyle = b.c; ctx.fillRect(bx, base - bh, bw, bh);
+    if (3000 * sc > 2.2) { ctx.fillStyle = '#f3c77a';
+      for (let wy = base - bh + 2500 * sc; wy < base - 2500 * sc; wy += 3200 * sc)
+        for (let wx = bx + 1200 * sc; wx < bx + bw - 1500 * sc; wx += 2800 * sc)
+          if (((wx * 7 + wy * 13) | 0) % 5 < 2) ctx.fillRect(wx, wy, 1100 * sc, 1400 * sc); }
+  });
+  ctx.fillStyle = '#2a2a33'; ctx.fillRect(X, base, Wf, Y0 + Hf - base);
+  for (let lx = -60; lx <= 60; lx += 12) {       // street lamps 5 m tall, 2 m in front of the buildings
+    const ml = f / (s + B - 2000 - f) * k, bl = yH + 1500 * ml, x = X + Wf / 2 + lx * 1000 * ml + 0.5;
+    ctx.fillStyle = '#15151a'; ctx.fillRect(x - Math.max(0.6, 80 * ml), bl - 5000 * ml, Math.max(1.2, 160 * ml), 5000 * ml);
+    const r = Math.max(2, 600 * ml), lg = ctx.createRadialGradient(x, bl - 5000 * ml, 0, x, bl - 5000 * ml, r * 2.4);
+    lg.addColorStop(0, '#fff3d0'); lg.addColorStop(0.3, '#ffb54a'); lg.addColorStop(1, 'rgba(255,170,60,0)');
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x, bl - 5000 * ml, r * 2.4, 0, 7); ctx.fill();
+  }
+  const pPx = 1700 * M5 * k, feet = yH + 1500 * M5 * k, ps = pPx / 248;
+  drawPerson(ctx, X + Wf / 2, feet - 95 * ps, ps);
+  ctx.restore();
+  ctx.strokeStyle = tok('--line'); ctx.strokeRect(X + 0.5, Y0 + 0.5, Wf - 1, Hf - 1);
+  text(ctx, `photo at ${f.toFixed(0)} mm from ${fmtM(st5.s)}`, X, 18, ink, 'left', '600 13px ui-monospace, Menlo, monospace');
+  // readouts
+  const which = Object.keys(LENSES).filter(kk => f >= LENSES[kk].fMin && f <= LENSES[kk].fMax).map(kk => ({ sigma: 'Sigma 18–50', kit1650: 'Sony 16–50', kit55210: 'Sony 55–210' })[kk]);
+  setV('r5f', `${f.toFixed(1)} mm`);
+  setV('r5l', which.length ? which.join(' or ') : f < 16 ? 'wider than all three' : 'gap 50–55 mm: no lens', which.length ? 'ok' : 'warn');
+  setV('r5m', `${(1700 * M5).toFixed(1)} mm (fixed)`);
+  setV('r5r', `${(mb / M5).toFixed(2)}×`);
+  setV('r5b', `${(10000 * mb / SENSOR.h * 100).toFixed(0)}% of height`);
+}
+onRedraw(draw5);
+initChapter();
+</script>
+</body>
+</html>

@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>8 · Real lenses: flaws &amp; fixes · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="8">
+<header class="ch">
+  <div class="eyebrow">Chapter 8 · The lens</div>
+  <h1>Real lenses: flaws &amp; fixes</h1>
+  <p class="lede">The thin lens from chapter 4 sends every ray to one perfect point. Real glass does not. This chapter shows the main ways real lenses go wrong, and how a lens like the Sigma 18–50mm F2.8 fights back with special glass, special shapes and software.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>Spherical aberration, and why aspherical elements exist</li>
+      <li>Chromatic aberration, and what low-dispersion glass does</li>
+      <li>Barrel and pincushion distortion, and in-camera correction</li>
+      <li>Vignetting, flare, coatings, and why stopping down sharpens</li>
+    </ul></div>
+    <div><h3>You need</h3><ul>
+      <li><a href="02-refraction.html">Chapter 2</a>: refraction and Snell's law</li>
+      <li><a href="04-thin-lens.html">Chapter 4</a>: focal length and focus</li>
+      <li><a href="07-aperture.html">Chapter 7</a>: f-numbers and diffraction</li>
+      <li>Takes ~45 min</li>
+    </ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ============ 1. SPHERICAL ABERRATION ============ -->
+  <section class="block">
+    <h2>1 · Spherical aberration: edges focus too soon</h2>
+    <div class="story">
+      <p>Lens makers grind glass into pieces of a sphere because a sphere is easy to make accurately. Every point of a spherical surface curves the same way, so two pieces of glass rubbed together in random directions wear into spheres on their own.</p>
+      <p>The trouble is that a sphere is the wrong shape for perfect focus. A ray that passes near the edge of the lens meets the glass at a steeper angle than a ray near the centre. Snell's law (chapter 2) is not linear in angle, so the edge ray gets bent a little too much. It crosses the axis early. This error is called <dfn>spherical aberration</dfn>. An <dfn>aberration</dfn> is any way a real lens departs from the ideal "every ray to one point" behaviour.</p>
+      <p>Two names help. The <dfn>paraxial focus</dfn> is where rays very close to the centre ("para-axial" means near the axis) cross. The <dfn>marginal focus</dfn> is where rays from the very edge ("margin") cross. With spherical aberration they are not the same place, so no sensor position makes a sharp point. The image gets a soft glow around bright details.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1n">Glass refractive index <output id="s1no"></output></label><input type="range" id="s1n" min="1.45" max="1.9" step="0.01" value="1.5"></div>
+        <div class="ctl"><label for="s1a">Beam half-width (aperture) <output id="s1ao"></output></label><input type="range" id="s1a" min="2" max="15" step="0.1" value="12"></div>
+      </div>
+      <div class="row">
+        <button id="b1asph" class="go" aria-pressed="false">Make the back surface aspherical</button>
+        <button id="b1stop">Stop down</button>
+        <button id="b1best">Move sensor to best focus</button>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Paraxial focus</div><div class="v" id="r1p"></div></div>
+        <div class="metric"><div class="k">Marginal focus</div><div class="v" id="r1m"></div></div>
+        <div class="metric"><div class="k">Focus spread (LSA)</div><div class="v" id="r1l"></div></div>
+        <div class="metric"><div class="k">Blur spot at sensor</div><div class="v" id="r1s"></div></div>
+      </div>
+      <p class="caption">An exact ray trace (Snell's law at each glass surface) through one biconvex lens with spherical surfaces of radius 40 mm and 8 mm thickness. Drag the dashed sensor line left or right. The inset shows the blur spot that the rays make on the sensor. Distances are measured from the back of the lens.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> press <em>Move sensor to best focus</em>, then read the blur spot. Now press <em>Stop down</em>. The edge rays are blocked, the spread between paraxial and marginal focus collapses, and the spot shrinks a lot. Then open up again and switch on the aspherical surface: the spot shrinks even at full aperture. Finally raise the refractive index: denser glass needs less curvature for the same bending, so it suffers less.</div>
+    <div class="math">$$\Delta_{\text{LSA}} = z_{\text{paraxial}} - z_{\text{marginal}} \;\propto\; h^2 \qquad\qquad \text{blur spot} \;\propto\; h^3 \;\propto\; \frac{1}{N^3}$$</div>
+    <div class="story">
+      <p>Here $h$ is how far from the centre a ray enters, $z$ is where it crosses the axis, and $N$ is the f-number. For small apertures, the focus spread grows with the square of $h$, and the width of the blur spot grows with its cube. Halving the beam width cuts the blur roughly eightfold. That cube is why stopping down is so effective against spherical aberration.</p>
+      <p>An <dfn>aspherical element</dfn> (asphere) has a surface that is deliberately not a piece of a sphere. Its curvature changes from centre to edge, so edge rays are bent just enough to meet the centre rays. Aspheres used to be expensive to make. Today many are pressed from hot glass in a precise mould ("glass-moulded"). The Sigma 18–50mm F2.8 uses <strong>3 aspherical elements</strong> among its 13.</p>
+      <h3>Worked example</h3>
+      <p>Set the index to 1.50 and the beam half-width to 12 mm. The paraxial rays cross about 38.6 mm behind the lens. The marginal rays cross about 6 mm earlier. Stop down to a 6 mm half-width: by the $h^2$ rule the spread falls to about a quarter, and by the $h^3$ rule the blur spot falls to about an eighth. The readouts confirm both, within the small error of this approximate rule.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> at night, put a small bright light (a street lamp far away) in frame. Focus manually with magnification on, at F2.8, then at F5.6. At F2.8 a faint halo surrounds the light. At F5.6 it tightens. Part of that halo is residual spherical aberration.</div>
+  </section>
+
+  <!-- ============ 2. CHROMATIC ABERRATION ============ -->
+  <section class="block">
+    <h2>2 · Chromatic aberration: colours focus apart</h2>
+    <div class="story">
+      <p>Glass bends blue light more than red light. Its refractive index is slightly higher for short wavelengths. This spreading of colours is called <dfn>dispersion</dfn>, and it is what lets a prism make a rainbow. Inside a lens, dispersion means each colour has its own focal length. Blue focuses closer to the lens, red further away. This is <dfn>chromatic aberration</dfn> (from the Greek for colour).</p>
+      <p>It shows up in two forms. <dfn>Longitudinal chromatic aberration</dfn> (axial colour) is the focus shift along the axis: when green is sharp, red and blue are slightly blurred discs, so out-of-focus edges get magenta or green halos. <dfn>Lateral chromatic aberration</dfn> (transverse colour) is a difference in magnification: each colour's image is a slightly different size, so high-contrast edges near the corners get red and blue fringes on opposite sides.</p>
+      <p>Glass makers describe dispersion with the <dfn>Abbe number</dfn> $V$. High $V$ means low dispersion. Ordinary "crown" glass has $V$ around 64; dense "flint" glass, around 26. Special low-dispersion glass reaches 80 or more. Sigma calls its version <dfn>SLD</dfn> (Special Low Dispersion), and the 18–50mm has <strong>one SLD element</strong>. Another trick is the <dfn>achromat</dfn>: a converging crown lens glued to a weaker diverging flint lens. The flint's large dispersion cancels the crown's, so red and blue meet again.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2g">Lens glass</label>
+          <select id="s2g">
+            <option value="crown">Crown glass (N-BK7-like, V≈64)</option>
+            <option value="flint">Dense flint (SF11-like, V≈26)</option>
+            <option value="ld">Low-dispersion glass (FPL51-like, V≈82)</option>
+            <option value="achro">Achromat: crown + flint pair</option>
+          </select></div>
+        <div class="ctl"><label for="s2N">Aperture <output id="s2No"></output></label><input type="range" id="s2N" min="0" max="6" step="1" value="0"></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Blue focus (486 nm)</div><div class="v" id="r2b"></div></div>
+        <div class="metric"><div class="k">Red focus (656 nm)</div><div class="v" id="r2r"></div></div>
+        <div class="metric"><div class="k">Blue–red focus gap</div><div class="v" id="r2d"></div></div>
+        <div class="metric"><div class="k">Worst colour blur at sensor</div><div class="v" id="r2w"></div></div>
+      </div>
+      <p class="caption">Left: a 50 mm thin lens bringing blue, green and red rays to focus. Right: the boxed focus region magnified about 17 times. Drag in the right panel to move the sensor. Bottom right: the three coloured blur discs the sensor records, added together as light. Glass values are typical catalogue figures.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> with crown glass, drag the sensor until green is sharpest. The disc shows a purple rim: red and blue are still blurred. Switch to dense flint: the gap more than doubles. Switch to low-dispersion glass: it shrinks. Then pick the achromat: blue and red land on the same spot, and only a small leftover ("secondary spectrum") remains for green.</div>
+    <div class="math">$$\frac{1}{f(\lambda)} = \big(n(\lambda)-1\big)\left(\frac{1}{R_1}-\frac{1}{R_2}\right) \qquad V = \frac{n_d-1}{n_F-n_C} \qquad f_C - f_F \approx \frac{f}{V}$$</div>
+    <div class="story">
+      <p>$n(\lambda)$ is the refractive index at wavelength $\lambda$. $R_1$ and $R_2$ are the radii of the two surfaces. $n_F$, $n_d$, $n_C$ are the indices at three standard wavelengths: 486 nm (blue), 588 nm (yellow) and 656 nm (red). The last formula says the blue-to-red focus gap is roughly the focal length divided by the Abbe number.</p>
+      <h3>Worked example</h3>
+      <p>A 50 mm crown-glass lens: gap ≈ 50 / 64 ≈ 0.78 mm. In dense flint: 50 / 26 ≈ 1.9 mm. Is 0.78 mm a lot? At f/2.8 the zone of acceptable focus behind the lens (the depth of focus, ±N·c with c = 0.02 mm) is only about ±0.06 mm. So the colour gap is more than ten times bigger than the focus tolerance. That is why every serious lens corrects colour with glass choices like SLD elements and cemented pairs.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c2b" data-w="880" data-h="200" style="aspect-ratio:880/200"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s2L">Lateral colour (red larger, blue smaller) <output id="s2Lo"></output></label><input type="range" id="s2L" min="0" max="1" step="0.05" value="0.3"></div>
+      </div>
+      <div class="row"><button id="b2comp" aria-pressed="false">Chromatic Aberration Comp.: Off</button></div>
+      <div class="readout">
+        <div class="metric"><div class="k">Fringe at α6700 frame edge</div><div class="v" id="r2f"></div></div>
+        <div class="metric"><div class="k">Fringe at centre</div><div class="v" id="r2c"></div></div>
+      </div>
+      <p class="caption">Lateral colour: the red image is slightly larger than green, the blue slightly smaller. White squares on black stay clean in the middle and grow coloured edges toward the sides. In-camera correction rescales the red and blue channels back to match green.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> on the α6700 the menu path is MENU → Shooting → Image Quality/Rec → <em>Lens Compensation</em> → <em>Chromatic Aberration Comp.</em> (Auto/Off). Photograph dark tree branches against a bright sky at 18 mm, with the branches near a corner, once with Auto and once with Off. Zoom into the corner on playback and compare the edges.</div>
+  </section>
+
+  <!-- ============ 3. DISTORTION ============ -->
+  <section class="block">
+    <h2>3 · Distortion: straight lines that bend</h2>
+    <div class="story">
+      <p>Distortion does not blur anything. Every point is sharp, but it lands in slightly the wrong place. The error grows with distance from the centre of the frame, so straight lines that do not pass through the centre come out curved.</p>
+      <p>If the image is squeezed toward the edges, the frame bulges like a barrel: <dfn>barrel distortion</dfn>. If the corners are stretched outward, the edges sag inward like a pin cushion: <dfn>pincushion distortion</dfn>. Wide-angle zooms usually show barrel distortion at their wide end. Distortion depends on where the lens puts its aperture stop relative to the glass, and wide zooms often trade some distortion for small size.</p>
+      <p>Modern cameras fix distortion in software. The camera knows the lens model and focal length, and it moves every pixel back to where it should have been. Sigma says the 18–50mm is designed to use in-camera aberration correction to remove distortion and vignetting. The reviewer at Camera Labs found strong barrel distortion at 18 mm with correction off, largely fixed with <em>Distortion Comp.</em> set to Auto, at the cost of a mild crop.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c3" data-w="880" data-h="400" style="aspect-ratio:880/400"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s3k">Distortion strength k₁ <output id="s3ko"></output></label><input type="range" id="s3k" min="-0.2" max="0.15" step="0.005" value="-0.08"></div>
+      </div>
+      <div class="row">
+        <button id="b3barrel">Barrel (wide end, illustrative)</button>
+        <button id="b3pin">Pincushion (tele end, illustrative)</button>
+        <button id="b3comp" aria-pressed="false">Distortion Comp.: Off</button>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Type</div><div class="v" id="r3t"></div></div>
+        <div class="metric"><div class="k">Corner shift</div><div class="v" id="r3c"></div></div>
+        <div class="metric"><div class="k">… in α6700 pixels</div><div class="v" id="r3p"></div></div>
+        <div class="metric"><div class="k">Fix stretches corners by</div><div class="v" id="r3s"></div></div>
+      </div>
+      <p class="caption">A building facade photographed square-on. Drag the dot in the frame: the arrow shows where the lens moves that point (from the ideal position, hollow, to the recorded position, filled). Right: recorded distance from centre against ideal distance. The diagonal dashed line is a perfect lens. k₁ values are illustrative, not measured for any real lens.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> press <em>Barrel</em>, then switch <em>Distortion Comp.</em> on and watch the grid straighten. Note the stretch readout. To undo barrel distortion the camera must enlarge the corners, so corner detail gets spread over more pixels and looks slightly softer. Software correction is not free.</div>
+    <div class="math">$$r_{\text{recorded}} = r\,\big(1 + k_1 r^2\big) \qquad k_1 &lt; 0:\ \text{barrel} \qquad k_1 &gt; 0:\ \text{pincushion}$$</div>
+    <div class="story">
+      <p>$r$ is the ideal distance from the image centre, scaled so that the corner is at $r = 1$. $k_1$ is a single number that describes the lens. Real correction profiles use more terms, but this one-term "radial" model already captures the shape. Because of the $r^2$ factor, the centre is untouched and the error grows fast toward the corners.</p>
+      <h3>Worked example</h3>
+      <p>Take $k_1 = -0.05$. At the corner, the image moves inward by 5% of the half-diagonal. The α6700 sensor is 23.3 × 15.5 mm, so its half-diagonal is about 14.0 mm. The corner point lands 0.70 mm too close to the centre. With 3.76 µm pixels that is about 186 pixels. Clearly visible on any straight edge near the frame corner.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> MENU → Shooting → Image Quality/Rec → <em>Lens Compensation</em> → <em>Distortion Comp.</em> Sony's help guide notes that with some lenses this item is fixed to Auto and cannot be turned off. If you can switch it, shoot a tiled wall or a door frame at 18 mm with Auto and with Off, keeping a straight line near the top edge of the frame.</div>
+  </section>
+
+  <!-- ============ 4. VIGNETTING ============ -->
+  <section class="block">
+    <h2>4 · Vignetting: darker corners</h2>
+    <div class="story">
+      <p><dfn>Vignetting</dfn> is the darkening of an image toward its corners. It has two main causes.</p>
+      <p><strong>Natural vignetting</strong> is pure geometry. Light heading for a corner of the sensor arrives at a slant. Seen from the corner, the aperture looks like a squashed ellipse and is further away, and the light spreads over a larger patch of sensor. Together these give the <dfn>cos⁴ law</dfn>: brightness falls with the fourth power of the cosine of the angle off the axis.</p>
+      <p><strong>Mechanical vignetting</strong> happens when the lens barrel or the rim of an element blocks part of a slanted beam. Seen from a corner, the round aperture is partly hidden behind another round edge, which leaves a lens-shaped opening called a "cat's eye". Stopping down shrinks the aperture until it no longer touches that edge, so mechanical vignetting disappears quickly as the f-number rises.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c4" data-w="880" data-h="340" style="aspect-ratio:880/340"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s4f">Focal length <output id="s4fo"></output></label><input type="range" id="s4f" min="18" max="50" step="1" value="18"></div>
+        <div class="ctl"><label for="s4N">Aperture <output id="s4No"></output></label><input type="range" id="s4N" min="0" max="9" step="1" value="0"></div>
+      </div>
+      <div class="row"><button id="b4comp" aria-pressed="false">Shading Comp.: Off</button></div>
+      <div class="readout">
+        <div class="metric"><div class="k">Angle off axis at dot</div><div class="v" id="r4a"></div></div>
+        <div class="metric"><div class="k">cos⁴ loss</div><div class="v" id="r4c"></div></div>
+        <div class="metric"><div class="k">Mechanical loss</div><div class="v" id="r4m"></div></div>
+        <div class="metric"><div class="k">Total at dot</div><div class="v" id="r4t"></div></div>
+      </div>
+      <p class="caption">Left: an evenly lit wall as recorded on an α6700-sized sensor. Drag the dot anywhere in the frame. Top right: the aperture as seen from the dot (amber) and the barrel edge that can hide part of it (grey outline). Bottom right: brightness along the diagonal from centre to corner. The mechanical part uses an illustrative barrel geometry.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> at 18 mm and F2.8, drag the dot to the corner and watch the cat's eye. Step the aperture to F4 and F5.6: the cat's eye becomes a full circle and the mechanical loss vanishes, while the cos⁴ part stays. Then zoom to 50 mm: the corner angle shrinks and so does the cos⁴ loss. Finally turn on Shading Comp.</div>
+    <div class="math">$$E(\theta) = E_0 \cos^4\theta \qquad \tan\theta = \frac{r}{f} \qquad \text{loss in stops} = \log_2 \cos^4\theta$$</div>
+    <div class="story">
+      <p>$E_0$ is the brightness at the centre and $\theta$ is the angle between the axis and the ray to the point at distance $r$ from the centre of the sensor. This is a simple-lens model. Real lens designs can bend it either way, so treat it as a rough guide.</p>
+      <h3>Worked example</h3>
+      <p>At 18 mm, the α6700 corner sits 14.0 mm from the centre. $\tan\theta = 14.0/18$, so $\theta \approx 37.9°$, $\cos\theta \approx 0.790$ and $\cos^4\theta \approx 0.389$. The corner gets about 39% of the centre's light, a loss of about 1.4 stops (one stop is a halving of light). At 50 mm, $\theta \approx 15.6°$ and the loss is only about 0.2 stops.</p>
+      <p>Shading compensation brightens the corners by amplifying them. Amplifying a dim signal also amplifies its noise (chapter 9), so corrected corners can look slightly noisier.</p>
+    </div>
+    <div class="camera"><strong>Try on your camera:</strong> MENU → Shooting → Image Quality/Rec → <em>Lens Compensation</em> → <em>Shading Comp.</em> (Auto / Auto: Low / Off). Set it to Off, fill the frame with a clear sky or a white wall at 18 mm, and shoot at F2.8 and at F8. Compare the corners on playback.</div>
+  </section>
+
+  <!-- ============ 5. MANY ELEMENTS, COATINGS, STOPPING DOWN ============ -->
+  <section class="block">
+    <h2>5 · Why 13 elements, coatings, and the sharpest aperture</h2>
+    <div class="story">
+      <p>No single piece of glass can fix every aberration at once. So designers stack many. The Sigma 18–50mm F2.8 has <strong>13 elements in 10 groups</strong>. An <dfn>element</dfn> is one piece of glass. A <dfn>group</dfn> is a set of elements that move or sit together; some elements are cemented into pairs, so 13 pieces form 10 separate units. Each element adds aberrations of its own, chosen so that they cancel the errors of the others: a diverging flint element cancels the colour error of a converging crown element; an asphere cancels spherical aberration; the arrangement around the aperture keeps distortion manageable.</p>
+      <p>The leftover aberrations still shrink as you stop down, because most of them come from rays near the edge of the aperture. But diffraction (chapter 7) grows as the aperture shrinks. Total blur is a tug of war, and somewhere in between is the sharpest f-number, often called the "sweet spot".</p>
+    </div>
+    <div class="sim">
+      <canvas id="c5" data-w="880" data-h="320" style="aspect-ratio:880/320"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s5N">Aperture <output id="s5No"></output></label><input type="range" id="s5N" min="0" max="18" step="1" value="6"></div>
+      </div>
+      <div class="row">
+        <button id="b5single" aria-pressed="false">Single simple lens</button>
+        <button id="b5multi" aria-pressed="true">Multi-element corrected design</button>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Residual aberration blur</div><div class="v" id="r5a"></div></div>
+        <div class="metric"><div class="k">Diffraction (Airy disk)</div><div class="v" id="r5d"></div></div>
+        <div class="metric"><div class="k">Total blur</div><div class="v" id="r5t"></div></div>
+        <div class="metric"><div class="k">Sharpest aperture</div><div class="v" id="r5s"></div></div>
+      </div>
+      <p class="caption">Blur spot size (log scale) against f-number. Rose: leftover aberrations, shrinking as the aperture closes. Blue: diffraction, growing (Airy disk diameter 2.44·λ·N with λ = 550 nm). Amber: the two combined. The dashed line is one α6700 pixel. Drag across the chart to pick an aperture. Aberration curves are illustrative shapes, not measured data.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> switch between the two designs. The single lens needs F8 or more before it is sharp, and by then diffraction is already large. The corrected design is near its best within about two stops of wide open. That is what the extra elements buy: a lens that is usable at F2.8.</div>
+    <div class="math">$$b_{\text{total}} \approx \sqrt{\,b_{\text{aberr}}^2 + b_{\text{diff}}^2\,} \qquad b_{\text{aberr}} \approx \frac{A}{N^3} + \frac{C}{N} \qquad b_{\text{diff}} = 2.44\,\lambda N$$</div>
+    <div class="story">
+      <p>$A$ sets the spherical-aberration part (falls as $1/N^3$) and $C$ the colour part (falls as $1/N$). Adding blurs "in quadrature" (square, add, square-root) is a common rough rule for combining independent blurs.</p>
+      <h3>Worked example</h3>
+      <p>At F8, the Airy disk is 2.44 × 0.00055 mm × 8 ≈ 0.0107 mm, or 10.7 µm. That is almost three α6700 pixels wide. At F16 it doubles to 21.5 µm. So stopping down past about F8 on this camera trades away fine detail even if the lens itself is perfect.</p>
+    </div>
+
+    <h3>Flare, ghosts and coatings</h3>
+    <div class="story">
+      <p>Every surface where glass meets air reflects a little light. Bare glass with index 1.5 reflects about 4% per surface. Light that bounces twice (back off one surface, forward off another) arrives at the sensor in the wrong place. A bright light in or near the frame then leaves <dfn>ghosts</dfn> (out-of-focus copies of the lens opening, often lined up through the image centre) and <dfn>veiling flare</dfn> (a general haze that lifts the blacks).</p>
+      <p>Ten groups give 20 glass-air surfaces. With bare glass, 0.96²⁰ ≈ 0.44, so more than half the light would be lost to reflections. An <dfn>anti-reflection coating</dfn> is a film about a quarter of a wavelength thick. Light reflected from its top and bottom cancels out (destructive interference). One layer of magnesium fluoride brings the reflection to about 1.4%; stacks of several layers bring it lower still.</p>
+    </div>
+    <div class="sim">
+      <canvas id="c6" data-w="880" data-h="260" style="aspect-ratio:880/260"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s6c">Coating</label>
+          <select id="s6c">
+            <option value="0.04">None: bare glass (4% per surface)</option>
+            <option value="0.014">Single layer MgF₂ (about 1.4%)</option>
+            <option value="0.002" selected>Multi-layer (about 0.2%, approx)</option>
+          </select></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Glass-air surfaces</div><div class="v" id="r6s"></div></div>
+        <div class="metric"><div class="k">Light transmitted</div><div class="v" id="r6t"></div></div>
+        <div class="metric"><div class="k">Ghost light (rough)</div><div class="v" id="r6g"></div></div>
+      </div>
+      <p class="caption">Drag the sun around the frame. Ghosts form along the line from the sun through the frame centre, because the lens is round and symmetric about its axis. "Ghost light" is a first-order estimate: the number of surface pairs (190) times the reflectance squared, relative to the direct image.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> drag the sun into a corner, then switch to bare glass. The ghosts brighten and the frame washes out. Switch back to multi-layer coating.</div>
+    <div class="camera"><strong>Try on your camera:</strong> shoot toward a low sun with the sun just outside the frame, then shade the front of the lens with your hand (keeping the hand out of the frame). The haze and ghosts drop. That is what a lens hood does.</div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">With spherical aberration, where do rays through the edge of a lens focus?</p>
+      <button data-ok data-why="Spherical surfaces bend edge rays slightly too much, so they cross the axis before the central rays do.">Closer to the lens than the central rays</button>
+      <button data-why="That would be the opposite sign. A simple converging lens with spherical surfaces focuses edge rays short.">Further from the lens than the central rays</button>
+      <button data-why="If every ray met at one point there would be no aberration. Edge and centre rays disagree.">At exactly the same point as the central rays</button>
+      <button data-why="Spherical aberration affects one colour of light just as much as white light. Colour separation is chromatic aberration.">At different points depending on colour</button>
+    </div>
+    <div class="quiz"><p class="q">What does an SLD (Special Low Dispersion) element mainly reduce?</p>
+      <button data-why="Distortion comes from where rays pass through the lens relative to the aperture, and is fixed with lens shape and software.">Barrel distortion</button>
+      <button data-ok data-why="Low dispersion means the index changes less between blue and red, so the colours focus closer together.">Chromatic aberration</button>
+      <button data-why="Vignetting comes from geometry and the lens barrel. Glass dispersion does not affect it.">Vignetting</button>
+      <button data-why="Reflections are reduced by coatings on the surfaces, not by the glass type.">Ghosts and flare</button>
+    </div>
+    <div class="quiz"><p class="q">A wide-angle zoom shows barrel distortion at 18 mm. The camera corrects it in software. What is the cost?</p>
+      <button data-why="Distortion correction moves pixels; it does not change exposure.">The image gets darker</button>
+      <button data-why="Colour fringing is a separate aberration with its own correction.">New colour fringes appear</button>
+      <button data-ok data-why="To straighten barrel distortion the corners are stretched outward, which spreads detail over more pixels and needs a slight crop.">Corners are stretched (slightly softer) and the frame is cropped a little</button>
+      <button data-why="Software correction is a remapping of pixels. The physics of the lens stays the same, but the remapping still has a cost.">There is no cost at all</button>
+    </div>
+    <div class="quiz"><p class="q">At 18 mm and F2.8 the corners are dark. You stop down to F5.6. What happens?</p>
+      <button data-why="The cos⁴ part depends only on the angle to the corner, which is set by focal length, not aperture.">All vignetting disappears</button>
+      <button data-ok data-why="The smaller aperture no longer clips against the barrel, so the mechanical part goes away. The cos⁴ geometry remains.">Mechanical vignetting mostly disappears; natural (cos⁴) vignetting remains</button>
+      <button data-why="Stopping down never increases vignetting in this model. It removes the mechanical part.">Vignetting gets worse</button>
+      <button data-why="Aperture changes the mechanical part strongly, so the corners do change.">Nothing changes</button>
+    </div>
+    <div class="quiz"><p class="q">Why does a lens have a "sweet spot" f-number instead of getting sharper forever as you stop down?</p>
+      <button data-why="Stopping down does reduce aberrations. The reason is something that grows instead.">Aberrations increase at small apertures</button>
+      <button data-why="Depth of field grows when stopping down, but that is about focus distance, not peak sharpness.">Depth of field shrinks</button>
+      <button data-ok data-why="Aberration blur falls as the aperture closes while the Airy disk grows in proportion to N. The total is smallest in between.">Diffraction blur grows as the aperture closes, while aberration blur falls</button>
+      <button data-why="The number of elements is fixed; it does not change with aperture.">Fewer elements are used at small apertures</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Spherical surfaces focus edge rays short (spherical aberration). Aspherical elements and stopping down fix it; the blur falls roughly as 1/N³.</li>
+      <li>Glass bends blue more than red (dispersion), so colours focus apart. Low-dispersion glass (SLD) and crown–flint pairs bring them back together.</li>
+      <li>Distortion bends straight lines without blurring them. Barrel at the wide end is common, and cameras correct it in software at the cost of stretched corners.</li>
+      <li>Corners darken by the cos⁴ law plus mechanical clipping. Stopping down removes the mechanical part; Shading Comp. brightens corners but also lifts their noise.</li>
+      <li>13 elements in 10 groups exist so their errors cancel. Coatings keep 20 glass-air surfaces from turning the image into haze and ghosts.</li>
+      <li>Sharpness peaks where falling aberrations meet rising diffraction, usually a stop or two down from wide open.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+// shared helpers for this chapter
+const check = (cond, msg) => { if (!cond) throw new Error('self-check: ' + msg); };
+const stopsTxt = s => s > -0.05 ? '0.0 stops' : `−${Math.abs(s).toFixed(1)} stops`;
+const pressed = (id, on, label) => { $(id).setAttribute('aria-pressed', on); if (label) $(id).textContent = label; };
+function panelBox(ctx, x, y, w, h, title) {
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  if (title) text(ctx, title, x + 8, y + 16, tok('--muted'));
+}
+
+// ================= §1 Spherical aberration: exact ray trace =================
+const LENS = { R1: 40, R2: -40, t: 8 };
+function refract(d, N, n1, n2) {           // vector Snell; returns null on total internal reflection
+  let c = -(d[0] * N[0] + d[1] * N[1]); if (c < 0) { N = [-N[0], -N[1]]; c = -c; }
+  const r = n1 / n2, k = 1 - r * r * (1 - c * c); if (k < 0) return null;
+  const s = r * c - Math.sqrt(k);
+  return [r * d[0] + s * N[0], r * d[1] + s * N[1]];
+}
+function traceSph(h, n) {                  // V1 at x=0, light travelling +x; returns exit point/direction and axis crossing
+  const { R1, R2, t } = LENS;
+  const x1 = R1 - Math.sqrt(R1 * R1 - h * h), P1 = [x1, h];
+  const d1 = refract([1, 0], [(x1 - R1) / R1, h / R1], 1, n); if (!d1) return null;
+  const c2 = t + R2, rr = Math.abs(R2), ox = P1[0] - c2, oy = P1[1];
+  const b = ox * d1[0] + oy * d1[1], disc = b * b - (ox * ox + oy * oy - rr * rr);
+  const s = -b + Math.sqrt(disc), P2 = [P1[0] + s * d1[0], P1[1] + s * d1[1]];
+  const d2 = refract(d1, [(P2[0] - c2) / rr, P2[1] / rr], n, 1); if (!d2) return null;
+  return { P1, P2, d: d2, x: P2[0] - P2[1] * d2[0] / d2[1] };
+}
+const paraxialX = n => traceSph(1e-4, n).x;
+// self-check against the thick-lens formula: BFL = f(1 − (n−1)t/(nR1)), n=1.5 → 38.62 mm behind V2 (V2 at x=8)
+check(Math.abs(paraxialX(1.5) - LENS.t - 38.62) < 0.05, 'paraxial back focal length');
+check(traceSph(12, 1.5).x < paraxialX(1.5), 'marginal rays focus short');
+
+const S1 = { aper: 12, asph: 0, plane: 33 };  // plane: mm behind back vertex
+function rays1() {
+  const n = +$('s1n').value, Fp = paraxialX(n), list = [];
+  for (let i = 0; i < 60; i++) {
+    const h = S1.aper * (i + 0.5) / 60, r = traceSph(h, n); if (!r) continue;
+    let d = r.d;
+    if (S1.asph > 0) {                       // asphere: edge rays redirected toward the paraxial focus
+      const ix = Fp - r.P2[0], iy = -r.P2[1], L = Math.hypot(ix, iy);
+      d = [d[0] + (ix / L - d[0]) * S1.asph, d[1] + (iy / L - d[1]) * S1.asph];
+      const m = Math.hypot(...d); d = [d[0] / m, d[1] / m];
+    }
+    list.push({ h, P1: r.P1, P2: r.P2, d, x: r.P2[0] - r.P2[1] * d[0] / d[1] });
+  }
+  return { n, Fp, list };
+}
+const yAt = (r, X) => r.P2[1] + (X - r.P2[0]) * r.d[1] / r.d[0];
+function rmsAt(list, X) { let s = 0, w = 0; for (const r of list) { const y = yAt(r, X); s += r.h * y * y; w += r.h; } return Math.sqrt(s / w); }
+function bestFocus(list) {
+  const xs = list.map(r => r.x), a = Math.min(...xs) - 1, b = Math.max(...xs) + 1; let best = a, bv = 1e9;
+  for (let i = 0; i <= 200; i++) { const X = a + (b - a) * i / 200, v = rmsAt(list, X); if (v < bv) { bv = v; best = X; } }
+  return best;
+}
+function draw1() {
+  S1.aper = +$('s1a').value;
+  out('s1no', (+$('s1n').value).toFixed(2)); out('s1ao', S1.aper.toFixed(1) + ' mm');
+  const { ctx, W, H } = prep('c1'), K = 7, X0 = 90, Y0 = 170;
+  const px = x => X0 + x * K, py = y => Y0 - y * K;
+  const { n, Fp, list } = rays1(), t = LENS.t, Xs = t + S1.plane;
+  // axis
+  line(ctx, [[10, Y0], [W - 200, Y0]], tok('--line'), 1, [4, 4]);
+  // lens outline (back surface drawn amber when aspherical)
+  const hmax = 16;
+  ctx.fillStyle = tok('--ray') + '22'; ctx.beginPath();
+  for (let y = -hmax; y <= hmax; y += 0.5) { const x = LENS.R1 - Math.sqrt(LENS.R1 ** 2 - y * y); y === -hmax ? ctx.moveTo(px(x), py(y)) : ctx.lineTo(px(x), py(y)); }
+  for (let y = hmax; y >= -hmax; y -= 0.5) { const x = t + LENS.R2 + Math.sqrt(LENS.R2 ** 2 - y * y) - S1.asph * 1.2 * Math.pow(y / hmax, 4); ctx.lineTo(px(x), py(y)); }
+  ctx.closePath(); ctx.fill(); ctx.strokeStyle = tok('--ray'); ctx.lineWidth = 2; ctx.stroke();
+  if (S1.asph > 0.05) {
+    ctx.globalAlpha = S1.asph; ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 3; ctx.beginPath();
+    for (let y = -hmax; y <= hmax; y += 0.5) { const x = t + LENS.R2 + Math.sqrt(LENS.R2 ** 2 - y * y) - S1.asph * 1.2 * Math.pow(y / hmax, 4); y === -hmax ? ctx.moveTo(px(x), py(y)) : ctx.lineTo(px(x), py(y)); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    text(ctx, 'aspherical (drawn schematically)', px(t) + 8, py(hmax) - 6, tok('--accent'));
+  }
+  // rays (show 9 per side), coloured from centre (blue) to edge (rose)
+  const shown = list.filter((_, i) => i % 7 === 3);
+  for (const s of [1, -1]) for (const r of shown) {
+    const col = r.h / S1.aper > 0.66 ? tok('--rose') : tok('--ray');
+    line(ctx, [[px(-10), py(s * r.h)], [px(r.P1[0]), py(s * r.P1[1])], [px(r.P2[0]), py(s * r.P2[1])], [px(Xs), py(s * yAt(r, Xs))]], col, 1.2);
+  }
+  // focus markers
+  const marg = list[list.length - 1].x;
+  const mark = (x, col, label, dy, al) => { line(ctx, [[px(x), Y0 - 6], [px(x), Y0 + 6]], col, 2); text(ctx, label, px(x) + (al === 'left' ? 4 : -4), Y0 + dy, col, al); };
+  mark(Fp, tok('--ray'), 'paraxial', 22, 'left'); if (Math.abs(marg - Fp) > 0.15) mark(marg, tok('--rose'), 'marginal', 22, 'right');
+  // sensor plane
+  line(ctx, [[px(Xs), 20], [px(Xs), H - 20]], tok('--ink'), 2, [6, 5]);
+  text(ctx, 'sensor ⇆ drag', px(Xs), 16, tok('--ink'), 'center');
+  // spot inset
+  const ix = W - 180, iy = 20, iw = 166, ih = 190, cx = ix + iw / 2, cy = iy + 100, sc = 60;   // 60 px per mm
+  panelBox(ctx, ix, iy, iw, ih, 'blur spot at sensor');
+  ctx.save(); ctx.beginPath(); ctx.rect(ix, iy + 22, iw, ih - 44); ctx.clip();
+  ctx.fillStyle = '#000'; ctx.fillRect(ix + 1, iy + 22, iw - 2, ih - 44);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const r of list) { const rad = Math.abs(yAt(r, Xs)) * sc; ctx.strokeStyle = 'rgba(255,240,200,0.08)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Math.max(0.8, rad), 0, 7); ctx.stroke(); }
+  dot(ctx, cx, cy, 1.6, 'rgba(255,255,255,0.9)');
+  ctx.restore();
+  line(ctx, [[ix + 20, iy + ih - 12], [ix + 20 + sc * 0.5, iy + ih - 12]], tok('--muted'), 2);
+  text(ctx, '0.5 mm', ix + 26 + sc * 0.5, iy + ih - 8, tok('--muted'));
+  // readouts
+  const rms = rmsAt(list, Xs) * 2;   // diameter (2× rms radius)
+  setV('r1p', `${(Fp - t).toFixed(2)} mm`);
+  setV('r1m', `${(marg - t).toFixed(2)} mm`);
+  setV('r1l', `${Math.max(0, Fp - marg).toFixed(2)} mm`, Fp - marg > 1 ? 'warn' : 'ok');
+  setV('r1s', rms < 0.001 ? '< 1 µm' : `${(rms * 1000).toFixed(0)} µm ⌀`, rms > 0.1 ? 'bad' : rms > 0.02 ? 'warn' : 'ok');
+}
+function bestPlane() { return bestFocus(rays1().list) - LENS.t; }
+draggable('c1', (x) => { S1.plane = clamp((x - 90) / 7 - LENS.t, 20, 70); draw1(); });
+bind(['s1n', 's1a'], draw1);
+$('b1asph').addEventListener('click', () => {
+  const on = S1.asph < 0.5; pressed('b1asph', on, on ? 'Back surface: aspherical' : 'Make the back surface aspherical');
+  tween(S1, { asph: on ? 1 : 0 }, 700, draw1);
+});
+$('b1stop').addEventListener('click', () => {
+  const to = +$('s1a').value > 7 ? 6 : 15;
+  $('b1stop').textContent = to === 6 ? 'Open up' : 'Stop down';
+  animateValue('s1a', glide(+$('s1a').value, to, 20), 30, draw1);
+});
+$('b1best').addEventListener('click', () => tween(S1, { plane: bestPlane() }, 600, draw1));
+S1.plane = bestPlane();
+// self-check: aperture 12 → 6 shrinks the LSA by roughly 4× (h² rule)
+{ const l12 = paraxialX(1.5) - traceSph(12, 1.5).x, l6 = paraxialX(1.5) - traceSph(6, 1.5).x; check(l12 / l6 > 3.5 && l12 / l6 < 4.6, 'LSA ∝ h²'); }
+onRedraw(draw1);
+
+// ================= §2 Chromatic aberration =================
+const GLASS = { crown: { nd: 1.5168, V: 64.17 }, flint: { nd: 1.78472, V: 25.68 }, ld: { nd: 1.497, V: 81.54 } };
+const LF = 486.1, LD = 587.6, LC = 656.3;
+function nAt(g, lam) {                     // two-term Cauchy fit through nd and the Abbe number
+  const B = ((g.nd - 1) / g.V) / (1 / LF ** 2 - 1 / LC ** 2), A = g.nd - B / LD ** 2;
+  return A + B / lam ** 2;
+}
+const F0 = 50;
+function focal(kind, lam) {
+  const phi = 1 / F0;
+  if (kind !== 'achro') { const g = GLASS[kind]; return 1 / (phi * (nAt(g, lam) - 1) / (g.nd - 1)); }
+  const a = GLASS.crown, b = GLASS.flint, p1 = phi * a.V / (a.V - b.V), p2 = -phi * b.V / (a.V - b.V);
+  return 1 / (p1 * (nAt(a, lam) - 1) / (a.nd - 1) + p2 * (nAt(b, lam) - 1) / (b.nd - 1));
+}
+check(Math.abs(focal('achro', LF) - focal('achro', LC)) < 1e-6, 'achromat brings F and C together');
+check(Math.abs(focal('crown', LC) - focal('crown', LF) - F0 / 64.17) < 0.02, 'f/V rule for crown');
+const WL = [{ lam: 486, col: '#4c7dff', rgb: [0, 0.35, 1] }, { lam: 546, col: '#36c46a', rgb: [0, 1, 0.1] }, { lam: 656, col: '#ff4a3d', rgb: [1, 0, 0] }];
+const S2 = { plane: 50 };
+const N2 = [2.8, 4, 5.6, 8, 11, 16, 22];
+const Z2 = { x: 545, y: 18, w: 325, h: 200, sc: 100 };     // zoom panel: 100 px per mm, centred on 50 mm
+function draw2() {
+  const kind = $('s2g').value, N = N2[+$('s2N').value]; out('s2No', 'f/' + N);
+  const { ctx, W, H } = prep('c2'), K = 5.6, LX = 150, Y0 = 170, h = F0 / (2 * N);
+  const fs = WL.map(w => focal(kind, w.lam));
+  line(ctx, [[10, Y0], [520, Y0]], tok('--line'), 1, [4, 4]);
+  // lens drawing
+  if (kind === 'achro') { lensShape(ctx, LX - 6, Y0, 70, 12); ctx.fillStyle = tok('--accent') + '33'; ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 2; ctx.fillRect(LX + 6, Y0 - 66, 10, 132); ctx.strokeRect(LX + 6, Y0 - 66, 10, 132); text(ctx, 'crown + flint', LX, Y0 - 82, tok('--muted'), 'center'); }
+  else { lensShape(ctx, LX, Y0, 70, 12); text(ctx, $('s2g').selectedOptions[0].text.split(' (')[0], LX, Y0 - 82, tok('--muted'), 'center'); }
+  // rays (main panel): exaggerate heights ×3 for visibility
+  const hy = h * 3.2;
+  ctx.globalCompositeOperation = tok('--panel').toLowerCase() === '#ffffff' ? 'multiply' : 'screen';
+  WL.forEach((w, i) => { for (const s of [1, -1]) line(ctx, [[20, Y0 - s * hy], [LX, Y0 - s * hy], [LX + fs[i] * K, Y0], [LX + fs[i] * K + 50, Y0 + s * hy * 50 / (fs[i] * K)]], w.col, 1.4); });
+  ctx.globalCompositeOperation = 'source-over';
+  // zoom box marker on main panel
+  const zx = LX + (F0 - 1.6) * K;
+  ctx.strokeStyle = tok('--muted'); ctx.lineWidth = 1; ctx.strokeRect(zx, Y0 - 14, 3.2 * K, 28);
+  line(ctx, [[zx + 3.2 * K, Y0 - 14], [Z2.x, Z2.y]], tok('--line'), 1, [3, 3]);
+  line(ctx, [[zx + 3.2 * K, Y0 + 14], [Z2.x, Z2.y + Z2.h]], tok('--line'), 1, [3, 3]);
+  text(ctx, 'ray heights exaggerated', 20, H - 14, tok('--muted'));
+  // zoom panel
+  panelBox(ctx, Z2.x, Z2.y, Z2.w, Z2.h);
+  const zc = Z2.y + Z2.h / 2, zX = z => Z2.x + Z2.w / 2 + (z - F0) * Z2.sc;
+  ctx.save(); ctx.beginPath(); ctx.rect(Z2.x, Z2.y, Z2.w, Z2.h); ctx.clip();
+  line(ctx, [[Z2.x, zc], [Z2.x + Z2.w, zc]], tok('--line'), 1, [4, 4]);
+  WL.forEach((w, i) => {
+    const slope = h / fs[i];                        // mm of height per mm along axis
+    for (const s of [1, -1]) line(ctx, [[zX(F0 - 2), zc - s * slope * (fs[i] - (F0 - 2)) * Z2.sc], [zX(fs[i]), zc], [zX(F0 + 2), zc + s * slope * (F0 + 2 - fs[i]) * Z2.sc]], w.col, 1.6);
+    dot(ctx, zX(fs[i]), zc, 3.5, w.col);
+  });
+  line(ctx, [[zX(S2.plane), Z2.y + 4], [zX(S2.plane), Z2.y + Z2.h - 4]], tok('--ink'), 2, [6, 5]);
+  ctx.restore();
+  text(ctx, 'focus region ×17 · drag sensor', Z2.x + 8, Z2.y + 16, tok('--muted'));
+  line(ctx, [[Z2.x + 10, Z2.y + Z2.h - 10], [Z2.x + 10 + Z2.sc * 0.5, Z2.y + Z2.h - 10]], tok('--muted'), 2);
+  text(ctx, '0.5 mm', Z2.x + 16 + Z2.sc * 0.5, Z2.y + Z2.h - 6, tok('--muted'));
+  // blur discs at sensor
+  const bx = Z2.x, by = 228, bw = Z2.w, bh = 104;
+  ctx.fillStyle = '#000'; ctx.fillRect(bx, by, bw, bh);
+  text(ctx, 'what the sensor records', bx + 8, by + 16, '#bbb');
+  ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+  let worst = 0;
+  WL.forEach((w, i) => {
+    const dia = Math.abs(S2.plane - fs[i]) * h / fs[i] * 2; worst = Math.max(worst, dia);
+    const R = clamp(dia / 2 * 600, 2, 46), a = clamp(260 / (R * R), 0.25, 1);  // brightness ∝ 1/area
+    ctx.fillStyle = `rgba(${w.rgb.map(v => Math.round(v * 255)).join(',')},${a})`; ctx.beginPath(); ctx.arc(bx + bw / 2, by + bh / 2 + 6, R, 0, 7); ctx.fill();
+  });
+  ctx.restore();
+  setV('r2b', `${fs[0].toFixed(2)} mm`); setV('r2r', `${fs[2].toFixed(2)} mm`);
+  const gap = Math.abs(fs[2] - fs[0]);
+  setV('r2d', `${gap.toFixed(2)} mm`, gap > 0.5 ? 'bad' : gap > 0.1 ? 'warn' : 'ok');
+  setV('r2w', `${(worst * 1000).toFixed(0)} µm ≈ ${(worst / SENSOR.px).toFixed(0)} px`, worst > 0.02 ? 'warn' : 'ok');
+}
+draggable('c2', (x) => { if (x > Z2.x) { S2.plane = clamp(F0 + (x - Z2.x - Z2.w / 2) / Z2.sc, F0 - 1.6, F0 + 1.6); draw2(); } });
+bind(['s2g', 's2N'], () => tween(S2, { plane: focal($('s2g').value, 546) }, 500, draw2));
+S2.plane = focal('crown', 546);
+onRedraw(draw2);
+
+// lateral CA image
+const S2b = { comp: 0 };
+const off2 = document.createElement('canvas'); off2.width = 440; off2.height = 100;
+function draw2b() {
+  const L = +$('s2L').value / 100 * (1 - S2b.comp); out('s2Lo', $('s2L').value + '%');
+  const o = off2.getContext('2d'), img = o.createImageData(440, 100), d = img.data, cx = 220, cy = 50;
+  const pat = (x, y) => { const u = ((x - 220 + 13) % 40 + 40) % 40, v = ((y - 50 + 13) % 40 + 40) % 40; return u < 26 && v < 26 ? 1 : 0; };
+  const sc = [1 + L * 4, 1, 1 - L * 4];   // magnified ×4 so the effect is visible at this small size
+  for (let y = 0; y < 100; y++) for (let x = 0; x < 440; x++) {
+    const i = (y * 440 + x) * 4;
+    for (let c = 0; c < 3; c++) {
+      const sx = cx + (x + 0.5 - cx) / sc[c], sy = cy + (y + 0.5 - cy) / sc[c];
+      d[i + c] = pat(Math.floor(sx), Math.floor(sy)) * 235 + 10;
+    }
+    d[i + 3] = 255;
+  }
+  o.putImageData(img, 0, 0);
+  const { ctx, W, H } = prep('c2b'); ctx.imageSmoothingEnabled = false; ctx.drawImage(off2, 0, 0, W, H);
+  const tag = (s, x, al) => { ctx.font = '12px ui-monospace, Menlo, monospace'; const w = ctx.measureText(s).width + 10, x0 = al === 'right' ? x - w : al === 'center' ? x - w / 2 : x; ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(x0, H - 22, w, 18); text(ctx, s, x0 + 5, H - 9, '#eee'); };
+  tag('centre', W / 2, 'center'); tag('edge →', W - 6, 'right'); tag('← edge', 6, 'left'); tag('effect magnified ×4', 300, 'left');
+  const edgePx = L * GEAR.body.pxW / 2;
+  setV('r2f', `${edgePx.toFixed(0)} px each side`, edgePx > 3 ? 'warn' : 'ok'); setV('r2c', '0 px', 'ok');
+}
+check(Math.abs(0.01 * GEAR.body.pxW / 2 - 30.96) < 0.01, 'lateral CA 1% → 31 px at α6700 edge');
+bind('s2L', draw2b);
+$('b2comp').addEventListener('click', () => { const on = S2b.comp < 0.5; pressed('b2comp', on, 'Chromatic Aberration Comp.: ' + (on ? 'Auto' : 'Off')); tween(S2b, { comp: on ? 1 : 0 }, 600, draw2b); });
+onRedraw(draw2b);
+
+// ================= §3 Distortion =================
+const S3 = { comp: 0, k: -0.08, probe: [0.62, -0.55] };
+const FR = { x: 20, y: 20, w: 540, h: 360 }; FR.hd = Math.hypot(FR.w, FR.h) / 2;
+function distort(u, v) {                   // u,v normalised by half-diagonal
+  const k = S3.k * (1 - S3.comp), f = 1 + k * (u * u + v * v);
+  return [u * f, v * f];
+}
+function draw3() {
+  S3.k = +$('s3k').value; out('s3ko', S3.k.toFixed(3));
+  const { ctx, W, H } = prep('c3'), cx = FR.x + FR.w / 2, cy = FR.y + FR.h / 2, hd = FR.hd;
+  const P = (x, y) => { const [u, v] = distort((x - cx) / hd, (y - cy) / hd); return [cx + u * hd, cy + v * hd]; };
+  const pl = (pts, col, w) => line(ctx, pts.map(p => P(...p)), col, w);
+  ctx.save(); ctx.beginPath(); ctx.rect(FR.x, FR.y, FR.w, FR.h); ctx.clip();
+  ctx.fillStyle = '#9fb7c9'; ctx.fillRect(FR.x, FR.y, FR.w, FR.h);              // sky
+  // facade: filled with warped polygon
+  const fx0 = FR.x - 160, fx1 = FR.x + FR.w + 160, fy0 = FR.y + 40, fy1 = FR.y + FR.h + 160, seg = [];
+  for (let x = fx0; x <= fx1; x += 8) seg.push([x, fy0]); for (let y = fy0; y <= fy1; y += 8) seg.push([fx1, y]);
+  for (let x = fx1; x >= fx0; x -= 8) seg.push([x, fy1]); for (let y = fy1; y >= fy0; y -= 8) seg.push([fx0, y]);
+  ctx.fillStyle = '#b9845f'; ctx.beginPath(); seg.forEach((p, i) => { const q = P(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.fill();
+  // windows
+  for (let wy = fy0 + 22; wy < fy1; wy += 54) for (let wx = fx0 + 14; wx < fx1 - 20; wx += 50) {
+    const r = [[wx, wy], [wx + 26, wy], [wx + 26, wy + 32], [wx, wy + 32]], pts = [];
+    for (let e = 0; e < 4; e++) for (let s = 0; s < 4; s++) { const a = r[e], b = r[(e + 1) % 4]; pts.push([a[0] + (b[0] - a[0]) * s / 4, a[1] + (b[1] - a[1]) * s / 4]); }
+    ctx.fillStyle = '#2d3c4f'; ctx.beginPath(); pts.forEach((p, i) => { const q = P(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.fill();
+  }
+  // straight reference lines (roof line, pillars) as long polylines
+  const sampleH = y => { const a = []; for (let x = fx0; x <= fx1; x += 6) a.push([x, y]); return a; };
+  const sampleV = x => { const a = []; for (let y = FR.y - 160; y <= fy1; y += 6) a.push([x, y]); return a; };
+  pl(sampleH(fy0), '#f4efe6', 3);
+  for (let x = fx0 + 2; x < fx1; x += 100) pl(sampleV(x), 'rgba(255,255,255,0.55)', 1.5);
+  ctx.restore();
+  ctx.strokeStyle = tok('--ink'); ctx.lineWidth = 2; ctx.strokeRect(FR.x, FR.y, FR.w, FR.h);
+  // probe arrow (ideal → recorded)
+  const ix = cx + S3.probe[0] * FR.w / 2, iy = cy + S3.probe[1] * FR.h / 2, [qx, qy] = P(ix, iy);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ix, iy, 6, 0, 7); ctx.stroke();
+  if (Math.hypot(qx - ix, qy - iy) > 3) arrow(ctx, ix, iy, qx, qy, '#ffd166', 2.5);
+  dot(ctx, qx, qy, 5, '#ffd166');
+  // right panel: r_recorded vs r
+  const gx = 600, gy = 40, gs = 250;
+  panelBox(ctx, gx - 10, gy - 30, gs + 30, gs + 70, 'recorded r vs ideal r');
+  line(ctx, [[gx, gy + gs], [gx + gs, gy + gs]], tok('--muted'), 1); line(ctx, [[gx, gy + gs], [gx, gy]], tok('--muted'), 1);
+  line(ctx, [[gx, gy + gs], [gx + gs, gy]], tok('--muted'), 1, [5, 4]);
+  const kk = S3.k * (1 - S3.comp), curve = [];
+  for (let i = 0; i <= 40; i++) { const r = i / 40, rd = r * (1 + kk * r * r); curve.push([gx + r * gs * 0.9, gy + gs - rd * gs * 0.9]); }
+  line(ctx, curve, tok('--accent'), 2.5);
+  const rp = Math.hypot((ix - cx) / FR.hd, (iy - cy) / FR.hd);
+  dot(ctx, gx + rp * gs * 0.9, gy + gs - rp * (1 + kk * rp * rp) * gs * 0.9, 4.5, tok('--accent'));
+  text(ctx, 'ideal r →', gx + gs, gy + gs + 18, tok('--muted'), 'right');
+  text(ctx, 'centre', gx, gy + gs + 18, tok('--muted'));
+  text(ctx, 'corner = 0.9 of axis', gx + 4, gy + gs + 34, tok('--muted'));
+  // readouts
+  const type = Math.abs(kk) < 0.002 ? 'none' : kk < 0 ? 'barrel' : 'pincushion';
+  setV('r3t', type, type === 'none' ? 'ok' : 'warn');
+  setV('r3c', `${(kk * 100).toFixed(1)}%`);
+  setV('r3p', `${Math.abs(kk * SENSOR.diag / 2 / SENSOR.px).toFixed(0)} px`);
+  const st = 1 / (1 + 3 * S3.k);
+  setV('r3s', S3.k < 0 ? `×${st.toFixed(2)} (radial)` : S3.k > 0 ? `×${st.toFixed(2)} (squeezed)` : '×1.00', S3.k < -0.03 ? 'warn' : '');
+}
+check(Math.abs(0.05 * SENSOR.diag / 2 / SENSOR.px - 186) < 1.5, 'k1=-0.05 → 186 px corner shift');
+draggable('c3', (x, y) => { if (x < FR.x + FR.w) { S3.probe = [clamp((x - FR.x - FR.w / 2) / (FR.w / 2), -1, 1), clamp((y - FR.y - FR.h / 2) / (FR.h / 2), -1, 1)]; draw3(); } });
+bind('s3k', draw3);
+$('b3barrel').addEventListener('click', () => animateValue('s3k', glide(+$('s3k').value, -0.1, 18), 30, draw3));
+$('b3pin').addEventListener('click', () => animateValue('s3k', glide(+$('s3k').value, 0.05, 18), 30, draw3));
+$('b3comp').addEventListener('click', () => { const on = S3.comp < 0.5; pressed('b3comp', on, 'Distortion Comp.: ' + (on ? 'Auto' : 'Off')); tween(S3, { comp: on ? 1 : 0 }, 700, draw3); });
+onRedraw(draw3);
+
+// ================= §4 Vignetting =================
+const S4 = { comp: 0, probe: [0.97, 0.96] };
+const N4 = [2.8, 3.2, 3.5, 4, 4.5, 5, 5.6, 6.3, 8, 11];
+function circOverlap(r1, r2, d) {
+  if (d >= r1 + r2) return 0;
+  if (d <= Math.abs(r1 - r2)) return Math.PI * Math.min(r1, r2) ** 2;
+  const a = r1 * r1 * Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1)), b = r2 * r2 * Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2));
+  return a + b - 0.5 * Math.sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2));
+}
+const VG = { barrelR: 1.0, k: 0.75 };        // illustrative: barrel edge radius = wide-open pupil; offset = 0.75·tanθ
+function vig(rmm, f, N) {
+  const th = Math.atan(rmm / f), c4 = Math.pow(Math.cos(th), 4), a = 2.8 / N;
+  const mech = circOverlap(a, VG.barrelR, VG.k * Math.tan(th)) / (Math.PI * a * a);
+  return { th, c4, mech, a, d: VG.k * Math.tan(th) };
+}
+check(Math.abs(Math.log2(vig(SENSOR.diag / 2, 18, 2.8).c4) + 1.363) < 0.01, 'cos⁴ at 18 mm corner ≈ −1.36 stops');
+check(vig(SENSOR.diag / 2, 18, 8).mech > 0.999, 'no mechanical vignetting at f/8');
+const off4 = document.createElement('canvas'); off4.width = 240; off4.height = 160;
+const IM4 = { x: 10, y: 10, w: 480, h: 320 };
+function draw4() {
+  const f = +$('s4f').value, N = N4[+$('s4N').value]; out('s4fo', f + ' mm'); out('s4No', 'f/' + N);
+  const o = off4.getContext('2d'), img = o.createImageData(240, 160), d = img.data;
+  for (let j = 0; j < 160; j++) for (let i = 0; i < 240; i++) {
+    const xm = (i + 0.5 - 120) / 120 * SENSOR.w / 2, ym = (j + 0.5 - 80) / 80 * SENSOR.h / 2;
+    const v = vig(Math.hypot(xm, ym), f, N), g = v.c4 * v.mech, gain = 1 + (1 / Math.max(g, 0.05) - 1) * S4.comp;
+    const mortar = (j % 10 === 0) || ((i + (Math.floor(j / 10) % 2) * 10) % 20 === 0);
+    const base = mortar ? 0.55 : 0.82, k = 0.85 * base * g * gain;
+    const p = (j * 240 + i) * 4; d[p] = toSRGB(k * 1.0); d[p + 1] = toSRGB(k * 0.93); d[p + 2] = toSRGB(k * 0.86); d[p + 3] = 255;
+  }
+  o.putImageData(img, 0, 0);
+  const { ctx, W, H } = prep('c4');
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off4, IM4.x, IM4.y, IM4.w, IM4.h);
+  const px = IM4.x + IM4.w / 2 + S4.probe[0] * IM4.w / 2, py = IM4.y + IM4.h / 2 + S4.probe[1] * IM4.h / 2;
+  ctx.strokeStyle = tok('--ink'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 7, 0, 7); ctx.stroke(); dot(ctx, px, py, 3, tok('--accent'));
+  line(ctx, [[IM4.x + IM4.w / 2, IM4.y + IM4.h / 2], [IM4.x + IM4.w, IM4.y + IM4.h]], 'rgba(0,0,0,0.25)', 1, [4, 4]);
+  // probe values
+  const rm = Math.hypot(S4.probe[0] * SENSOR.w / 2, S4.probe[1] * SENSOR.h / 2), v = vig(rm, f, N);
+  // pupil view
+  const pvx = 510, pvy = 10, pw = 360, ph = 150, pcx = pvx + 110, pcy = pvy + 82, ps = 48;
+  panelBox(ctx, pvx, pvy, pw, ph, 'aperture seen from the dot');
+  ctx.save(); ctx.beginPath(); ctx.arc(pcx + v.d * ps, pcy, VG.barrelR * ps, 0, 7); ctx.clip();
+  dot(ctx, pcx, pcy, v.a * ps, tok('--accent')); ctx.restore();
+  ctx.strokeStyle = tok('--accent'); ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(pcx, pcy, v.a * ps, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = tok('--muted'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pcx + v.d * ps, pcy, VG.barrelR * ps, 0, 7); ctx.stroke();
+  text(ctx, `open: ${(v.mech * 100).toFixed(0)}%`, pvx + 220, pvy + 60, tok('--ink'));
+  text(ctx, v.mech < 0.995 ? "cat's eye" : 'full circle', pvx + 220, pvy + 80, tok('--muted'));
+  text(ctx, 'amber = aperture', pvx + 220, pvy + 110, tok('--accent'));
+  text(ctx, 'grey = barrel edge', pvx + 220, pvy + 128, tok('--muted'));
+  // diagonal profile
+  const gx = 550, gy = 186, gw = 310, gh = 120;
+  panelBox(ctx, 510, 170, 360, 160, '');
+  text(ctx, 'brightness along diagonal (stops)', 518, 186, tok('--muted'));
+  const sy = s => gy + 14 + (-s / 2.5) * (gh - 14);     // 0 .. −2.5 stops
+  for (const s of [0, -1, -2]) { line(ctx, [[gx, sy(s)], [gx + gw, sy(s)]], tok('--line'), 1); text(ctx, String(s), gx - 6, sy(s) + 4, tok('--muted'), 'right'); }
+  const series = [[v2 => v2.c4, tok('--ray')], [v2 => v2.mech, tok('--rose')], [v2 => v2.c4 * v2.mech * (1 + (1 / Math.max(v2.c4 * v2.mech, 0.05) - 1) * S4.comp), tok('--accent')]];
+  series.forEach(([fn, col], si) => { const pts = []; for (let i = 0; i <= 40; i++) { const vv = vig(i / 40 * SENSOR.diag / 2, f, N); pts.push([gx + i / 40 * gw, sy(Math.max(-2.5, Math.log2(Math.max(fn(vv), 1e-3))))]); } line(ctx, pts, col, si === 2 ? 2.5 : 1.5); });
+  text(ctx, 'centre', gx, gy + gh + 16, tok('--muted')); text(ctx, 'corner', gx + gw, gy + gh + 16, tok('--muted'), 'right');
+  text(ctx, 'cos⁴', gx + gw - 120, 186, tok('--ray')); text(ctx, 'mech.', gx + gw - 80, 186, tok('--rose')); text(ctx, 'total', gx + gw - 30, 186, tok('--accent'));
+  const c4s = Math.log2(v.c4), ms = Math.log2(Math.max(v.mech, 1e-3)), tot = (c4s + ms) * (1 - S4.comp);
+  setV('r4a', `${(v.th * 180 / Math.PI).toFixed(1)}°`);
+  setV('r4c', stopsTxt(c4s)); setV('r4m', stopsTxt(ms), ms < -0.3 ? 'warn' : 'ok');
+  setV('r4t', stopsTxt(tot) + (S4.comp > 0.5 ? ' (compensated)' : ''), tot < -1 ? 'bad' : tot < -0.4 ? 'warn' : 'ok');
+}
+draggable('c4', (x, y) => { if (x < IM4.x + IM4.w) { S4.probe = [clamp((x - IM4.x - IM4.w / 2) / (IM4.w / 2), -0.97, 0.97), clamp((y - IM4.y - IM4.h / 2) / (IM4.h / 2), -0.96, 0.96)]; draw4(); } });
+bind(['s4f', 's4N'], draw4);
+$('b4comp').addEventListener('click', () => { const on = S4.comp < 0.5; pressed('b4comp', on, 'Shading Comp.: ' + (on ? 'Auto' : 'Off')); tween(S4, { comp: on ? 1 : 0 }, 600, draw4); });
+onRedraw(draw4);
+
+// ================= §5 Blur budget =================
+const DESIGN = { single: { A: 4000, C: 60 }, multi: { A: 110, C: 6 } };   // µm·N³ and µm·N, illustrative
+const S5 = { lA: Math.log(DESIGN.multi.A), lC: Math.log(DESIGN.multi.C) };
+const blurs = N => { const ab = Math.exp(S5.lA) / N ** 3 + Math.exp(S5.lC) / N, df = airy(N) * 1000; return { ab, df, tot: Math.hypot(ab, df) }; };
+check(Math.abs(airy(8) * 1000 - 10.736) < 0.01, 'Airy disk at f/8 ≈ 10.7 µm');
+const G5 = { x: 70, y: 20, w: 780, h: 250, nMin: Math.log(2.8), nMax: Math.log(22), bMin: Math.log(1), bMax: Math.log(400) };
+const gxN = N => G5.x + (Math.log(N) - G5.nMin) / (G5.nMax - G5.nMin) * G5.w;
+const gyB = b => G5.y + G5.h - (Math.log(clamp(b, 0.5, 600)) - G5.bMin) / (G5.bMax - G5.bMin) * G5.h;
+function draw5() {
+  const N = FSTOPS_THIRD[+$('s5N').value]; out('s5No', 'f/' + N);
+  const { ctx, W, H } = prep('c5');
+  for (const b of [1, 3, 10, 30, 100, 300]) { line(ctx, [[G5.x, gyB(b)], [G5.x + G5.w, gyB(b)]], tok('--line'), 1); text(ctx, b + ' µm', G5.x - 6, gyB(b) + 4, tok('--muted'), 'right'); }
+  for (const n of FSTOPS) { line(ctx, [[gxN(n), G5.y], [gxN(n), G5.y + G5.h]], tok('--line'), 1); text(ctx, 'f/' + n, gxN(n), G5.y + G5.h + 18, tok('--muted'), 'center'); }
+  line(ctx, [[G5.x, gyB(SENSOR.px * 1000)], [G5.x + G5.w, gyB(SENSOR.px * 1000)]], tok('--ink'), 1.2, [6, 4]);
+  text(ctx, '1 pixel (3.76 µm)', G5.x + G5.w - 4, gyB(SENSOR.px * 1000) - 6, tok('--ink'), 'right');
+  const curve = fn => { const pts = []; for (let i = 0; i <= 120; i++) { const n = Math.exp(G5.nMin + (G5.nMax - G5.nMin) * i / 120); pts.push([gxN(n), gyB(fn(blurs(n)))]); } return pts; };
+  ctx.save(); ctx.beginPath(); ctx.rect(G5.x, G5.y, G5.w, G5.h); ctx.clip();
+  line(ctx, curve(b => b.ab), tok('--rose'), 2); line(ctx, curve(b => b.df), tok('--ray'), 2); line(ctx, curve(b => b.tot), tok('--accent'), 3.5);
+  ctx.restore();
+  // sweet spot
+  let best = 2.8, bv = 1e9; for (const n of FSTOPS_THIRD) { const t = blurs(n).tot; if (t < bv) { bv = t; best = n; } }
+  dot(ctx, gxN(best), gyB(bv), 6, tok('--ok')); text(ctx, 'sharpest', gxN(best), gyB(bv) - 12, tok('--ok'), 'center');
+  const b = blurs(N);
+  line(ctx, [[gxN(N), G5.y], [gxN(N), G5.y + G5.h]], tok('--ink'), 2);
+  dot(ctx, gxN(N), gyB(b.tot), 5, tok('--ink'));
+  text(ctx, 'aberrations', G5.x + 8, gyB(blurs(2.8).ab) + (blurs(2.8).ab > 300 ? 18 : -8), tok('--rose'));
+  text(ctx, 'diffraction', gxN(20), gyB(blurs(20).df) + 18, tok('--ray'), 'right');
+  setV('r5a', `${b.ab.toFixed(1)} µm`); setV('r5d', `${b.df.toFixed(1)} µm`);
+  setV('r5t', `${b.tot.toFixed(1)} µm ≈ ${(b.tot / (SENSOR.px * 1000)).toFixed(1)} px`, b.tot < 2.5 * SENSOR.px * 1000 ? 'ok' : b.tot < 6 * SENSOR.px * 1000 ? 'warn' : 'bad');
+  setV('r5s', 'f/' + best, 'ok');
+}
+draggable('c5', (x) => { const n = Math.exp(G5.nMin + clamp((x - G5.x) / G5.w, 0, 1) * (G5.nMax - G5.nMin)); let bi = 0; FSTOPS_THIRD.forEach((v, i) => { if (Math.abs(Math.log(v / n)) < Math.abs(Math.log(FSTOPS_THIRD[bi] / n))) bi = i; }); $('s5N').value = bi; draw5(); });
+bind('s5N', draw5);
+const pick5 = k => { pressed('b5single', k === 'single'); pressed('b5multi', k === 'multi'); tween(S5, { lA: Math.log(DESIGN[k].A), lC: Math.log(DESIGN[k].C) }, 700, draw5); };
+$('b5single').addEventListener('click', () => pick5('single')); $('b5multi').addEventListener('click', () => pick5('multi'));
+onRedraw(draw5);
+
+// ================= §5b Ghosts and coatings =================
+const S6 = { R: 0.002, sun: [0.75, -0.6] };
+const SURF = 2 * GEAR.sigma.groups;
+check(Math.abs(Math.pow(0.96, 20) - 0.442) < 0.001, 'bare-glass transmission over 20 surfaces');
+check(Math.abs(Math.pow((1.5 - 1.38 ** 2) / (1.5 + 1.38 ** 2), 2) - 0.0141) < 0.0005, 'MgF2 single-layer reflectance on n=1.5');
+function draw6() {
+  const { ctx, W, H } = prep('c6'), fx = 20, fy = 20, fw = 330, fh = 220, cx = fx + fw / 2, cy = fy + fh / 2;
+  const pairs = SURF * (SURF - 1) / 2, ghost = pairs * S6.R * S6.R, T = Math.pow(1 - S6.R, SURF);
+  ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
+  const g = ctx.createLinearGradient(0, fy, 0, fy + fh); g.addColorStop(0, '#24324d'); g.addColorStop(1, '#6b5560'); ctx.fillStyle = g; ctx.fillRect(fx, fy, fw, fh);
+  ctx.fillStyle = '#1a1a22'; ctx.fillRect(fx, fy + fh * 0.72, fw, fh * 0.28);
+  ctx.fillStyle = `rgba(255,240,220,${clamp(ghost * 1.6, 0, 0.6)})`; ctx.fillRect(fx, fy, fw, fh);      // veiling flare
+  const sx = cx + S6.sun[0] * fw / 2, sy = cy + S6.sun[1] * fh / 2;
+  const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 46); sg.addColorStop(0, '#fffbe8'); sg.addColorStop(0.25, 'rgba(255,220,150,0.9)'); sg.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 46, 0, 7); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  [[-0.35, 10, '#7fd4ff'], [-0.8, 18, '#b7ff9a'], [-1.25, 30, '#ff9ad5'], [0.45, 7, '#ffd27f'], [-0.15, 5, '#c9a7ff']].forEach(([t, r, col]) => {
+    const a = clamp(ghost * 2.4 * 0.5 / Math.sqrt(r / 10), 0.05, 0.75);
+    ctx.globalAlpha = a; ctx.fillStyle = col; polygon(ctx, cx + (sx - cx) * t, cy + (sy - cy) * t, r, 7); ctx.fill();
+  });
+  ctx.restore(); ctx.globalAlpha = 1;
+  line(ctx, [[sx, sy], [cx - (sx - cx) * 1.4, cy - (sy - cy) * 1.4]], 'rgba(255,255,255,0.25)', 1, [3, 4]);
+  ctx.strokeStyle = tok('--ink'); ctx.lineWidth = 2; ctx.strokeRect(fx, fy, fw, fh);
+  text(ctx, 'drag the sun', fx + 8, fy + fh - 8, '#ddd');
+  // lens stack sketch: 10 groups, reflections drawn as small arcs
+  const lx = 390, ly = 130;
+  text(ctx, '10 groups → 20 glass-air surfaces', lx, 36, tok('--muted'));
+  for (let i = 0; i < 10; i++) { const x = lx + 18 + i * 44, hh = 50 + 18 * Math.sin(i * 0.9 + 0.5); lensShape(ctx, x, ly, hh, i % 3 === 1 ? 13 : 9); }
+  line(ctx, [[lx - 10, ly - 20], [lx + 460, ly - 20]], '#ffd166', 2);
+  for (let i = 0; i < 6; i++) { const x1 = lx + 26 + i * 70, x2 = x1 + 44; ctx.globalAlpha = clamp(S6.R * 18, 0.12, 0.9); line(ctx, [[x2, ly - 20], [x2 - 22, ly + 4], [x1, ly + 28], [x1 + 40, ly + 52]], tok('--rose'), 1.5, [3, 3]); }
+  ctx.globalAlpha = 1;
+  text(ctx, 'direct light', lx, 56, '#d9a400');
+  text(ctx, 'double reflections → ghosts', lx + 110, 56, tok('--rose'));
+  // transmission bar
+  const bx = lx, by = 236, bw = 460;
+  ctx.fillStyle = tok('--line'); ctx.fillRect(bx, by, bw, 14); ctx.fillStyle = tok('--ok'); ctx.fillRect(bx, by, bw * T, 14);
+  text(ctx, `light reaching sensor ${(T * 100).toFixed(0)}%`, bx, by - 6, tok('--ink'));
+  setV('r6s', String(SURF)); setV('r6t', `${(T * 100).toFixed(1)}%`, T < 0.6 ? 'bad' : T < 0.85 ? 'warn' : 'ok');
+  setV('r6g', `${(ghost * 100).toFixed(ghost < 0.01 ? 2 : 0)}% of direct`, ghost > 0.1 ? 'bad' : ghost > 0.01 ? 'warn' : 'ok');
+}
+draggable('c6', (x, y) => { if (x < 350) { S6.sun = [clamp((x - 185) / 165, -1.1, 1.1), clamp((y - 130) / 110, -1.1, 1.1)]; draw6(); } });
+$('s6c').addEventListener('change', () => tween(S6, { R: +$('s6c').value }, 600, draw6));
+onRedraw(draw6);
+
+initChapter();
+</script>
+</body>
+</html>

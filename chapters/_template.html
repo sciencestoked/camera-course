@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>N · Chapter title · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="N">
+<header class="ch">
+  <div class="eyebrow">Chapter N · Part name</div>
+  <h1>Chapter title</h1>
+  <p class="lede">One or two sentences: the question this chapter answers.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul><li>…</li></ul></div>
+    <div><h3>You need</h3><ul><li><a href="01-light.html">Chapter 1</a></li></ul></div>
+  </div>
+</header>
+<main>
+  <section class="block">
+    <h2>Section heading</h2>
+    <div class="story"><p>Intuition first. Define <dfn>new terms</dfn> where they first appear.</p></div>
+    <div class="math">$$N = \frac{f}{D}$$</div>
+    <div class="sim">
+      <canvas id="c1" data-w="880" data-h="300" style="aspect-ratio:880/300"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="s1">Control <output id="s1o"></output></label><input type="range" id="s1" min="0" max="100" value="50"></div>
+      </div>
+      <div class="readout"><div class="metric"><div class="k">Readout</div><div class="v" id="r1"></div></div></div>
+      <p class="caption">What the reader is looking at.</p>
+    </div>
+    <div class="try"><strong>Try this:</strong> a specific action and what to notice.</div>
+    <div class="camera"><strong>Try on your camera:</strong> a concrete exercise with the real camera.</div>
+  </section>
+
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Question?</p>
+      <button data-why="Explanation.">Wrong option</button>
+      <button data-ok data-why="Explanation.">Right option</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul><li>…</li></ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+function draw1() {
+  const v = +$('s1').value; out('s1o', v);
+  const { ctx, W, H } = prep('c1');
+  dot(ctx, W * v / 100, H / 2, 10, tok('--accent'));
+  setV('r1', v.toFixed(0));
+}
+bind('s1', draw1); onRedraw(draw1);
+initChapter();
+</script>
+</body>
+</html>

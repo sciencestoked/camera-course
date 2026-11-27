@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>1 · Light &amp; photons · Photon to Pixel</title>
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body data-chapter="1">
+<header class="ch">
+  <div class="eyebrow">Chapter 1 · Light</div>
+  <h1>Light &amp; photons</h1>
+  <p class="lede">A camera is a machine for counting light. Before any lens or sensor makes sense, you need a working picture of what light is, how its colour is set, how its brightness is counted, and why photographers measure it in doublings.</p>
+  <div class="goals">
+    <div><h3>You'll learn</h3><ul>
+      <li>Two useful models of light: rays and photons</li>
+      <li>How wavelength sets colour and photon energy</li>
+      <li>Why brightness is a photon count, and why that count is always a little random</li>
+      <li>The inverse-square law, diffuse vs mirror reflection, and stops</li>
+    </ul></div>
+    <div><h3>You need</h3><ul><li>Nothing. This is the starting point.</li><li>Takes ~40 min</li></ul></div>
+  </div>
+</header>
+<main>
+
+  <!-- ================= 1. Wavelength & colour ================= -->
+  <section class="block">
+    <h2>Light is a wave that arrives in packets</h2>
+    <div class="story">
+      <p><dfn>Light</dfn> is energy travelling through space. In empty space it moves at about 300,000 km per second, fast enough to circle the Earth seven times in one second. Physicists describe it with two models, and a photographer needs both.</p>
+      <p>The first is the <dfn>ray</dfn> model. A ray is a straight line showing the path light takes. Rays travel in straight lines until they hit something. Shadows have sharp edges because of this. Most of this course draws light as rays, because rays are what lenses bend.</p>
+      <p>The second model is the <dfn>wave</dfn>. Light is a ripple in electric and magnetic fields. The distance from one crest of the ripple to the next is the <dfn>wavelength</dfn>, written λ (the Greek letter lambda). Visible wavelengths are tiny, from about 380 to 750 <dfn>nanometres</dfn> (nm). One nanometre is a millionth of a millimetre. Your eye reads wavelength as <dfn>colour</dfn>: short wavelengths look violet and blue, long ones look orange and red. Shorter than violet is ultraviolet; longer than red is infrared. Neither is visible.</p>
+      <p>The third idea joins the two. Light is delivered in tiny, indivisible packets called <dfn>photons</dfn>. A dim light is a thin trickle of photons; a bright light is a flood. Each photon carries a fixed amount of energy that depends only on its wavelength: shorter wavelength, more energy. A camera sensor works by catching individual photons (Chapter 9).</p>
+    </div>
+    <div class="sim">
+      <canvas id="cSpec" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Visible spectrum with a draggable wavelength marker and the matching wave"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="wl">Wavelength <output id="wlo"></output></label><input type="range" id="wl" min="380" max="750" step="1" value="550"></div>
+        <div class="row" role="group" aria-label="Jump to a colour">
+          <button data-wl="450">Blue 450 nm</button><button data-wl="530">Green 530 nm</button><button data-wl="650">Red 650 nm</button>
+        </div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Wavelength λ</div><div class="v" id="rWl"></div></div>
+        <div class="metric"><div class="k">Colour seen</div><div class="v" id="rCol"></div></div>
+        <div class="metric"><div class="k">Frequency</div><div class="v" id="rFreq"></div></div>
+        <div class="metric"><div class="k">Photon energy</div><div class="v" id="rE"></div></div>
+      </div>
+      <p class="caption">Drag along the rainbow bar (or use the slider). The wave below is drawn to the same relative scale: red waves are about twice as long as violet ones. The bottom bar shows the energy of one photon.</p>
+    </div>
+    <div class="story"><p>The energy of one photon follows a simple rule. Divide a fixed constant by the wavelength. The constant <i>h</i> is Planck's constant and <i>c</i> is the speed of light; together they make 1240 when energy is in electronvolts (eV, a tiny energy unit suited to single particles) and wavelength is in nanometres.</p></div>
+    <div class="math">$$E = \frac{hc}{\lambda} \approx \frac{1240\ \text{eV}\cdot\text{nm}}{\lambda} \qquad f = \frac{c}{\lambda}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> Green light at λ = 550 nm: E = 1240 / 550 ≈ <b>2.25 eV</b>. Red at 700 nm: 1240 / 700 ≈ 1.77 eV. Violet at 400 nm: 1240 / 400 = 3.10 eV. A violet photon carries about 1.75 times the energy of a red one. The frequency f is how many crests pass per second: for 550 nm, f = 3×10⁸ / 550×10⁻⁹ ≈ 545 trillion per second (545 THz).</p></div>
+    <div class="try"><strong>Try this:</strong> drag from 380 nm to 750 nm. Watch the wave stretch and the energy bar shrink. Both numbers come from the same λ, so colour, wavelength and photon energy are three names for one property.</div>
+    <details><summary>Deep dive: where the 1240 comes from</summary>
+      <p>h = 6.626×10⁻³⁴ J·s and c = 2.998×10⁸ m/s, so hc = 1.986×10⁻²⁵ J·m. One electronvolt is 1.602×10⁻¹⁹ J and one nanometre is 10⁻⁹ m. Dividing gives hc ≈ 1239.84 eV·nm, usually rounded to 1240.</p>
+      <p>The colour band edges shown on the bar (violet below about 450 nm, green from about 500 to 565 nm, red above about 625 nm) are approximate. Different sources draw them a few nanometres apart, and the edges of the visible range itself vary between people.</p>
+    </details>
+  </section>
+
+  <!-- ================= 2. Photon rain ================= -->
+  <section class="block">
+    <h2>Brightness is a photon count, and counts are random</h2>
+    <div class="story">
+      <p>A <dfn>pixel</dfn> (short for picture element) is one tiny light-catching square on a camera sensor. The Sony α6700 has about 26 million of them, each about 3.8 µm (micrometres, thousandths of a millimetre) wide. During a photo, each pixel counts the photons that land on it. More photons means a brighter pixel. <dfn>Brightness</dfn>, for a camera, is just that count.</p>
+      <p>Photons do not arrive on a neat schedule. They arrive at random moments, like raindrops on paving stones. Even under perfectly even light, two neighbouring pixels catch slightly different numbers. This randomness is built into light itself; no better camera can remove it. Chapter 9 calls it <dfn>shot noise</dfn>.</p>
+      <p>The key fact: if a pixel expects N photons on average, the typical scatter around N is about √N. With few photons, the scatter is large compared with the signal, and the image looks grainy. With many photons, the scatter shrinks in proportion and the image looks smooth.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cRain" data-w="880" data-h="300" style="aspect-ratio:880/300" aria-label="Photons landing on a grid of pixels, with a histogram of counts"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="rate">Brightness (photons per pixel per second) <output id="rateo"></output></label><input type="range" id="rate" min="0" max="1000" value="500"></div>
+        <div class="ctl"><label for="expo">Exposure time <output id="expoo"></output></label><input type="range" id="expo" min="0.1" max="4" step="0.1" value="1"></div>
+        <div class="row"><button class="go" id="rainGo">Open shutter again</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Expected so far N</div><div class="v" id="rN"></div></div>
+        <div class="metric"><div class="k">Measured average</div><div class="v" id="rMean"></div></div>
+        <div class="metric"><div class="k">Measured scatter</div><div class="v" id="rStd"></div></div>
+        <div class="metric"><div class="k">Prediction √N</div><div class="v" id="rSqrt"></div></div>
+        <div class="metric"><div class="k">Scatter ÷ average</div><div class="v" id="rRel"></div></div>
+      </div>
+      <p class="caption">Left: 200 pixels under perfectly even light. Each flash is a photon landing; each square's grey level is its count (mid-grey = the expected count). Right: how many pixels caught each count. The amber line marks N; the blue band marks N ± √N.</p>
+    </div>
+    <div class="math">$$\text{scatter} \approx \sqrt{N} \qquad \frac{\text{scatter}}{\text{signal}} \approx \frac{\sqrt{N}}{N} = \frac{1}{\sqrt{N}}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> A pixel expecting 100 photons typically gets 100 ± 10: a 10% wobble, clearly visible as grain. A pixel expecting 10,000 photons gets 10,000 ± 100: a 1% wobble, hard to see. Collecting 100 times more light made the image 10 times cleaner, because √100 = 10.</p></div>
+    <div class="try"><strong>Try this:</strong> set brightness near 5 photons per second. The grid looks like static, and the histogram is wide. Now raise it to several thousand. The grid smooths out and the scatter ÷ average drops. Then go back to a low brightness and raise the exposure time instead: collecting for longer does the same job.</div>
+    <div class="camera"><strong>Try on your camera:</strong> photograph a plain wall twice, once in good light at ISO 100 and once in a dim room at ISO 6400 with the same framing. Zoom to 100% on each. The dim shot is grainy mostly because each pixel caught far fewer photons.</div>
+  </section>
+
+  <!-- ================= 3. Inverse square ================= -->
+  <section class="block">
+    <h2>The inverse-square law: light thins out with distance</h2>
+    <div class="story">
+      <p>A small lamp sends photons outward in every direction. Think of a fixed bundle of those rays, a pyramid with its tip at the lamp. At 1 m from the lamp, the pyramid's cross-section has some area. At 2 m it is twice as wide and twice as tall, so it covers four times the area. The same photons are now spread over four times the area, so each square centimetre gets a quarter as many.</p>
+      <p><dfn>Intensity</dfn> here means light per unit area, the thing a subject's skin or a sensor pixel actually receives. Doubling the distance cuts it to a quarter. Tripling cuts it to a ninth. This is the <dfn>inverse-square law</dfn>.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cInv" data-w="880" data-h="320" style="aspect-ratio:880/320" aria-label="A draggable lamp lighting a fixed card, with a front view of photons landing"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="dist">Lamp to card distance <output id="disto"></output></label><input type="range" id="dist" min="0.5" max="4.5" step="0.01" value="1"></div>
+        <div class="row" role="group" aria-label="Jump to a distance"><button data-d="1">1 m</button><button data-d="2">2 m</button><button data-d="4">4 m</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Distance</div><div class="v" id="rD"></div></div>
+        <div class="metric"><div class="k">Intensity vs 1 m</div><div class="v" id="rI"></div></div>
+        <div class="metric"><div class="k">Change vs 1 m</div><div class="v" id="rIs"></div></div>
+        <div class="metric"><div class="k">Photons on card</div><div class="v" id="rHits"></div></div>
+      </div>
+      <p class="caption">Drag the lamp left or right. Left: side view of a fixed bundle of rays. Right: the same bundle seen face-on where it reaches the card. The 400 dots are the same photons every time; only the share that lands on the card changes.</p>
+    </div>
+    <div class="math">$$I \propto \frac{1}{d^{2}} \qquad \frac{I_2}{I_1} = \left(\frac{d_1}{d_2}\right)^{2}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> A person stands 1 m from a table lamp, then steps back to 2 m. The light on the face drops to (1/2)² = 1/4. Stepping back to 3 m gives (1/3)² = 1/9, about 11%. The law holds for small sources like bulbs and flashes. The Sun is so far away that walking across a street changes the distance by a negligible fraction, so sunlight does not fade as you move.</p></div>
+    <div class="try"><strong>Try this:</strong> click 1 m, then 2 m. Count roughly: about a quarter of the photons still hit the card. Then click 4 m: a sixteenth. Notice the steep drop near the lamp and the slow drop far away.</div>
+    <div class="camera"><strong>Try on your camera:</strong> in a dark room, light a sheet of paper with one lamp. In manual (M) mode with fixed settings, photograph it with the lamp 1 m away and then 2 m away. The second photo is about 2 stops darker (see the last section), and the histogram shifts left.</div>
+  </section>
+
+  <!-- ================= 4. Diffuse vs specular ================= -->
+  <section class="block">
+    <h2>Mirror and matte: how surfaces send light onward</h2>
+    <div class="story">
+      <p>Most things you photograph do not make their own light. They <dfn>reflect</dfn> light that falls on them. A ray striking a surface bounces off at the same angle it arrived, measured from the <dfn>normal</dfn> (the line standing straight up from the surface). This is the <dfn>law of reflection</dfn>.</p>
+      <p>On a smooth surface such as a mirror or still water, every patch faces the same way, so a parallel beam leaves as a parallel beam. That is <dfn>specular reflection</dfn>. You see the light only if your eye is right where the beam goes.</p>
+      <p>Paper, skin, fabric and walls are rough at a microscopic scale. Each tiny facet tilts a different way, so each ray bounces in a different direction. That is <dfn>diffuse reflection</dfn>. The result matters enormously: <strong>every point on a matte object sends light out in nearly all directions</strong>. That is why you can see a page from anywhere in the room. It is also the starting problem of Chapter 3: a camera receives light from every point of the scene, from every direction at once, and must sort it out.</p>
+    </div>
+    <div class="sim">
+      <canvas id="cRef" data-w="880" data-h="340" style="aspect-ratio:880/340" aria-label="A light beam reflecting off a surface whose roughness can be changed"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="rough">Surface roughness <output id="rougho"></output></label><input type="range" id="rough" min="0" max="1" step="0.01" value="0"></div>
+        <div class="ctl"><label for="ang">Light angle from the normal <output id="ango"></output></label><input type="range" id="ang" min="10" max="75" step="1" value="35"></div>
+        <div class="row" role="group" aria-label="Surface presets"><button data-r="0">Mirror</button><button data-r="0.25">Satin</button><button data-r="1">Paper</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Incoming angle</div><div class="v" id="rTi"></div></div>
+        <div class="metric"><div class="k">Mirror direction</div><div class="v" id="rTr"></div></div>
+        <div class="metric"><div class="k">Spread of bounced rays</div><div class="v" id="rSpread"></div></div>
+        <div class="metric"><div class="k">Rays reaching camera</div><div class="v" id="rCam"></div></div>
+      </div>
+      <p class="caption">Drag the lamp (top left) or the camera (top right) around the arc. Each facet obeys the law of reflection; only the facet tilts change with roughness. The facet picture is a simplified model of real surfaces.</p>
+    </div>
+    <div class="math">$$\theta_{\text{out}} = \theta_{\text{in}} \quad \text{(measured from each facet's own normal)}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> A lamp shines at 35° from the normal. A mirror sends the beam out at 35° on the other side. A camera placed at 60° on that side receives nothing from the mirror, so the mirror looks dark from there. Replace the mirror with paper and the camera at 60° collects about 8% of the rays in this model, and a similar share from most other positions, so the paper looks evenly lit from almost any viewpoint.</p></div>
+    <div class="try"><strong>Try this:</strong> start on Mirror and drag the camera until it sits in the beam: the readout jumps from 0% to a large share. Switch to Paper and drag the camera anywhere: it always receives some light. Satin sits in between, which is what a glossy highlight on skin or a car looks like.</div>
+    <div class="camera"><strong>Try on your camera:</strong> photograph a glossy magazine cover near a window. Move the camera a little left and right. The bright glare (specular) slides across the page, while the printed colours (diffuse) stay put.</div>
+  </section>
+
+  <!-- ================= 5. Stops ================= -->
+  <section class="block">
+    <h2>Stops: counting light in doublings</h2>
+    <div class="story">
+      <p>Scenes span enormous ranges of brightness. Bright sunshine delivers a few hundred times more light than a well-lit room. Writing these as plain numbers is awkward, and your eye does not see them that way anyway: it judges brightness by ratios.</p>
+      <p>Photographers therefore count in <dfn>stops</dfn>. One stop means a factor of two in light. Plus one stop is double the light; minus one stop is half. Two stops is four times; three stops is eight times; ten stops is 1024 times. This kind of scale, where each step multiplies instead of adds, is a <dfn>logarithmic scale</dfn>. Every exposure control on the camera (aperture, shutter speed, ISO) is marked in stops, which is why the idea comes first.</p>
+      <p>A related scale is <dfn>EV</dfn> (exposure value), a brightness rating for scenes where each step is one stop. Chapter 13 defines it properly. For now, use it as a ladder: typical home lighting is around EV 5, a bright interior around EV 7, and full sun around EV 15 (typical published values; real scenes vary).</p>
+    </div>
+    <div class="sim">
+      <canvas id="cStop" data-w="880" data-h="320" style="aspect-ratio:880/320" aria-label="Doubling ladder of 17 bars with two draggable markers"></canvas>
+      <div class="controls">
+        <div class="ctl"><label for="sa">Darker scene (EV) <output id="sao"></output></label><input type="range" id="sa" min="0" max="16" step="1" value="7"></div>
+        <div class="ctl"><label for="sb">Brighter scene (EV) <output id="sbo"></output></label><input type="range" id="sb" min="0" max="16" step="1" value="15"></div>
+        <div class="row" role="group" aria-label="Bar scale"><button id="scaleLin" aria-pressed="false">Plain (linear) heights</button><button id="scaleLog" aria-pressed="true">Stops (log) heights</button></div>
+      </div>
+      <div class="readout">
+        <div class="metric"><div class="k">Difference</div><div class="v" id="rDs"></div></div>
+        <div class="metric"><div class="k">Light ratio</div><div class="v" id="rRatio"></div></div>
+        <div class="metric"><div class="k">Written out</div><div class="v" id="rSame"></div></div>
+      </div>
+      <p class="caption">Each bar has twice the light of the bar to its left. Drag on the ladder to move the nearer marker. In plain heights, the dim end flattens to nothing; in stop heights, every doubling gets equal space.</p>
+    </div>
+    <div class="math">$$\text{stops} = \log_2\!\left(\frac{L_2}{L_1}\right) \qquad \frac{L_2}{L_1} = 2^{\,\text{stops}}$$</div>
+    <div class="story"><p><strong>Worked example.</strong> Full sun at about EV 15 against a bright room at about EV 7 is 8 stops: 2⁸ = <b>256 times</b> more light. Back to the lamp: moving it from 1 m to 2 m gave 1/4 of the light, and log₂(1/4) = −2, so that is −2 stops. Fractional stops work too: 3 m gives 1/9, which is log₂(1/9) ≈ −3.2 stops.</p></div>
+    <div class="try"><strong>Try this:</strong> set the markers to EV 5 and EV 15, then switch between plain and stop heights. In plain heights the EV 5 bar is invisible next to EV 15, although it is a perfectly usable indoor scene. That is why the log scale wins.</div>
+    <div class="camera"><strong>Try on your camera:</strong> find the exposure compensation control (marked ±). Each full number is one stop. Take a shot at 0, +1 and −1 of the same scene: the +1 frame collects twice the light of the 0 frame, the −1 frame half.</div>
+  </section>
+
+  <!-- ================= Quiz ================= -->
+  <section class="block">
+    <h2>Check yourself</h2>
+    <div class="quiz"><p class="q">Which photon carries the most energy?</p>
+      <button data-why="Red has the longest wavelength of these, and energy goes as 1/λ, so red photons carry the least.">A red photon at 650 nm</button>
+      <button data-why="Green sits in the middle: 1240/530 ≈ 2.3 eV.">A green photon at 530 nm</button>
+      <button data-ok data-why="Shortest wavelength means the most energy: 1240/420 ≈ 2.95 eV, against about 1.9 eV for red.">A violet photon at 420 nm</button>
+      <button data-why="Photon energy depends on wavelength through E = hc/λ, so they cannot all be equal.">They all carry the same energy</button>
+    </div>
+    <div class="quiz"><p class="q">A pixel expects 400 photons. About how much does its count typically wobble?</p>
+      <button data-why="Zero would mean light arrives on a perfect schedule. Photon arrivals are random, so there is always some scatter.">Not at all</button>
+      <button data-ok data-why="The scatter is about √N = √400 = 20, a 5% wobble.">About ± 20 photons</button>
+      <button data-why="That would be a 50% wobble. The scatter grows only as √N, so it is far smaller than N/2 at this level.">About ± 200 photons</button>
+      <button data-why="Scatter is about √N, not N. √400 = 20.">About ± 400 photons</button>
+    </div>
+    <div class="quiz"><p class="q">A flash lights a subject from 1.5 m. The subject moves to 3 m. What happens to the light on the subject?</p>
+      <button data-why="Halving would be true if the light spread along one line. It spreads over an area that grows with distance squared.">Half as much (−1 stop)</button>
+      <button data-ok data-why="Double the distance gives (1/2)² = 1/4 of the light, which is −2 stops.">A quarter as much (−2 stops)</button>
+      <button data-why="(1/3)² would apply if the distance tripled. Here it only doubled.">A ninth as much</button>
+      <button data-why="The inverse-square law applies to small sources like a flash. Only very distant sources such as the Sun stay constant.">No change</button>
+    </div>
+    <div class="quiz"><p class="q">Why can a camera photograph a sheet of paper from almost any angle, but sees a mirror's reflection of a lamp only from one spot?</p>
+      <button data-why="Paper does not emit light; it reflects light from the room, just as a mirror does.">Paper makes its own light</button>
+      <button data-ok data-why="Paper's rough surface scatters each ray in a different direction (diffuse), while a mirror sends a parallel beam out as a parallel beam (specular).">Paper's rough surface sends light out in nearly all directions; a mirror sends it in one direction</button>
+      <button data-why="Both obey the same law of reflection at each tiny facet. Only the facet orientations differ.">Paper does not obey the law of reflection</button>
+      <button data-why="Colour does not set the direction of reflection; surface roughness does.">Paper is white and mirrors are silver</button>
+    </div>
+    <div class="quiz"><p class="q">A scene gets 3 stops brighter. By how much did the light increase?</p>
+      <button data-why="That would be adding, not doubling. Each stop doubles the light.">3 times</button>
+      <button data-why="6 is 3 doublings added together. Stops multiply: 2 × 2 × 2.">6 times</button>
+      <button data-ok data-why="2³ = 8. Each stop doubles the previous amount.">8 times</button>
+      <button data-why="9 would be 3², which is the inverse-square law pattern, not the stop scale.">9 times</button>
+    </div>
+  </section>
+
+  <section class="block takeaways">
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Rays model where light goes; photons model how it is delivered. Wavelength sets colour and photon energy: E ≈ 1240 / λ(nm) eV.</li>
+      <li>For a camera, brightness is a photon count per pixel. Arrivals are random, so a count of N wobbles by about √N. More light means relatively less wobble.</li>
+      <li>Light from a small source spreads over an area that grows as distance squared, so intensity falls as 1/d².</li>
+      <li>Rough (matte) surfaces send light from every point in nearly all directions. A camera therefore receives light from every point in the scene at once.</li>
+      <li>One stop is a factor of two in light. Stops add while light multiplies: n stops = 2ⁿ times the light.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/auto-render.min.js"></script>
+<script src="../assets/optics.js"></script>
+<script src="../assets/core.js"></script>
+<script>
+// ---------- chapter helpers ----------
+const HC = 1239.84;                 // eV·nm
+const C_LIGHT = 299792458;          // m/s
+function wl2rgb(w, a = 1) {         // approximate visible-wavelength colour (Bruton-style fit)
+  let r = 0, g = 0, b = 0;
+  if (w < 440) { r = (440 - w) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; }
+  else if (w < 510) { g = 1; b = (510 - w) / 20; } else if (w < 580) { r = (w - 510) / 70; g = 1; }
+  else if (w < 645) { r = 1; g = (645 - w) / 65; } else { r = 1; }
+  const f = w < 420 ? 0.3 + 0.7 * (w - 380) / 40 : w > 700 ? 0.3 + 0.7 * (750 - w) / 50 : 1;
+  const c = x => Math.round(255 * Math.pow(clamp(x * f, 0, 1), 0.8));
+  return `rgba(${c(r)},${c(g)},${c(b)},${a})`;
+}
+const colourName = w => w < 450 ? 'violet' : w < 485 ? 'blue' : w < 500 ? 'cyan' : w < 565 ? 'green' : w < 590 ? 'yellow' : w < 625 ? 'orange' : 'red';
+const photonEV = w => HC / w;
+// Runs fn(t) every frame while the canvas is on screen (static if reduced motion).
+function animLoop(id, fn) {
+  if (reduceMotion || !('IntersectionObserver' in window)) return;
+  let on = false;
+  const step = t => { if (!on) return; fn(t); requestAnimationFrame(step); };
+  new IntersectionObserver(e => { const was = on; on = e[0].isIntersecting; if (on && !was) requestAnimationFrame(step); }).observe($(id));
+}
+function gauss(R) { let u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); }
+function poisson(m, R) {
+  if (m <= 0) return 0;
+  if (m > 30) return Math.max(0, Math.round(m + Math.sqrt(m) * gauss(R)));
+  const L = Math.exp(-m); let k = 0, p = 1;
+  do { k++; p *= R(); } while (p > L);
+  return k - 1;
+}
+// self-checks for key numbers in the text
+if (Math.abs(photonEV(550) - 2.254) > 0.005) throw new Error('self-check: E(550 nm)');
+if (Math.abs(photonEV(400) - 3.10) > 0.005) throw new Error('self-check: E(400 nm)');
+if (Math.abs(C_LIGHT / 550e-9 / 1e12 - 545) > 1) throw new Error('self-check: f(550 nm)');
+{ const R = rng(99); let s = 0, s2 = 0; const n = 4000;
+  for (let i = 0; i < n; i++) { const k = poisson(100, R); s += k; s2 += k * k; }
+  const mean = s / n, sd = Math.sqrt(s2 / n - mean * mean);
+  if (Math.abs(mean - 100) > 1.5 || Math.abs(sd - 10) > 1) throw new Error('self-check: poisson ' + mean + ' ' + sd); }
+if (Math.abs(Math.log2(Math.pow(2, 15 - 7)) - 8) > 1e-9 || Math.abs(Math.log2(1 / 9) + 3.17) > 0.01) throw new Error('self-check: stops');
+
+// ---------- 1. spectrum ----------
+const sp = { w: 550 };
+const SX0 = 50, SX1 = 830;
+const wToX = w => SX0 + (w - 380) / 370 * (SX1 - SX0);
+const xToW = x => clamp(380 + (x - SX0) / (SX1 - SX0) * 370, 380, 750);
+let wavePhase = 0;
+function drawSpec() {
+  const w = sp.w; $('wl').value = Math.round(w); out('wlo', `${Math.round(w)} nm`);
+  const { ctx } = prep('cSpec'), ink = tok('--ink'), mut = tok('--muted');
+  for (let x = SX0; x < SX1; x++) { ctx.fillStyle = wl2rgb(xToW(x + 0.5)); ctx.fillRect(x, 38, 1.2, 42); }
+  text(ctx, '← ultraviolet (invisible)', SX0, 28, mut);
+  text(ctx, 'infrared (invisible) →', SX1, 28, mut, 'right');
+  for (let t = 400; t <= 750; t += 50) { const x = wToX(t); line(ctx, [[x, 80], [x, 86]], mut, 1); text(ctx, t + ' nm', x, 100, mut, 'center'); }
+  const mx = wToX(w);
+  line(ctx, [[mx, 34], [mx, 84]], ink, 2.5);
+  ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(mx - 7, 30); ctx.lineTo(mx + 7, 30); ctx.lineTo(mx, 38); ctx.fill();
+  // wave, drawn so that pixel length is proportional to wavelength
+  const lam = w * 0.22, y0 = 178, A = 38, col = wl2rgb(w);
+  line(ctx, [[SX0, y0], [SX1, y0]], tok('--line'), 1);
+  ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath();
+  for (let x = SX0; x <= SX1; x += 2) { const y = y0 - A * Math.sin(2 * Math.PI * (x - SX0) / lam - wavePhase); x === SX0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.stroke();
+  // wavelength bracket between two crests
+  let xc = SX0 + lam * ((wavePhase + Math.PI / 2) / (2 * Math.PI)); xc = SX0 + 120 + ((xc - SX0 - 120) % lam + lam) % lam;
+  line(ctx, [[xc, y0 - A - 4], [xc, y0 - A - 22]], ink, 1); line(ctx, [[xc + lam, y0 - A - 4], [xc + lam, y0 - A - 22]], ink, 1);
+  arrow(ctx, xc + lam / 2, y0 - A - 15, xc + 2, y0 - A - 15, ink, 1.2); arrow(ctx, xc + lam / 2, y0 - A - 15, xc + lam - 2, y0 - A - 15, ink, 1.2);
+  text(ctx, `λ = ${Math.round(w)} nm`, xc + lam + 10, y0 - A - 11, ink);
+  // photon energy bar
+  const E = photonEV(w), bw = (E / 3.3) * 560;
+  text(ctx, 'energy of one photon', SX0, 252, mut);
+  ctx.fillStyle = tok('--line'); ctx.fillRect(SX0, 260, 560, 18);
+  ctx.fillStyle = col; ctx.fillRect(SX0, 260, bw, 18);
+  text(ctx, `${E.toFixed(2)} eV`, SX0 + 572, 274, ink, 'left', '600 13px ui-monospace, Menlo, monospace');
+  ctx.font = '12px ui-monospace, Menlo, monospace';
+  setV('rWl', `${Math.round(w)} nm`); setV('rCol', colourName(w));
+  setV('rFreq', `${Math.round(C_LIGHT / (w * 1e-9) / 1e12)} THz`); setV('rE', `${E.toFixed(2)} eV`);
+}
+draggable('cSpec', x => { sp.w = xToW(x); drawSpec(); });
+bind('wl', () => { sp.w = +$('wl').value; drawSpec(); });
+$$('[data-wl]').forEach(b => b.addEventListener('click', () => tween(sp, { w: +b.dataset.wl }, 600, drawSpec)));
+onRedraw(drawSpec);
+animLoop('cSpec', t => { wavePhase = t / 1000 * 3; drawSpec(); });
+
+// ---------- 2. photon rain ----------
+const COLS = 20, ROWS = 10, CELL = 25, GX = 20, GY = 30;
+const rateMap = logMap(1, 10000);
+const rain = { counts: new Float64Array(COLS * ROWS), prog: 0, flashes: [], running: false };
+const R2 = rng(2024);
+const rainN = () => rateMap.val(+$('rate').value) * +$('expo').value;
+function addPhotons(frac) {
+  const N = rainN(), hit = [];
+  for (let i = 0; i < rain.counts.length; i++) { const k = poisson(N * frac, R2); if (k) { rain.counts[i] += k; hit.push(i); } }
+  const now = performance.now();
+  for (let j = 0; j < Math.min(24, hit.length); j++) {
+    const i = hit[Math.floor(R2() * hit.length)];
+    rain.flashes.push({ x: GX + (i % COLS + 0.15 + 0.7 * R2()) * CELL, y: GY + (Math.floor(i / COLS) + 0.15 + 0.7 * R2()) * CELL, t: now });
+  }
+}
+function rainStart() {
+  rain.counts.fill(0); rain.prog = 0; rain.flashes = [];
+  if (reduceMotion) { addPhotons(1); rain.prog = 1; drawRain(); return; }
+  if (rain.running) return;
+  rain.running = true; let last = performance.now();
+  const step = now => {
+    const frac = Math.min(Math.min(50, now - last) / 2200, 1 - rain.prog); last = now;
+    addPhotons(frac); rain.prog += frac; drawRain();
+    if (rain.prog < 1 - 1e-9) requestAnimationFrame(step); else { rain.running = false; rain.flashes = []; drawRain(); }
+  };
+  requestAnimationFrame(step);
+}
+function drawRain() {
+  const rate = rateMap.val(+$('rate').value), T = +$('expo').value, N = rate * T;
+  out('rateo', rate < 10 ? rate.toFixed(1) : Math.round(rate).toLocaleString('en')); out('expoo', `${T.toFixed(1)} s`);
+  const { ctx } = prep('cRain'), ink = tok('--ink'), mut = tok('--muted');
+  text(ctx, `200 pixels · ${rain.running ? 'shutter open… ' + Math.round(rain.prog * 100) + '%' : 'exposure done'}`, GX, 20, mut);
+  for (let i = 0; i < rain.counts.length; i++) {
+    const v = Math.round(255 * clamp(rain.counts[i] / (2 * N), 0, 1));
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(GX + (i % COLS) * CELL, GY + Math.floor(i / COLS) * CELL, CELL - 1, CELL - 1);
+  }
+  const now = performance.now();
+  rain.flashes = rain.flashes.filter(f => now - f.t < 260);
+  rain.flashes.forEach(f => {
+    const a = 1 - (now - f.t) / 260;
+    ctx.globalAlpha = a; line(ctx, [[f.x, f.y - 14], [f.x, f.y]], '#ffd27a', 1.5); dot(ctx, f.x, f.y, 2.5, '#fff3c4'); ctx.globalAlpha = 1;
+  });
+  // histogram
+  const HX = 560, HW = 300, HY0 = 262, HH = 200;
+  let s = 0, s2 = 0; rain.counts.forEach(k => { s += k; s2 += k * k; });
+  const n = rain.counts.length, mean = s / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean));
+  const Ns = N * Math.max(rain.prog, 1e-3), sq = Math.sqrt(Ns), lo = Math.max(0, Math.floor(Ns - 4 * sq - 1)), hi = Math.ceil(Ns + 4 * sq + 1);
+  const nb = Math.min(24, hi - lo), bwid = (hi - lo) / nb, bins = new Array(nb).fill(0);
+  rain.counts.forEach(k => { const b = Math.floor((k - lo) / bwid); if (b >= 0 && b < nb) bins[b]++; });
+  const xOf = v => HX + (v - lo) / (hi - lo) * HW, top = Math.max(8, ...bins);
+  ctx.fillStyle = tok('--ray') + '33'; ctx.fillRect(xOf(Ns - sq), HY0 - HH, xOf(Ns + sq) - xOf(Ns - sq), HH);
+  bins.forEach((c, b) => { const h = c / top * (HH - 10); ctx.fillStyle = tok('--muted'); ctx.fillRect(xOf(lo + b * bwid) + 1, HY0 - h, Math.max(1, HW / nb - 2), h); });
+  line(ctx, [[xOf(Ns), HY0 - HH], [xOf(Ns), HY0]], tok('--accent'), 2);
+  line(ctx, [[HX, HY0], [HX + HW, HY0]], ink, 1);
+  text(ctx, 'how many pixels caught each count', HX, 20, mut);
+  text(ctx, String(lo), HX, HY0 + 16, mut); text(ctx, String(hi), HX + HW, HY0 + 16, mut, 'right');
+  text(ctx, `${rain.running ? 'so far ' : ''}N = ${Ns < 10 ? Ns.toFixed(1) : Math.round(Ns)}`, xOf(Ns), HY0 - HH - 6, tok('--accent'), 'center');
+  text(ctx, 'photons per pixel →', (HX + HX + HW) / 2, HY0 + 16, mut, 'center');
+  const fmt = v => v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en');
+  setV('rN', fmt(Ns)); setV('rMean', fmt(mean)); setV('rStd', '± ' + fmt(sd)); setV('rSqrt', '± ' + fmt(sq));
+  const rel = mean > 0 ? sd / mean : 1;
+  setV('rRel', `${(rel * 100).toFixed(rel < 0.1 ? 1 : 0)}%`, rel > 0.2 ? 'bad' : rel > 0.05 ? 'warn' : 'ok');
+}
+let _rainT; bind(['rate', 'expo'], () => { drawRain(); clearTimeout(_rainT); _rainT = setTimeout(rainStart, 120); });
+$('rainGo').addEventListener('click', rainStart);
+onRedraw(drawRain); rainStart();
+
+// ---------- 3. inverse square ----------
+const inv = { d: 1 };
+const CARDX = 520, PXM = 100, CARD = 0.5, AXY = 170;
+const INV_PTS = (() => { const R = rng(5), p = []; for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) p.push([(i + R()) / 20 - 0.5, (j + R()) / 20 - 0.5]); return p; })();  // jittered grid: random-looking but even
+function drawInv() {
+  const d = inv.d; $('dist').value = d; out('disto', `${d.toFixed(2)} m`);
+  const { ctx } = prep('cInv'), ink = tok('--ink'), mut = tok('--muted'), amb = tok('--accent');
+  const lx = CARDX - d * PXM;
+  // side view (clipped)
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 560, 320); ctx.clip();
+  const half = x => 0.5 * (x - lx);        // cone half-width in px: cone is 1 m wide at 1 m
+  ctx.fillStyle = 'rgba(255,190,90,0.13)'; ctx.beginPath(); ctx.moveTo(lx, AXY); ctx.lineTo(600, AXY - half(600)); ctx.lineTo(600, AXY + half(600)); ctx.fill();
+  line(ctx, [[lx, AXY], [600, AXY - half(600)]], amb, 1.2); line(ctx, [[lx, AXY], [600, AXY + half(600)]], amb, 1.2);
+  [1, 2, 3, 4].forEach(k => { const x = lx + k * PXM; if (x < CARDX - 4) { line(ctx, [[x, AXY - half(x)], [x, AXY + half(x)]], mut, 1, [3, 4]); text(ctx, `${k} m: ${k}×${k}`, x + 3, Math.max(14, AXY - half(x) - 4), mut); } });
+  ctx.restore();
+  line(ctx, [[0, 300], [560, 300]], tok('--line'), 1);
+  const g = ctx.createRadialGradient(lx, AXY, 0, lx, AXY, 26); g.addColorStop(0, '#fff6dc'); g.addColorStop(0.35, '#ffbf55'); g.addColorStop(1, 'rgba(255,170,60,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, AXY, 26, 0, 7); ctx.fill();
+  text(ctx, 'lamp (drag)', lx, AXY + 44, ink, 'center');
+  ctx.fillStyle = ink; ctx.fillRect(CARDX - 3, AXY - CARD * PXM / 2, 6, CARD * PXM);
+  text(ctx, 'card', CARDX, AXY + CARD * PXM / 2 + 18, ink, 'center');
+  arrow(ctx, lx + 30, 292, CARDX, 292, mut, 1); arrow(ctx, CARDX - 30, 292, lx, 292, mut, 1);
+  text(ctx, `${d.toFixed(2)} m`, (lx + CARDX) / 2, 286, ink, 'center');
+  // front view inset: bundle cross-section at the card, scaled to fill the box
+  const BX = 600, BY = 45, BS = 240, wCone = Math.max(d, CARD);
+  text(ctx, 'face-on view at the card', BX, 30, mut);
+  ctx.fillStyle = 'rgba(255,190,90,0.10)'; ctx.fillRect(BX, BY, BS, BS);
+  ctx.strokeStyle = amb; ctx.lineWidth = 1; ctx.strokeRect(BX, BY, BS, BS);
+  const cs = BS * CARD / wCone, cx0 = BX + (BS - cs) / 2, cy0 = BY + (BS - cs) / 2;
+  let hits = 0;
+  INV_PTS.forEach(([u, v]) => {
+    const px = BX + BS / 2 + u * BS, py = BY + BS / 2 + v * BS, inCard = px >= cx0 && px <= cx0 + cs && py >= cy0 && py <= cy0 + cs;
+    if (inCard) hits++; dot(ctx, px, py, inCard ? 2.4 : 1.6, inCard ? amb : mut);
+  });
+  ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(cx0, cy0, cs, cs);
+  text(ctx, `bundle: ${wCone.toFixed(2)} m wide`, BX, BY + BS + 18, mut);
+  const I = Math.min(1 / (d * d), 4);   // below 0.5 m the whole bundle lands on the card
+  setV('rD', `${d.toFixed(2)} m`); setV('rI', `${(I * 100).toFixed(I < 0.1 ? 1 : 0)}%`);
+  setV('rIs', fmtStops(Math.log2(I)), Math.log2(I) < -2.5 ? 'warn' : ''); setV('rHits', `${hits} of 400 (expect ${Math.round(Math.min(400, 100 / (d * d)))})`);
+}
+draggable('cInv', x => { if (x < 560) { inv.d = clamp((CARDX - x) / PXM, 0.5, 4.5); drawInv(); } });
+bind('dist', () => { inv.d = +$('dist').value; drawInv(); });
+$$('[data-d]').forEach(b => b.addEventListener('click', () => tween(inv, { d: +b.dataset.d }, 700, drawInv)));
+onRedraw(drawInv);
+
+// ---------- 4. diffuse vs specular ----------
+const ref = { r: 0, ti: 35, cam: 60 };
+const RX0 = 440, RY0 = 270, ARC = 200, NRAY = 15, NCALC = 400;
+const FACET = (() => { const R = rng(31); return Array.from({ length: NCALC }, () => gauss(R)); })();
+const toXY = (deg, side) => [RX0 + side * ARC * Math.sin(deg * Math.PI / 180), RY0 - ARC * Math.cos(deg * Math.PI / 180)];
+function bounce(i, total) {                 // reflect incoming ray i off its facet; returns [hitX, dirX, dirY] or null
+  const ti = ref.ti * Math.PI / 180, dx = Math.sin(ti), dy = Math.cos(ti);   // travelling down-right (canvas y down)
+  const hx = RX0 - 40 + 80 * (i + 0.5) / total;
+  const tilt = clamp(FACET[i % NCALC] * ref.r * 0.6, -1.3, 1.3), nx = Math.sin(tilt), ny = -Math.cos(tilt);
+  const dn = dx * nx + dy * ny, rx = dx - 2 * dn * nx, ry = dy - 2 * dn * ny;
+  return ry < -0.02 ? [hx, rx, ry] : null;  // rays aimed back into the surface are dropped (absorbed or re-bounced)
+}
+function drawRef() {
+  $('rough').value = ref.r; $('ang').value = Math.round(ref.ti);
+  out('rougho', ref.r < 0.05 ? 'smooth' : ref.r > 0.7 ? 'rough' : ref.r.toFixed(2)); out('ango', `${Math.round(ref.ti)}°`);
+  const { ctx } = prep('cRef'), ink = tok('--ink'), mut = tok('--muted'), amb = tok('--accent'), ray = tok('--ray');
+  // surface with microfacets
+  ctx.fillStyle = tok('--panel2'); ctx.fillRect(120, RY0, 640, 60);
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let x = 120, k = 0; x <= 760; x += 8, k++) { const y = RY0 + ref.r * 5 * FACET[(k * 7) % NCALC]; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.stroke();
+  line(ctx, [[RX0, RY0], [RX0, RY0 - ARC - 20]], mut, 1, [4, 4]); text(ctx, 'normal', RX0 + 4, RY0 - ARC - 8, mut);
+  ctx.strokeStyle = tok('--line'); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(RX0, RY0, ARC, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
+  const [lx, ly] = toXY(ref.ti, -1), [cx, cy] = toXY(ref.cam, 1);
+  const ti = ref.ti * Math.PI / 180, dx = Math.sin(ti), dy = Math.cos(ti);
+  // incoming beam
+  for (let i = 0; i < NRAY; i++) { const hx = RX0 - 40 + 80 * (i + 0.5) / NRAY, t = ARC - 26; arrow(ctx, hx - dx * t, RY0 - dy * t, hx - dx * 6, RY0 - dy * 6, amb, 1.2); }
+  // reflected rays (draw a subset, compute stats on all)
+  let n = 0, s = 0, s2 = 0, toCam = 0;
+  const camDir = Math.atan2(cx - RX0, RY0 - cy);
+  for (let i = 0; i < NCALC; i++) {
+    const b = bounce(i, NCALC); if (!b) continue;
+    const [hx, rx, ry] = b, a = Math.atan2(rx, -ry);
+    n++; s += a; s2 += a * a;
+    const px = cx - hx, py = cy - RY0;                       // camera relative to hit point
+    if (px * rx + py * ry > 0 && Math.abs(px * ry - py * rx) < 18) toCam++;   // ray passes through the 36 px camera body
+  }
+  for (let i = 0; i < NRAY * 2; i++) { const b = bounce(Math.floor(i * NCALC / (NRAY * 2)), NCALC); if (!b) continue; const [hx, rx, ry] = b; arrow(ctx, hx, RY0, hx + rx * 200, RY0 + ry * 200, ray, 1.1); }
+  // lamp & camera handles
+  const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, 22); g.addColorStop(0, '#fff6dc'); g.addColorStop(0.4, '#ffbf55'); g.addColorStop(1, 'rgba(255,170,60,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, 22, 0, 7); ctx.fill(); text(ctx, 'lamp', lx - 26, ly - 14, ink, 'right');
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-camDir);
+  ctx.fillStyle = ink; ctx.fillRect(-16, -14, 32, 22); ctx.fillRect(-7, 8, 14, 8); ctx.restore();
+  text(ctx, 'camera', cx + 26, cy - 10, ink);
+  // camera acceptance cone
+  ctx.globalAlpha = 0.15; ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(cx, cy);
+  ctx.lineTo(RX0 - 40, RY0); ctx.lineTo(RX0 + 40, RY0); ctx.fill(); ctx.globalAlpha = 1;
+  const sd = n ? Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) * 180 / Math.PI : 0;
+  setV('rTi', `${Math.round(ref.ti)}°`); setV('rTr', `${Math.round(ref.ti)}° other side`);
+  setV('rSpread', `± ${sd.toFixed(sd < 1 ? 1 : 0)}°`); setV('rCam', `${Math.round(100 * toCam / NCALC)}%`, toCam ? 'ok' : 'bad');
+}
+draggable('cRef', (x, y) => {
+  const deg = Math.atan2(x - RX0, RY0 - y) * 180 / Math.PI;
+  if (deg < 0) ref.ti = clamp(-deg, 10, 75); else ref.cam = clamp(deg, 10, 80);
+  drawRef();
+});
+bind('rough', () => { ref.r = +$('rough').value; drawRef(); });
+bind('ang', () => { ref.ti = +$('ang').value; drawRef(); });
+$$('[data-r]').forEach(b => b.addEventListener('click', () => tween(ref, { r: +b.dataset.r }, 700, drawRef)));
+onRedraw(drawRef);
+
+// ---------- 5. stops ladder ----------
+const st = { k: 1 };   // 0 = linear heights, 1 = log heights
+const LX0 = 60, LBW = 44, LBASE = 250, LH = 200;
+const EVMARK = { 5: 'home', 7: 'bright room', 15: 'full sun' };
+function drawStop() {
+  const a = +$('sa').value, b = +$('sb').value, lo = Math.min(a, b), hi = Math.max(a, b);
+  out('sao', `EV ${a}`); out('sbo', `EV ${b}`);
+  const { ctx } = prep('cStop'), ink = tok('--ink'), mut = tok('--muted');
+  text(ctx, st.k > 0.5 ? 'bar height = stops (each step looks equal)' : 'bar height = amount of light (each bar doubles)', LX0, 22, mut);
+  for (let i = 0; i <= 16; i++) {
+    const hLin = Math.pow(2, i) / 65536 * LH, hLog = (i + 1) / 17 * LH, h = Math.max(1, (1 - st.k) * hLin + st.k * hLog);
+    const x = LX0 + i * LBW, inRange = i > lo && i <= hi;
+    ctx.fillStyle = inRange ? tok('--accent') : i === lo ? tok('--ray') : tok('--line');
+    ctx.fillRect(x, LBASE - h, LBW - 8, h);
+    text(ctx, String(i), x + (LBW - 8) / 2, LBASE + 16, i === a || i === b ? ink : mut, 'center');
+    if (EVMARK[i]) text(ctx, EVMARK[i], x + (LBW - 8) / 2, LBASE + 32, mut, 'center');
+  }
+  text(ctx, 'EV', LX0 - 10, LBASE + 16, mut, 'right');
+  [[a, tok('--ray')], [b, tok('--accent')]].forEach(([v, c]) => {
+    const x = LX0 + v * LBW + (LBW - 8) / 2;
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, LBASE + 40); ctx.lineTo(x - 8, LBASE + 54); ctx.lineTo(x + 8, LBASE + 54); ctx.fill();
+  });
+  const d = hi - lo, ratio = Math.pow(2, d);
+  if (d > 0) { const x1 = LX0 + lo * LBW + LBW / 2, x2 = LX0 + hi * LBW + LBW / 2 - 8; line(ctx, [[x1, 40], [x2, 40]], ink, 1); text(ctx, `${d} doublings = ×${ratio.toLocaleString('en')}`, (x1 + x2) / 2, 34, ink, 'center'); }
+  setV('rDs', `${d} stop${d === 1 ? '' : 's'}`); setV('rRatio', `×${ratio.toLocaleString('en')}`);
+  setV('rSame', d === 0 ? 'no change' : d <= 4 ? '2 × '.repeat(d).slice(0, -3) : `2 × 2 × … (${d} twos)`);
+}
+draggable('cStop', x => {
+  const v = clamp(Math.round((x - LX0 - (LBW - 8) / 2) / LBW), 0, 16);
+  const a = +$('sa').value, b = +$('sb').value;
+  (Math.abs(v - a) <= Math.abs(v - b) ? $('sa') : $('sb')).value = v; drawStop();
+});
+bind(['sa', 'sb'], drawStop);
+function setScale(k) { $('scaleLin').setAttribute('aria-pressed', k === 0); $('scaleLog').setAttribute('aria-pressed', k === 1); tween(st, { k }, 800, drawStop); }
+$('scaleLin').addEventListener('click', () => setScale(0)); $('scaleLog').addEventListener('click', () => setScale(1));
+onRedraw(drawStop);
+
+initChapter();
+</script>
+</body>
+</html>
